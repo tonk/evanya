@@ -194,7 +194,53 @@ fn open_connection(path: &Path, kind: StoreKind) -> Result<Connection> {
     conn.pragma_update(None, "cache_size", -cache_size_kib)?;
     // Large sorts should not compete with the renderer for resident memory.
     conn.pragma_update(None, "temp_store", "FILE")?;
+    if matches!(kind, StoreKind::Mail) {
+        register_search_functions(&conn)?;
+    }
     Ok(conn)
+}
+
+/// Functions the advanced-search rules use.
+///
+/// `evanya_fold(text)`: text lowercased and without accents, as the search
+/// compares it (`crate::search::fold`). Advanced-search rules compare both
+/// sides folded, so "Élan" matches "elan" as it does in the search box.
+pub(crate) fn register_search_functions(conn: &Connection) -> Result<()> {
+    use rusqlite::functions::FunctionFlags;
+    conn.create_scalar_function(
+        "evanya_fold",
+        1,
+        FunctionFlags::SQLITE_UTF8
+            | FunctionFlags::SQLITE_DETERMINISTIC
+            | FunctionFlags::SQLITE_INNOCUOUS,
+        |ctx| {
+            Ok(ctx
+                .get::<Option<String>>(0)?
+                .map(|text| crate::search::fold(&text)))
+        },
+    )?;
+    // `evanya_regexp(pattern, text)`: whether the pattern, compiled once per
+    // statement by `crate::search::regex`, finds a match in the text.
+    conn.create_scalar_function(
+        "evanya_regexp",
+        2,
+        FunctionFlags::SQLITE_UTF8
+            | FunctionFlags::SQLITE_DETERMINISTIC
+            | FunctionFlags::SQLITE_INNOCUOUS,
+        |ctx| {
+            type BoxError = Box<dyn std::error::Error + Send + Sync + 'static>;
+            let regex: std::sync::Arc<regex::Regex> =
+                ctx.get_or_create_aux(0, |pattern| -> std::result::Result<_, BoxError> {
+                    Ok(crate::search::regex(pattern.as_str()?)?)
+                })?;
+            Ok(ctx
+                .get_raw(1)
+                .as_str_or_null()
+                .map_err(|error| rusqlite::Error::UserFunctionError(error.into()))?
+                .is_some_and(|text| regex.is_match(text)))
+        },
+    )?;
+    Ok(())
 }
 
 /// Best-effort read of the presentation state needed for the first frame.
@@ -565,6 +611,7 @@ pub(crate) mod testutil {
         let mut c = Connection::open_in_memory().unwrap();
         c.pragma_update(None, "foreign_keys", "ON").unwrap();
         super::migrations::run(&mut c).unwrap();
+        super::register_search_functions(&c).unwrap();
         c
     }
 

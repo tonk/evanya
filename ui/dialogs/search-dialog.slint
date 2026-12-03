@@ -1,0 +1,267 @@
+import { ComboBox, ScrollView } from "std-widgets.slint";
+import { AppTheme } from "../design-system.slint";
+import { Button } from "../components/button.slint";
+import { LineEdit, RadioButton, Switch } from "../components/controls.slint";
+import { TypeScale } from "../typography.slint";
+import { MailSearchRule, MailSearchUi } from "../mail-search.slint";
+
+// The fields and comparisons follow Thunderbird's "Search Messages". Their
+// order matches `RuleField::ALL` and `RuleField::ops` in evanya-core.
+global MailSearchChoices {
+    out property <[string]> fields: [
+        @tr("Subject"),
+        @tr("From"),
+        @tr("To"),
+        @tr("Cc"),
+        @tr("To or Cc"),
+        @tr("From, To, Cc or Bcc"),
+        @tr("Body"),
+        @tr("Entire message"),
+        @tr("Date"),
+        @tr("Age in days"),
+        @tr("Size (KB)"),
+        @tr("Status"),
+        @tr("Attachments"),
+    ];
+    out property <[string]> text-ops: [
+        @tr("contains"),
+        @tr("doesn't contain"),
+        @tr("is"),
+        @tr("isn't"),
+        @tr("begins with"),
+        @tr("ends with"),
+        @tr("matches regex"),
+        @tr("doesn't match regex"),
+    ];
+    out property <[string]> body-ops: [
+        @tr("contains"),
+        @tr("doesn't contain"),
+        @tr("matches regex"),
+        @tr("doesn't match regex"),
+    ];
+    out property <[string]> date-ops: [@tr("is"), @tr("isn't"), @tr("is before"), @tr("is after")];
+    out property <[string]> age-ops: [@tr("is"), @tr("is less than"), @tr("is greater than")];
+    out property <[string]> size-ops: [@tr("is less than"), @tr("is greater than")];
+    out property <[string]> is-ops: [@tr("is"), @tr("isn't")];
+    out property <[string]> statuses: [@tr("Read"), @tr("Unread"), @tr("Starred"), @tr("Replied"), @tr("Draft")];
+}
+
+component RuleRow inherits HorizontalLayout {
+    in property <int> index;
+    in property <MailSearchRule> rule;
+    in property <bool> can-add;
+    in property <bool> can-remove;
+    private property <bool> text-value: root.rule.field <= 10;
+    // The comparisons after the first six (four for Body and Entire
+    // message) take a regular expression.
+    private property <bool> regex: (root.rule.field <= 5 && root.rule.op >= 6)
+        || (root.rule.field >= 6 && root.rule.field <= 7 && root.rule.op >= 2);
+
+    spacing: 8px;
+    height: 36px;
+
+    ComboBox {
+        width: 190px;
+        model: MailSearchChoices.fields;
+        current-index: root.rule.field;
+        selected => { MailSearchUi.set-field(root.index, self.current-index); }
+    }
+
+    ComboBox {
+        width: 160px;
+        model: root.rule.field <= 5 ? MailSearchChoices.text-ops
+            : root.rule.field <= 7 ? MailSearchChoices.body-ops
+            : root.rule.field == 8 ? MailSearchChoices.date-ops
+            : root.rule.field == 9 ? MailSearchChoices.age-ops
+            : root.rule.field == 10 ? MailSearchChoices.size-ops
+            : MailSearchChoices.is-ops;
+        current-index: root.rule.op;
+        selected => { MailSearchUi.set-op(root.index, self.current-index); }
+    }
+
+    if root.text-value: LineEdit {
+        horizontal-stretch: 1;
+        text: root.rule.value;
+        input-label: MailSearchChoices.fields[root.rule.field];
+        placeholder-text: root.regex ? @tr("Regular expression")
+            : root.rule.field == 8 ? @tr("YYYY-MM-DD")
+            : root.rule.field == 9 ? @tr("Days")
+            : root.rule.field == 10 ? @tr("KB")
+            : "";
+        edited(text) => { MailSearchUi.set-value(root.index, text); }
+        accepted => { MailSearchUi.run(); }
+    }
+
+    if root.rule.field == 11: ComboBox {
+        horizontal-stretch: 1;
+        model: MailSearchChoices.statuses;
+        current-index: root.rule.value.to-float();
+        selected => { MailSearchUi.set-value(root.index, self.current-index); }
+    }
+
+    if root.rule.field == 12: Text {
+        horizontal-stretch: 1;
+        text: @tr("has attachments");
+        color: AppTheme.body;
+        font-size: TypeScale.body;
+        vertical-alignment: center;
+    }
+
+    Button {
+        min-width: 36px;
+        max-width: 36px;
+        height: 36px;
+        text: "−";
+        enabled: root.can-remove;
+        accessible-label: @tr("Remove rule");
+        clicked => { MailSearchUi.remove-rule(root.index); }
+    }
+
+    Button {
+        min-width: 36px;
+        max-width: 36px;
+        height: 36px;
+        text: "+";
+        enabled: root.can-add;
+        accessible-label: @tr("Add rule");
+        clicked => { MailSearchUi.add-rule(root.index); }
+    }
+}
+
+// Search a folder (and its subfolders) or an account with Thunderbird-style
+// rules. The results replace the message list like any search.
+export component MailSearchDialog inherits Rectangle {
+    // The most rules the dialog holds; more would need scrolling.
+    in property <int> max-rules: 8;
+
+    background: #00000066;
+    accessible-role: groupbox;
+    accessible-label: @tr("Search messages");
+    forward-focus: dialog-focus;
+
+    TouchArea { }
+
+    dialog-focus := FocusScope {
+        key-pressed(event) => {
+            if event.text == Key.Escape {
+                MailSearchUi.open = false;
+                return accept;
+            }
+            reject
+        }
+
+        card := Rectangle {
+            width: min(760px, root.width - 32px);
+            height: min(root.height - 32px, content.preferred-height);
+            x: (root.width - self.width) / 2;
+            y: (root.height - self.height) / 2;
+            border-radius: 12px;
+            border-width: 1px;
+            border-color: AppTheme.border;
+            background: AppTheme.surface;
+            drop-shadow-blur: 24px;
+            drop-shadow-offset-y: 8px;
+            drop-shadow-color: #00000055;
+
+            content := VerticalLayout {
+                padding: 22px;
+                spacing: 12px;
+
+                Text {
+                    text: @tr("Search messages");
+                    color: AppTheme.title;
+                    font-size: TypeScale.heading;
+                    font-weight: 700;
+                    overflow: elide;
+                }
+
+                Text {
+                    text: MailSearchUi.account-scope
+                        ? @tr("In the account “{}”", MailSearchUi.scope-name)
+                        : @tr("In the folder “{}”", MailSearchUi.scope-name);
+                    color: AppTheme.secondary;
+                    font-size: TypeScale.secondary;
+                    overflow: elide;
+                }
+
+                HorizontalLayout {
+                    spacing: 10px;
+                    alignment: start;
+                    Switch {
+                        checked <=> MailSearchUi.subfolders;
+                        control-label: @tr("Search subfolders");
+                    }
+                    Text {
+                        text: @tr("Search subfolders");
+                        color: AppTheme.body;
+                        font-size: TypeScale.body;
+                        vertical-alignment: center;
+                        TouchArea {
+                            clicked => { MailSearchUi.subfolders = !MailSearchUi.subfolders; }
+                        }
+                    }
+                }
+
+                HorizontalLayout {
+                    spacing: 20px;
+                    alignment: start;
+                    RadioButton {
+                        text: @tr("Match all of the following");
+                        checked: !MailSearchUi.match-any;
+                        clicked => { MailSearchUi.match-any = false; }
+                    }
+                    RadioButton {
+                        text: @tr("Match any of the following");
+                        checked: MailSearchUi.match-any;
+                        clicked => { MailSearchUi.match-any = true; }
+                    }
+                }
+
+                // The rules scroll when the window is too low for all of them.
+                ScrollView {
+                    min-height: 48px;
+                    preferred-height: rule-list.preferred-height;
+                    vertical-stretch: 1;
+                    rule-list := VerticalLayout {
+                        spacing: 12px;
+                        // Room for the scroll bar beside the buttons.
+                        padding-right: 14px;
+                        for rule[index] in MailSearchUi.rules: RuleRow {
+                            index: index;
+                            rule: rule;
+                            can-add: MailSearchUi.rules.length < root.max-rules;
+                            can-remove: MailSearchUi.rules.length > 1;
+                        }
+                    }
+                }
+
+                if MailSearchUi.error != 0: Text {
+                    text: MailSearchUi.error == 1 ? @tr("Enter dates as YYYY-MM-DD.")
+                        : MailSearchUi.error == 2 ? @tr("Enter ages and sizes as whole numbers.")
+                        : MailSearchUi.error == 4 ? @tr("This regular expression is not valid: {}", MailSearchUi.error-detail)
+                        : @tr("Enter something to search for.");
+                    color: AppTheme.destructive;
+                    font-size: TypeScale.secondary;
+                    wrap: word-wrap;
+                }
+
+                HorizontalLayout {
+                    spacing: 8px;
+                    padding-top: 6px;
+                    alignment: end;
+                    Button {
+                        text: @tr("Cancel");
+                        width: max(96px, self.content-width + 32px);
+                        clicked => { MailSearchUi.open = false; }
+                    }
+                    Button {
+                        text: @tr("Search");
+                        width: max(96px, self.content-width + 32px);
+                        primary: true;
+                        clicked => { MailSearchUi.run(); }
+                    }
+                }
+            }
+        }
+    }
+}

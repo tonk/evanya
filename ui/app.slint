@@ -40,10 +40,13 @@ import { CursorStyle, MoveTarget } from "models.slint";
 import { ComposeDialog } from "dialogs/compose-dialog.slint";
 import { ComposeTitle } from "components/compose-title.slint";
 import { FolderDialog } from "dialogs/folder-dialog.slint";
+import { MailSearchDialog } from "dialogs/search-dialog.slint";
+import { MailSearchUi } from "mail-search.slint";
 import { ConfirmationDialog } from "components/confirmation-dialog.slint";
 import { SettingsDialog } from "dialogs/settings-dialog.slint";
 import { AccountImport, ImportDialog } from "dialogs/import-dialog.slint";
 export { LocalMailUi } from "local-mail.slint";
+export { MailSearchRule, MailSearchUi } from "mail-search.slint";
 export { Numbers } from "numbers.slint";
 import { LocalMailUi } from "local-mail.slint";
 export { AccountImport, ImportAccountRow, ImportFailureRow, ImportFindingRow, ImportMailRow, ImportProfileRow } from "dialogs/import-dialog.slint";
@@ -2871,6 +2874,15 @@ export component AppWindow inherits Window {
                 root.delete-folder(root.folder-dialog-folder-id);
             }
         }
+    }
+
+    if MailSearchUi.open : MailSearchDialog {
+        x: root.content-x;
+        y: root.content-y;
+        width: root.content-width;
+        height: root.content-height;
+        z: 15000;
+        init => { self.focus(); }
     }
 
     // Slint conditional elements are instantiated lazily. The comparatively

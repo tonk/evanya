@@ -2,6 +2,7 @@ import { SidebarRowSurface, SidebarStyle } from "sidebar-row.slint";
 import { MailDragApi } from "../models.slint";
 import { Avatar } from "avatar.slint";
 import { AreaFonts, TypeScale } from "../typography.slint";
+import { MailSearchUi } from "../mail-search.slint";
 
 component SidebarIcon {
     in property <image> icon;
@@ -189,6 +190,11 @@ export component SidebarItem inherits SidebarRowSurface {
                 activated => { root.mark-folder-read(root.folder-id); }
             }
 
+            MenuItem {
+                title: @tr("Search messages…");
+                activated => { MailSearchUi.show(root.account-id, root.folder-id, root.label, root.scope); }
+            }
+
             MenuSeparator {}
 
             MenuItem {
@@ -220,6 +226,12 @@ export component SidebarItem inherits SidebarRowSurface {
                 title: @tr("Mark all as read");
                 enabled: root.folder-id >= 0;
                 activated => { root.mark-folder-read(root.folder-id); }
+            }
+
+            MenuItem {
+                title: @tr("Search messages…");
+                enabled: root.folder-id >= 0;
+                activated => { MailSearchUi.show(root.account-id, root.folder-id, root.label, root.scope); }
             }
 
             MenuSeparator {}
@@ -323,6 +335,8 @@ export component SidebarSectionHeader inherits SidebarRowSurface {
     in property <int> label-font-weight: SidebarStyle.selected-weight;
     in property <length> left-padding: 4px;
     in property <bool> folder-row-style: false;
+    // An account's header offers to search the account's mail.
+    in property <int> search-account-id: -1;
     // Headers and children share the same icon and text columns. The leading
     // gutter belongs to disclosure controls, not to an extra icon indent.
     private property <length> icon-left: root.left-padding + SidebarStyle.icon-left - 4px;
@@ -405,5 +419,14 @@ export component SidebarSectionHeader inherits SidebarRowSurface {
             root.toggled(!root.open);
         }
         mouse-cursor: pointer;
+    }
+
+    if root.interactive && root.search-account-id >= 0: ContextMenuArea {
+        Menu {
+            MenuItem {
+                title: @tr("Search messages…");
+                activated => { MailSearchUi.show(root.search-account-id, -1, root.label, ""); }
+            }
+        }
     }
 }

@@ -531,6 +531,7 @@ export component MailSidebar inherits CollapsibleWorkspaceSidebar {
                         muted-color: root.muted-color;
                         icon-color: self.local && !root.monochrome-icons ? MailIconPalette.folders : root.body-color;
                         open: entry.open;
+                        search-account-id: entry.mailbox.account_id;
                         toggled(open) => { root.toggle-section(entry.key, open); }
                     }
 

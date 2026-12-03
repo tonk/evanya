@@ -3,7 +3,7 @@ use crate::models::{
     MessageCursor, MessageSearchCursor, MessageSearchPage, SearchCursor, SearchPage, ThreadSummary,
     roles,
 };
-use crate::search::ParsedQuery;
+use crate::search::{MailboxScope, ParsedQuery, Rule, RuleField, RuleOp};
 use rusqlite::{Connection, params};
 use std::collections::HashMap;
 
@@ -46,6 +46,7 @@ fn has_positive_selector(q: &ParsedQuery) -> bool {
         || q.is_unread == Some(true)
         || q.is_starred == Some(true)
         || q.has_attachment == Some(true)
+        || !q.rules.is_empty()
 }
 
 /// Append the caller's account scope over the `m` alias. It narrows a search
@@ -104,12 +105,27 @@ fn append_operator_clauses(
         bind.push(Box::new(format!("%{}%", to.to_lowercase())));
         where_clauses.push(format!("LOWER(m.to_json) LIKE ?{}", bind.len()));
     }
+    if let Some(mailbox) = q.mailbox {
+        where_clauses.push(mailbox_clause(mailbox, bind));
+    }
+    if !q.rules.is_empty() {
+        let joiner = if q.match_any { " OR " } else { " AND " };
+        let rules = q
+            .rules
+            .iter()
+            .map(|rule| rule_clause(rule, bind))
+            .collect::<Vec<_>>()
+            .join(joiner);
+        where_clauses.push(format!("({rules})"));
+    }
     if let Some(role) = &q.in_folder {
         bind.push(Box::new(role.clone()));
         where_clauses.push(format!(
             "EXISTS (SELECT 1 FROM folders f WHERE f.id = m.folder_id AND f.role = ?{})",
             bind.len()
         ));
+    } else if matches!(q.mailbox, Some(MailboxScope::Folder { .. })) {
+        // A folder chosen to search in is searched, Trash and Spam included.
     } else if has_positive_selector(q) {
         // No explicit `in:` scope: keep Trash and Spam out of results, the same
         // way the inbox and folder views do. Without this, a `from:`/keyword
@@ -143,6 +159,251 @@ fn append_operator_clauses(
             "m.id NOT IN (SELECT rowid FROM messages_fts WHERE messages_fts MATCH ?{})",
             bind.len()
         ));
+    }
+}
+
+/// The folders a search started from a folder or an account covers. A
+/// subfolder is found by its parent, or, where the server reported none, by
+/// its path below the parent's, the way the sidebar draws the tree.
+fn mailbox_clause(
+    mailbox: MailboxScope,
+    bind: &mut Vec<Box<dyn rusqlite::types::ToSql>>,
+) -> String {
+    match mailbox {
+        MailboxScope::Folder {
+            id,
+            subfolders: false,
+        } => {
+            bind.push(Box::new(id));
+            format!("m.folder_id = ?{}", bind.len())
+        }
+        MailboxScope::Folder {
+            id,
+            subfolders: true,
+        } => {
+            bind.push(Box::new(id));
+            format!(
+                "m.folder_id IN (
+                   WITH RECURSIVE tree(id) AS (
+                     SELECT ?{}
+                     UNION
+                     SELECT child.id FROM tree
+                     JOIN folders parent ON parent.id = tree.id
+                     JOIN folders child ON child.account_id = parent.account_id
+                       AND child.id != parent.id
+                       AND (child.parent_id = parent.id
+                         OR (child.parent_id IS NULL
+                           AND COALESCE(parent.delimiter, '') != ''
+                           AND substr(child.path, 1, length(parent.path) + length(parent.delimiter))
+                             = parent.path || parent.delimiter)))
+                   SELECT id FROM tree)",
+                bind.len()
+            )
+        }
+        MailboxScope::Account {
+            id,
+            subfolders: true,
+        } => {
+            bind.push(Box::new(id));
+            format!("m.account_id = ?{}", bind.len())
+        }
+        MailboxScope::Account {
+            id,
+            subfolders: false,
+        } => {
+            bind.push(Box::new(id));
+            format!(
+                "m.account_id = ?{} AND EXISTS (
+                   SELECT 1 FROM folders f WHERE f.id = m.folder_id
+                     AND f.parent_id IS NULL
+                     AND (COALESCE(f.delimiter, '') = '' OR instr(f.path, f.delimiter) = 0))",
+                bind.len()
+            )
+        }
+    }
+}
+
+/// `LIKE` pattern text for a literal value, escaped with `\\`.
+fn like_literal(value: &str) -> String {
+    let mut out = String::with_capacity(value.len());
+    for c in value.chars() {
+        if matches!(c, '\\' | '%' | '_') {
+            out.push('\\');
+        }
+        out.push(c);
+    }
+    out
+}
+
+/// A rule's text comparison against one SQL expression. Text is compared
+/// folded (case and accents ignored) by `evanya_fold`, and a regular
+/// expression by `evanya_regexp`; every mail connection registers both. `n` is the placeholder holding the prepared value.
+fn text_match(expression: &str, op: RuleOp, n: usize) -> String {
+    if op.is_regex() {
+        // A pattern sees the text itself; it ignores case on its own.
+        return format!("evanya_regexp(?{n}, COALESCE({expression}, ''))");
+    }
+    let folded = format!("evanya_fold(COALESCE({expression}, ''))");
+    match op {
+        RuleOp::Is | RuleOp::IsNot => format!("{folded} = ?{n}"),
+        _ => format!("{folded} LIKE ?{n} ESCAPE '\\'"),
+    }
+}
+
+/// The SQL expressions a text field is made of; a rule matches when any of
+/// them does. Address lists are JSON arrays of `{name, email}`.
+fn text_parts(field: RuleField) -> Vec<&'static str> {
+    const SUBJECT: &str = "m.subject";
+    const FROM: [&str; 2] = ["m.from_name", "m.from_addr"];
+    const BODY: &str =
+        "COALESCE(NULLIF((SELECT b.text_body FROM message_bodies b WHERE b.message_id = m.id), ''),
+                (SELECT b.html_body FROM message_bodies b WHERE b.message_id = m.id), m.snippet)";
+    match field {
+        RuleField::Subject => vec![SUBJECT],
+        RuleField::From => FROM.to_vec(),
+        RuleField::To => vec!["m.to_json"],
+        RuleField::Cc => vec!["m.cc_json"],
+        RuleField::Recipient => vec!["m.to_json", "m.cc_json"],
+        RuleField::Address => vec![FROM[0], FROM[1], "m.to_json", "m.cc_json", "m.bcc_json"],
+        RuleField::Body => vec![BODY],
+        RuleField::Message => vec![
+            SUBJECT,
+            FROM[0],
+            FROM[1],
+            "m.to_json",
+            "m.cc_json",
+            "m.bcc_json",
+            BODY,
+        ],
+        _ => Vec::new(),
+    }
+}
+
+/// One part's comparison. An address list matches when one of its names or
+/// addresses does.
+fn part_match(part: &str, op: RuleOp, n: usize) -> String {
+    if part.ends_with("_json") {
+        let name = text_match("json_extract(a.value, '$.name')", op, n);
+        let email = text_match("json_extract(a.value, '$.email')", op, n);
+        format!(
+            "EXISTS (SELECT 1 FROM json_each(CASE WHEN json_valid({part}) THEN {part} ELSE '[]' END) a
+                     WHERE {name} OR {email})"
+        )
+    } else {
+        text_match(part, op, n)
+    }
+}
+
+/// Local midnight at the start of `day`, in epoch milliseconds.
+fn day_start_ms(day: chrono::NaiveDate) -> i64 {
+    use chrono::TimeZone;
+    let midnight = day.and_time(chrono::NaiveTime::MIN);
+    chrono::Local
+        .from_local_datetime(&midnight)
+        .earliest()
+        .map(|time| time.timestamp_millis())
+        .unwrap_or_else(|| midnight.and_utc().timestamp_millis())
+}
+
+/// The SQL condition for one rule over the `m` alias.
+fn rule_clause(rule: &Rule, bind: &mut Vec<Box<dyn rusqlite::types::ToSql>>) -> String {
+    let mut push = |value: Box<dyn rusqlite::types::ToSql>| {
+        bind.push(value);
+        bind.len()
+    };
+    match rule.field {
+        RuleField::Date => {
+            let Ok(day) = chrono::NaiveDate::parse_from_str(&rule.value, "%Y-%m-%d") else {
+                return "0".to_owned();
+            };
+            let start = day_start_ms(day);
+            let end = day.succ_opt().map(day_start_ms).unwrap_or(i64::MAX);
+            match rule.op {
+                RuleOp::Less => format!("m.date < ?{}", push(Box::new(start))),
+                RuleOp::Greater => format!("m.date >= ?{}", push(Box::new(end))),
+                RuleOp::IsNot => {
+                    let start = push(Box::new(start));
+                    format!("(m.date < ?{start} OR m.date >= ?{})", push(Box::new(end)))
+                }
+                _ => {
+                    let start = push(Box::new(start));
+                    format!("(m.date >= ?{start} AND m.date < ?{})", push(Box::new(end)))
+                }
+            }
+        }
+        RuleField::Age => {
+            let days = rule.value.parse::<i64>().unwrap_or(0);
+            let today = chrono::Local::now().date_naive();
+            // The start of the day `days_ago` days back; tomorrow and later
+            // have not started.
+            let start_of = |days_ago: i64| {
+                if days_ago < 0 {
+                    return i64::MAX;
+                }
+                today
+                    .checked_sub_days(chrono::Days::new(days_ago as u64))
+                    .map(day_start_ms)
+                    .unwrap_or(i64::MIN)
+            };
+            // Age in whole days: today is 0, yesterday 1.
+            match rule.op {
+                RuleOp::Less => format!("m.date >= ?{}", push(Box::new(start_of(days - 1)))),
+                RuleOp::Greater => format!("m.date < ?{}", push(Box::new(start_of(days)))),
+                _ => {
+                    let start = push(Box::new(start_of(days)));
+                    format!(
+                        "(m.date >= ?{start} AND m.date < ?{})",
+                        push(Box::new(start_of(days - 1)))
+                    )
+                }
+            }
+        }
+        RuleField::Size => {
+            let bytes = rule.value.parse::<i64>().unwrap_or(0).saturating_mul(1024);
+            let symbol = if rule.op == RuleOp::Less { "<" } else { ">" };
+            format!("COALESCE(m.size, 0) {symbol} ?{}", push(Box::new(bytes)))
+        }
+        RuleField::Status | RuleField::Attachment => {
+            let condition = match rule.value.as_str() {
+                _ if rule.field == RuleField::Attachment => "m.has_attachments = 1",
+                "read" => "m.is_read = 1",
+                "unread" => "m.is_read = 0",
+                "starred" => "m.is_starred = 1",
+                "draft" => "m.is_draft = 1",
+                "replied" => {
+                    "EXISTS (SELECT 1 FROM message_refs mr JOIN messages reply ON reply.id = mr.message_id
+                             WHERE m.message_id IS NOT NULL AND mr.ref_message_id = m.message_id
+                               AND reply.is_outgoing = 1 AND reply.is_draft = 0)"
+                }
+                _ => "0",
+            };
+            if rule.op == RuleOp::IsNot {
+                format!("NOT ({condition})")
+            } else {
+                format!("({condition})")
+            }
+        }
+        field => {
+            let value = crate::search::fold(&rule.value);
+            let value = match rule.op {
+                RuleOp::Matches | RuleOp::NotMatches => rule.value.clone(),
+                RuleOp::Is | RuleOp::IsNot => value,
+                RuleOp::BeginsWith => format!("{}%", like_literal(&value)),
+                RuleOp::EndsWith => format!("%{}", like_literal(&value)),
+                _ => format!("%{}%", like_literal(&value)),
+            };
+            let n = push(Box::new(value));
+            let any = text_parts(field)
+                .into_iter()
+                .map(|part| part_match(part, rule.op, n))
+                .collect::<Vec<_>>()
+                .join(" OR ");
+            if rule.op.negated() {
+                format!("NOT ({any})")
+            } else {
+                format!("({any})")
+            }
+        }
     }
 }
 
@@ -1041,5 +1302,161 @@ mod tests {
             [first]
         );
         assert!(rest.next_cursor.is_none());
+    }
+
+    /// Thread ids an advanced query finds, in id order.
+    fn advanced_ids(c: &Connection, query: &str) -> Vec<i64> {
+        let mut ids = chronological(c, &crate::search::parse(query), 50)
+            .unwrap()
+            .iter()
+            .map(|thread| thread.id)
+            .collect::<Vec<_>>();
+        ids.sort_unstable();
+        ids
+    }
+
+    #[test]
+    fn rules_compare_text_without_case_or_accents() {
+        let c = testutil::conn();
+        testutil::seed_account(&c);
+        let (invoice, invoice_msg) =
+            testutil::seed_message(&c, "billing@shop.example", "Facture Élan 100%", false);
+        let (hello, hello_msg) = testutil::seed_message(&c, "alice@test.example", "Hello", false);
+        c.execute(
+            "UPDATE messages SET from_name = 'Alice Smith',
+                    to_json = '[{\"name\":\"Bob\",\"email\":\"bob@test.example\"}]',
+                    cc_json = '[{\"name\":null,\"email\":\"carol@test.example\"}]',
+                    size = 4096
+             WHERE id = ?1",
+            [hello_msg],
+        )
+        .unwrap();
+        c.execute(
+            "INSERT INTO message_bodies (message_id, text_body) VALUES (?1, 'Pay before Friday')",
+            [invoice_msg],
+        )
+        .unwrap();
+
+        assert_eq!(advanced_ids(&c, "subject~elan"), [invoice]);
+        assert_eq!(advanced_ids(&c, "subject~100%"), [invoice]);
+        assert_eq!(advanced_ids(&c, "subject~0%_"), Vec::<i64>::new());
+        assert_eq!(advanced_ids(&c, "subject=hello"), [hello]);
+        assert_eq!(advanced_ids(&c, "subject!=hello"), [invoice]);
+        assert_eq!(advanced_ids(&c, "subject^=fact"), [invoice]);
+        assert_eq!(advanced_ids(&c, "subject$=100%"), [invoice]);
+        assert_eq!(advanced_ids(&c, "from~smith"), [hello]);
+        assert_eq!(advanced_ids(&c, "to=bob@test.example"), [hello]);
+        assert_eq!(advanced_ids(&c, "cc~carol"), [hello]);
+        assert_eq!(advanced_ids(&c, "recipient~bob"), [hello]);
+        assert_eq!(advanced_ids(&c, "address~shop.example"), [invoice]);
+        assert_eq!(advanced_ids(&c, "body~friday"), [invoice]);
+        assert_eq!(advanced_ids(&c, "message~FRIDAY"), [invoice]);
+        assert_eq!(advanced_ids(&c, "body!~friday"), [hello]);
+        assert_eq!(advanced_ids(&c, "size>3"), [hello]);
+        assert_eq!(advanced_ids(&c, "size<3"), [invoice]);
+        assert_eq!(advanced_ids(&c, "status=unread"), [invoice, hello]);
+        assert_eq!(advanced_ids(&c, "attachment=yes"), Vec::<i64>::new());
+        assert_eq!(advanced_ids(&c, "attachment!=yes"), [invoice, hello]);
+        assert_eq!(advanced_ids(&c, r#"body=~"pay\s+BEFORE""#), [invoice]);
+        assert_eq!(advanced_ids(&c, r#"body=~"(?-i)pay""#), Vec::<i64>::new());
+        assert_eq!(advanced_ids(&c, r#"message=~"fri(day)?$""#), [invoice]);
+        assert_eq!(advanced_ids(&c, "subject=~^h.l+o$"), [hello]);
+        assert_eq!(advanced_ids(&c, "subject!=~^h"), [invoice]);
+        assert_eq!(advanced_ids(&c, r#"to=~"^bob@""#), [hello]);
+        assert_eq!(advanced_ids(&c, "from=~smith$"), [hello]);
+        // Every rule must match, unless any may.
+        assert_eq!(
+            advanced_ids(&c, "subject~hello body~friday"),
+            Vec::<i64>::new()
+        );
+        assert_eq!(
+            advanced_ids(&c, "match:any subject~hello body~friday"),
+            [invoice, hello]
+        );
+    }
+
+    #[test]
+    fn date_rules_use_whole_local_days() {
+        let c = testutil::conn();
+        testutil::seed_account(&c);
+        let (old, old_msg) = testutil::seed_message(&c, "a@test.example", "Old", false);
+        let (new, new_msg) = testutil::seed_message(&c, "b@test.example", "New", false);
+        let day = chrono::NaiveDate::from_ymd_opt(2026, 3, 10).unwrap();
+        let noon = |day: chrono::NaiveDate| day_start_ms(day) + 12 * 3_600_000;
+        c.execute(
+            "UPDATE messages SET date = ?2 WHERE id = ?1",
+            (old_msg, noon(day)),
+        )
+        .unwrap();
+        let today = chrono::Local::now().date_naive();
+        c.execute(
+            "UPDATE messages SET date = ?2 WHERE id = ?1",
+            (new_msg, day_start_ms(today) + 1),
+        )
+        .unwrap();
+
+        assert_eq!(advanced_ids(&c, "date=2026-03-10"), [old]);
+        assert_eq!(advanced_ids(&c, "date!=2026-03-10"), [new]);
+        assert_eq!(advanced_ids(&c, "date<2026-03-10"), Vec::<i64>::new());
+        assert_eq!(advanced_ids(&c, "date<2026-03-11"), [old]);
+        assert_eq!(advanced_ids(&c, "date>2026-03-10"), [new]);
+        assert_eq!(advanced_ids(&c, "age=0"), [new]);
+        assert_eq!(advanced_ids(&c, "age<1"), [new]);
+        assert_eq!(advanced_ids(&c, "age>30"), [old]);
+    }
+
+    #[test]
+    fn folder_scope_reaches_subfolders_by_parent_or_path() {
+        let c = testutil::conn();
+        testutil::seed_account(&c);
+        c.execute_batch(
+            "INSERT INTO folders (id, account_id, path, delimiter) VALUES
+               (10, 1, 'Projects', '/'),
+               (11, 1, 'Projects/2026', '/'),
+               (12, 1, 'Projects/2026/Q1', '/'),
+               (13, 1, 'Elsewhere', '/'),
+               (14, 1, 'Projectsx', '/');
+             INSERT INTO folders (id, account_id, path, delimiter, role) VALUES
+               (15, 1, 'Trash', '/', 'trash');
+             UPDATE folders SET parent_id = 10 WHERE id = 11;",
+        )
+        .unwrap();
+        let thread_in = |folder: i64| {
+            let (thread, message) = testutil::seed_message(&c, "a@test.example", "Report", false);
+            c.execute(
+                "UPDATE messages SET folder_id = ?2 WHERE id = ?1",
+                (message, folder),
+            )
+            .unwrap();
+            thread
+        };
+        let top = thread_in(10);
+        let year = thread_in(11);
+        let quarter = thread_in(12);
+        let elsewhere = thread_in(13);
+        let lookalike = thread_in(14);
+        let trash = thread_in(15);
+        let inbox = thread_in(1);
+
+        assert_eq!(advanced_ids(&c, "folder:10 subject~report"), [top]);
+        assert_eq!(
+            advanced_ids(&c, "folder:10+ subject~report"),
+            [top, year, quarter]
+        );
+        // A chosen folder is searched even when it is the Trash.
+        assert_eq!(advanced_ids(&c, "folder:15 subject~report"), [trash]);
+        // An account covers its folders, but keeps Trash and Spam out.
+        assert_eq!(
+            advanced_ids(&c, "account:1+ subject~report"),
+            [top, year, quarter, elsewhere, lookalike, inbox]
+        );
+        assert_eq!(
+            advanced_ids(&c, "account:1 subject~report"),
+            [top, elsewhere, lookalike, inbox]
+        );
+        assert_eq!(
+            advanced_ids(&c, "account:2+ subject~report"),
+            Vec::<i64>::new()
+        );
     }
 }

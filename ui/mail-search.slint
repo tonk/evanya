@@ -1,0 +1,37 @@
+// The advanced search started from a folder or an account in the sidebar
+// ("Search messages…"). Rust owns the rules and turns them into a search
+// query; the dialog only shows and edits them.
+
+// One rule: a field, one of the comparisons that field offers, and a value.
+// `field` and `op` index the lists the dialog shows; a status rule keeps the
+// index of its status in `value`.
+export struct MailSearchRule {
+    field: int,
+    op: int,
+    value: string,
+}
+
+export global MailSearchUi {
+    in-out property <bool> open: false;
+    // The folder or account searched, as the sidebar names it.
+    in property <string> scope-name;
+    in property <bool> account-scope: false;
+    in-out property <bool> subfolders: true;
+    in-out property <bool> match-any: false;
+    in property <[MailSearchRule]> rules;
+    // Why the search cannot run: 0 it can, 1 a date it cannot read, 2 a
+    // number it cannot read, 3 nothing to search for, 4 a regular
+    // expression it cannot read (the pattern in `error-detail`).
+    in property <int> error: 0;
+    in property <string> error-detail;
+    // Open the dialog for a folder (account id, folder id, name, the
+    // folder's sidebar scope) or an account (account id, -1, name, "").
+    callback show(int, int, string, string);
+    // Add a rule after the given one, or remove one.
+    callback add-rule(int);
+    callback remove-rule(int);
+    callback set-field(int, int);
+    callback set-op(int, int);
+    callback set-value(int, string);
+    callback run();
+}

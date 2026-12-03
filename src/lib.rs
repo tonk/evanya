@@ -44,6 +44,7 @@ mod mail_navigation;
 mod mail_notifications;
 mod mail_render_projection;
 mod mail_scope;
+mod mail_search_controller;
 mod mail_setup;
 mod mail_view_model;
 mod mail_work;
@@ -8975,6 +8976,45 @@ pub fn run(platform: PlatformContext) -> Result<(), Box<dyn std::error::Error>> 
         if let Err(error) = render_current(&app, &state_for_filter, &runtime_for_filter) {
             app.set_render_status(UiMessage::detail("Mail filter failed: {}", error));
         }
+    });
+
+    // "Search messages…" on a folder or an account shows that mailbox with
+    // the dialog's query in the search field, like a search typed there.
+    let state_for_advanced = Rc::clone(&state);
+    let runtime_for_advanced = Rc::clone(&runtime);
+    let mail_metadata_refresh_requested_for_advanced = Rc::clone(&mail_metadata_refresh_requested);
+    let mail_pagination_generation_for_advanced = Rc::clone(&mail_pagination_generation);
+    let mail_pagination_in_progress_for_advanced = Rc::clone(&mail_pagination_in_progress);
+    mail_search_controller::register(&app, move |app, target, query| {
+        mail_pagination_generation_for_advanced.set(
+            mail_pagination_generation_for_advanced
+                .get()
+                .wrapping_add(1),
+        );
+        mail_pagination_in_progress_for_advanced.set(false);
+        app.set_mail_loading_more(false);
+        app.set_search_query(query.clone().into());
+        {
+            let mut state = state_for_advanced.borrow_mut();
+            state.set_scope(target.scope);
+            state.query = query;
+            state.pending_selection = None;
+            state.pending_selection_opens = false;
+            state.restore_thread_message = None;
+            state.mail_groups.clear();
+            state.page = 1;
+            state.next_cursor = None;
+            state.selected_id = None;
+            state.checked_ids.clear();
+            state.preview_closed = false;
+        }
+        if let Err(error) =
+            refresh_from_source(app, &state_for_advanced, &runtime_for_advanced, false, &[])
+        {
+            app.set_render_status(UiMessage::detail("Mail refresh failed: {}", error));
+        }
+        mail_metadata_refresh_requested_for_advanced.set(true);
+        app.invoke_drain_core_updates();
     });
 
     let app_weak = app.as_weak();

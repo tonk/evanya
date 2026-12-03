@@ -2,6 +2,18 @@
 //! `exclude:` operators, everything else becomes an FTS5 prefix query.
 //! `exclude:term` (and the Gmail-style `-term`) drops any thread whose messages
 //! match `term` from the results.
+//!
+//! The advanced search (right-click a folder or an account, "Search
+//! messages…") adds Thunderbird-style rules and a mailbox scope to the same
+//! query language, so a search travels through tabs and pages as one string:
+//!
+//! - `folder:12` / `folder:12+` searches one folder, or it and its subfolders;
+//!   `account:3` / `account:3+` an account's top-level folders, or all of them.
+//! - `<field><op><value>` is one rule, for example `subject~invoice`,
+//!   `from^="Alice B"`, `body=~"inv(oice)?\s+\d+"` or `date<2026-01-31`. See
+//!   [`RuleField`] and [`RuleOp`].
+//! - `match:any` lets a message match when any rule does; by default every
+//!   rule must.
 
 /// Lowercase and strip diacritics for accent-insensitive matching, so that
 /// unaccented input ("be don dep") matches accented text ("Bé Dọn Dẹp").
@@ -38,14 +50,312 @@ pub struct ParsedQuery {
     /// Scope results to a set of accounts, such as a mail profile's; an empty
     /// set matches nothing. Combines with `account_id`. Set by the caller.
     pub account_ids: Option<Vec<i64>>,
+    /// The folder or account a search was started from (`folder:` /
+    /// `account:`).
+    pub mailbox: Option<MailboxScope>,
+    /// Thunderbird-style rules (`subject~foo`, `date<2026-01-01`, …).
+    pub rules: Vec<Rule>,
+    /// `match:any`: a message matches when any rule matches, rather than
+    /// every rule.
+    pub match_any: bool,
+}
+
+/// Where a search looks, chosen from the folder or account it was started on.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum MailboxScope {
+    /// One folder; with `subfolders`, every folder below it as well.
+    Folder { id: i64, subfolders: bool },
+    /// An account's top-level folders; with `subfolders`, all its folders.
+    Account { id: i64, subfolders: bool },
+}
+
+impl MailboxScope {
+    /// The query token for this scope, as [`parse`] reads it.
+    pub fn token(self) -> String {
+        let (kind, id, subfolders) = match self {
+            Self::Folder { id, subfolders } => ("folder", id, subfolders),
+            Self::Account { id, subfolders } => ("account", id, subfolders),
+        };
+        format!("{kind}:{id}{}", if subfolders { "+" } else { "" })
+    }
+}
+
+/// What a rule looks at.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum RuleField {
+    Subject,
+    /// The sender's name or address.
+    From,
+    To,
+    Cc,
+    /// To or Cc.
+    Recipient,
+    /// From, To, Cc or Bcc.
+    Address,
+    Body,
+    /// Subject, addresses and body together.
+    Message,
+    /// The day the message was sent, as `YYYY-MM-DD`.
+    Date,
+    /// Days since the message was sent.
+    Age,
+    /// Size in KB.
+    Size,
+    /// `read`, `unread`, `starred`, `replied` or `draft`.
+    Status,
+    /// The value is ignored; `=` means it has attachments.
+    Attachment,
+}
+
+impl RuleField {
+    pub const ALL: [Self; 13] = [
+        Self::Subject,
+        Self::From,
+        Self::To,
+        Self::Cc,
+        Self::Recipient,
+        Self::Address,
+        Self::Body,
+        Self::Message,
+        Self::Date,
+        Self::Age,
+        Self::Size,
+        Self::Status,
+        Self::Attachment,
+    ];
+
+    pub const fn keyword(self) -> &'static str {
+        match self {
+            Self::Subject => "subject",
+            Self::From => "from",
+            Self::To => "to",
+            Self::Cc => "cc",
+            Self::Recipient => "recipient",
+            Self::Address => "address",
+            Self::Body => "body",
+            Self::Message => "message",
+            Self::Date => "date",
+            Self::Age => "age",
+            Self::Size => "size",
+            Self::Status => "status",
+            Self::Attachment => "attachment",
+        }
+    }
+
+    fn from_keyword(keyword: &str) -> Option<Self> {
+        Self::ALL
+            .into_iter()
+            .find(|field| field.keyword().eq_ignore_ascii_case(keyword))
+    }
+
+    /// The comparisons this field offers, in the order the search dialog
+    /// lists them.
+    pub const fn ops(self) -> &'static [RuleOp] {
+        use RuleOp::*;
+        match self {
+            Self::Subject | Self::From | Self::To | Self::Cc | Self::Recipient | Self::Address => {
+                &[
+                    Contains,
+                    NotContains,
+                    Is,
+                    IsNot,
+                    BeginsWith,
+                    EndsWith,
+                    Matches,
+                    NotMatches,
+                ]
+            }
+            Self::Body | Self::Message => &[Contains, NotContains, Matches, NotMatches],
+            Self::Date => &[Is, IsNot, Less, Greater],
+            Self::Age => &[Is, Less, Greater],
+            Self::Size => &[Less, Greater],
+            Self::Status | Self::Attachment => &[Is, IsNot],
+        }
+    }
+}
+
+/// How a rule compares. `Less` / `Greater` read as "before" / "after" for a
+/// date.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum RuleOp {
+    Contains,
+    NotContains,
+    Is,
+    IsNot,
+    BeginsWith,
+    EndsWith,
+    Less,
+    Greater,
+    /// The regular expression (see [`regex`]) finds a match.
+    Matches,
+    NotMatches,
+}
+
+impl RuleOp {
+    /// Longest first, so `!=` is not read as `!` followed by `=`.
+    const ALL: [Self; 10] = [
+        Self::NotMatches,
+        Self::Matches,
+        Self::NotContains,
+        Self::IsNot,
+        Self::BeginsWith,
+        Self::EndsWith,
+        Self::Contains,
+        Self::Is,
+        Self::Less,
+        Self::Greater,
+    ];
+
+    pub const fn symbol(self) -> &'static str {
+        match self {
+            Self::Contains => "~",
+            Self::NotContains => "!~",
+            Self::Is => "=",
+            Self::IsNot => "!=",
+            Self::BeginsWith => "^=",
+            Self::EndsWith => "$=",
+            Self::Less => "<",
+            Self::Greater => ">",
+            Self::Matches => "=~",
+            Self::NotMatches => "!=~",
+        }
+    }
+
+    /// True for the comparisons that hold when no part of the field matches.
+    pub const fn negated(self) -> bool {
+        matches!(self, Self::NotContains | Self::IsNot | Self::NotMatches)
+    }
+
+    pub const fn is_regex(self) -> bool {
+        matches!(self, Self::Matches | Self::NotMatches)
+    }
+}
+
+/// A rule's regular expression, in the syntax of the `regex` crate. Case is
+/// ignored, as everywhere in search; `(?-i)` makes it count. Matching takes
+/// time linear in the text, and the compiled pattern is bounded, so no
+/// pattern can stall the search.
+pub fn regex(pattern: &str) -> Result<regex::Regex, regex::Error> {
+    regex::RegexBuilder::new(pattern)
+        .case_insensitive(true)
+        .size_limit(1 << 20)
+        .dfa_size_limit(1 << 22)
+        .build()
+}
+
+/// The status values a `status` rule accepts.
+pub const STATUS_VALUES: [&str; 5] = ["read", "unread", "starred", "replied", "draft"];
+
+/// One advanced-search rule.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Rule {
+    pub field: RuleField,
+    pub op: RuleOp,
+    pub value: String,
+}
+
+impl Rule {
+    /// A rule when the field offers the comparison and the value fits the
+    /// field: a date, a whole number, a known status. Text may be anything,
+    /// even empty for `=` / `!=`.
+    pub fn new(field: RuleField, op: RuleOp, value: &str) -> Option<Self> {
+        if !field.ops().contains(&op) {
+            return None;
+        }
+        let value = match field {
+            RuleField::Date => {
+                chrono::NaiveDate::parse_from_str(value.trim(), "%Y-%m-%d").ok()?;
+                value.trim().to_owned()
+            }
+            RuleField::Age | RuleField::Size => value.trim().parse::<u32>().ok()?.to_string(),
+            RuleField::Status => {
+                let value = value.trim().to_ascii_lowercase();
+                STATUS_VALUES.contains(&value.as_str()).then_some(value)?
+            }
+            RuleField::Attachment => String::new(),
+            _ if op.is_regex() => {
+                if value.is_empty() {
+                    return None;
+                }
+                regex(value).ok()?;
+                value.to_owned()
+            }
+            _ => {
+                // Searching for nothing would match every message.
+                if value.is_empty() && matches!(op, RuleOp::Contains | RuleOp::NotContains) {
+                    return None;
+                }
+                value.to_owned()
+            }
+        };
+        Some(Self { field, op, value })
+    }
+
+    /// The query token for this rule, as [`parse`] reads it. Values that
+    /// would not survive the tokenizer are quoted.
+    pub fn token(&self) -> String {
+        let prefix = format!("{}{}", self.field.keyword(), self.op.symbol());
+        let plain = !self.value.is_empty()
+            && !self
+                .value
+                .chars()
+                .any(|c| c.is_whitespace() || c == '"' || c == '\\');
+        if plain {
+            return format!("{prefix}{}", self.value);
+        }
+        let mut token = prefix;
+        token.push('"');
+        for c in self.value.chars() {
+            if c == '"' || c == '\\' {
+                token.push('\\');
+            }
+            token.push(c);
+        }
+        token.push('"');
+        token
+    }
+}
+
+/// The query string for an advanced search: the scope, `match:any` when
+/// asked for, and every rule.
+pub fn advanced_query(mailbox: MailboxScope, match_any: bool, rules: &[Rule]) -> String {
+    let mut tokens = vec![mailbox.token()];
+    if match_any && rules.len() > 1 {
+        tokens.push("match:any".to_owned());
+    }
+    tokens.extend(rules.iter().map(Rule::token));
+    tokens.join(" ")
+}
+
+/// `field` + comparison at the start of a token, and the rest after it. Only
+/// a known field directly followed by a comparison counts, so ordinary words
+/// such as `a=b` stay free text.
+fn split_rule(token: &str) -> Option<(RuleField, RuleOp, &str)> {
+    let end = token
+        .find(|c: char| !c.is_ascii_alphabetic())
+        .unwrap_or(token.len());
+    let field = RuleField::from_keyword(&token[..end])?;
+    let rest = &token[end..];
+    let op = RuleOp::ALL
+        .into_iter()
+        .find(|op| rest.starts_with(op.symbol()))?;
+    Some((field, op, &rest[op.symbol().len()..]))
 }
 
 /// A raw query token: a bare word or a `"quoted phrase"`. A phrase can be
 /// column-scoped when it directly follows `subject:` / `body:`, e.g.
-/// `subject:"quarterly report"` carries `Some("subject")`.
+/// `subject:"quarterly report"` carries `Some("subject")`, and a quoted rule
+/// value (`subject~"quarterly report"`) becomes a rule.
 enum Token {
     Word(String),
     Phrase(Option<String>, String),
+    Rule(Rule),
+}
+
+/// What an opening quote attaches to.
+enum QuotePrefix {
+    Column(String),
+    Rule(RuleField, RuleOp),
 }
 
 /// `subject:` / `body:` (the column-scoped operators that accept a quoted
@@ -69,29 +379,45 @@ fn scoped_col(token: &str) -> Option<&'static str> {
 }
 
 /// Split on whitespace, keeping double-quoted spans together as phrases.
-/// An unterminated quote still yields a phrase from what follows it.
+/// An unterminated quote still yields a phrase from what follows it. Inside
+/// quotes, `\"` and `\\` stand for a quote and a backslash.
 fn tokenize(input: &str) -> Vec<Token> {
     let mut out = Vec::new();
     let mut cur = String::new();
     let mut in_quote = false;
-    // Column carried from a `subject:`/`body:` prefix into the phrase that opens
-    // immediately after it.
-    let mut pending_col: Option<String> = None;
-    for c in input.chars() {
+    // Column or rule carried from a `subject:` / `subject~` prefix into the
+    // phrase that opens immediately after it.
+    let mut pending: Option<QuotePrefix> = None;
+    let close = |out: &mut Vec<Token>, pending: Option<QuotePrefix>, text: String| match pending {
+        Some(QuotePrefix::Rule(field, op)) => {
+            if let Some(rule) = Rule::new(field, op, &text) {
+                out.push(Token::Rule(rule));
+            }
+        }
+        Some(QuotePrefix::Column(col)) if !text.is_empty() => {
+            out.push(Token::Phrase(Some(col), text));
+        }
+        None if !text.is_empty() => out.push(Token::Phrase(None, text)),
+        _ => {}
+    };
+    let mut chars = input.chars().peekable();
+    while let Some(c) = chars.next() {
         match c {
+            '\\' if in_quote && matches!(chars.peek(), Some('"' | '\\')) => {
+                cur.extend(chars.next());
+            }
             '"' => {
                 if in_quote {
-                    if !cur.is_empty() {
-                        out.push(Token::Phrase(pending_col.take(), std::mem::take(&mut cur)));
-                    } else {
-                        pending_col = None;
-                    }
+                    close(&mut out, pending.take(), std::mem::take(&mut cur));
                     in_quote = false;
                 } else {
                     // A bare `subject:`/`body:` right before the quote scopes it.
                     if !cur.is_empty() {
                         if let Some(col) = scoped_col(&cur) {
-                            pending_col = Some(col.to_string());
+                            pending = Some(QuotePrefix::Column(col.to_string()));
+                            cur.clear();
+                        } else if let Some((field, op, "")) = split_rule(&cur) {
+                            pending = Some(QuotePrefix::Rule(field, op));
                             cur.clear();
                         } else {
                             out.push(Token::Word(std::mem::take(&mut cur)));
@@ -108,12 +434,10 @@ fn tokenize(input: &str) -> Vec<Token> {
             c => cur.push(c),
         }
     }
-    if !cur.is_empty() {
-        out.push(if in_quote {
-            Token::Phrase(pending_col.take(), cur)
-        } else {
-            Token::Word(cur)
-        });
+    if in_quote {
+        close(&mut out, pending.take(), cur);
+    } else if !cur.is_empty() {
+        out.push(Token::Word(cur));
     }
     out
 }
@@ -148,8 +472,20 @@ pub fn parse(input: &str) -> ParsedQuery {
                 }
                 continue;
             }
+            Token::Rule(rule) => {
+                q.rules.push(rule);
+                continue;
+            }
             Token::Word(w) => w,
         };
+        // A rule (`subject~invoice`, `size>100`). A known field with a value
+        // the field cannot take is dropped rather than searched as text.
+        if let Some((field, op, value)) = split_rule(&token) {
+            if let Some(rule) = Rule::new(field, op, value) {
+                q.rules.push(rule);
+            }
+            continue;
+        }
         // Gmail-style negation: a token starting with '-' excludes the rest of
         // it (e.g. "-draft"). A bare "-" or "-:" cleans to nothing and is
         // dropped. Handled before operator parsing so "-from" is a text
@@ -194,6 +530,24 @@ pub fn parse(input: &str) -> ParsedQuery {
                     _ => {} // unknown folder: ignore the operator, drop the token
                 }
             }
+            "folder" | "account" => {
+                let (id, subfolders) = match value.strip_suffix('+') {
+                    Some(id) => (id, true),
+                    None => (value, false),
+                };
+                if let Ok(id) = id.parse::<i64>() {
+                    q.mailbox = Some(if key == "folder" {
+                        MailboxScope::Folder { id, subfolders }
+                    } else {
+                        MailboxScope::Account { id, subfolders }
+                    });
+                }
+            }
+            "match" => match value.to_ascii_lowercase().as_str() {
+                "any" => q.match_any = true,
+                "all" => q.match_any = false,
+                _ => {}
+            },
             "is" => match value.to_ascii_lowercase().as_str() {
                 "unread" => q.is_unread = Some(true),
                 "starred" => q.is_starred = Some(true),
@@ -437,5 +791,97 @@ mod tests {
         // matches case-insensitively anyway). "Draft" is D-initial → đ variant.
         let q = parse("EXCLUDE:Draft");
         assert_eq!(q.fts_not, "(\"Draft\"* OR \"đraft\"*)");
+    }
+
+    #[test]
+    fn rules_scope_and_match_mode_parse() {
+        let q =
+            parse(r#"folder:12+ match:any subject~invoice from^="Alice B" size>100 status!=read"#);
+        assert_eq!(
+            q.mailbox,
+            Some(MailboxScope::Folder {
+                id: 12,
+                subfolders: true
+            })
+        );
+        assert!(q.match_any);
+        assert_eq!(
+            q.rules,
+            vec![
+                Rule::new(RuleField::Subject, RuleOp::Contains, "invoice").unwrap(),
+                Rule::new(RuleField::From, RuleOp::BeginsWith, "Alice B").unwrap(),
+                Rule::new(RuleField::Size, RuleOp::Greater, "100").unwrap(),
+                Rule::new(RuleField::Status, RuleOp::IsNot, "read").unwrap(),
+            ]
+        );
+        // Rules and scopes are not free text.
+        assert!(q.fts.is_empty() && q.text.is_empty() && q.terms.is_empty());
+        assert_eq!(
+            parse("account:3").mailbox,
+            Some(MailboxScope::Account {
+                id: 3,
+                subfolders: false
+            })
+        );
+    }
+
+    #[test]
+    fn invalid_rules_are_dropped_and_plain_words_stay_text() {
+        let q = parse("date<yesterday size>lots status=odd body~ a=b");
+        assert!(q.rules.is_empty());
+        assert_eq!(q.fts, "\"ab\"*");
+        // `from:` remains the existing address operator.
+        let q = parse("from:alice");
+        assert_eq!(q.from.as_deref(), Some("alice"));
+        assert!(q.rules.is_empty());
+    }
+
+    #[test]
+    fn advanced_query_round_trips_awkward_values() {
+        let rules = vec![
+            Rule::new(RuleField::Subject, RuleOp::Is, "").unwrap(),
+            Rule::new(RuleField::Body, RuleOp::Contains, r#"say "hi" \ bye"#).unwrap(),
+            Rule::new(RuleField::Message, RuleOp::NotContains, "100%_off").unwrap(),
+            Rule::new(RuleField::Date, RuleOp::Less, "2026-01-31").unwrap(),
+            Rule::new(RuleField::Attachment, RuleOp::Is, "").unwrap(),
+        ];
+        let scope = MailboxScope::Account {
+            id: 4,
+            subfolders: true,
+        };
+        let query = advanced_query(scope, true, &rules);
+        let q = parse(&query);
+        assert_eq!(q.mailbox, Some(scope));
+        assert!(q.match_any);
+        assert_eq!(q.rules, rules);
+        // One rule needs no match mode.
+        assert!(!advanced_query(scope, true, &rules[..1]).contains("match:"));
+    }
+
+    #[test]
+    fn regex_rules_parse_and_must_compile() {
+        let q = parse(r#"body=~"inv(oice)?\\s+\\d+" subject!=~^re: from=~("a"#);
+        assert_eq!(
+            q.rules,
+            vec![
+                Rule::new(RuleField::Body, RuleOp::Matches, r"inv(oice)?\s+\d+").unwrap(),
+                Rule::new(RuleField::Subject, RuleOp::NotMatches, "^re:").unwrap(),
+            ]
+        );
+        // `=~` is not read as `=` with a value starting with `~`.
+        assert_eq!(parse("subject=~x").rules[0].op, RuleOp::Matches);
+        assert!(Rule::new(RuleField::Date, RuleOp::Matches, "x").is_none());
+        let rule = Rule::new(RuleField::Message, RuleOp::Matches, r#"a "b" \d"#).unwrap();
+        assert_eq!(parse(&rule.token()).rules, [rule]);
+    }
+
+    #[test]
+    fn every_field_offers_only_its_comparisons() {
+        assert!(Rule::new(RuleField::Body, RuleOp::Is, "x").is_none());
+        assert!(Rule::new(RuleField::Size, RuleOp::Is, "1").is_none());
+        assert!(Rule::new(RuleField::Subject, RuleOp::Contains, "").is_none());
+        for field in RuleField::ALL {
+            assert!(!field.ops().is_empty(), "{field:?}");
+        }
     }
 }
