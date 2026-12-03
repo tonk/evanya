@@ -3430,7 +3430,12 @@ fn detail_to_message(row: &MailMessage, message: &MessageDetail, body_loaded: bo
             .to
             .iter()
             .map(|address| Recipient::new(false, address))
-            .chain(message.cc.iter().map(|address| Recipient::new(true, address)))
+            .chain(
+                message
+                    .cc
+                    .iter()
+                    .map(|address| Recipient::new(true, address)),
+            )
             .collect(),
         label: if message.is_draft {
             "DRAFT".to_owned()

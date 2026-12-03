@@ -7069,7 +7069,11 @@ pub fn run(platform: PlatformContext) -> Result<(), Box<dyn std::error::Error>> 
                 ));
                 return;
             }
-            if !park_active_compose(&app, &cells_for_message_compose, &parking_for_message_compose) {
+            if !park_active_compose(
+                &app,
+                &cells_for_message_compose,
+                &parking_for_message_compose,
+            ) {
                 return;
             }
         }

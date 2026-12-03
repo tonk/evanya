@@ -18,8 +18,8 @@ use evanya::{
     ContactAccountRow, ContactRow, ContactSidebarRow, ContactSidebarRowKind, ContactSyncState,
     ContactValueRow, EmailReader, EmailRow, ImportAccountRow, ImportFailureRow, ImportFindingRow,
     ImportProfileRow, LocalizedMessage, MailAttachment, MailAttachments, MailLabelRow,
-    MailListEntry, MailProfileRow, MailboxRow, MotionSettings, ProfileMemberRow, SidebarRow,
-    SidebarRowKind, RecipientRow, StorageUsageRow, ThreadMessageRow,
+    MailListEntry, MailProfileRow, MailboxRow, MotionSettings, ProfileMemberRow, RecipientRow,
+    SidebarRow, SidebarRowKind, StorageUsageRow, ThreadMessageRow,
 };
 use i_slint_core::accessibility::{
     AccessibilityAction, AccessibleStringProperty, SupportedAccessibilityAction,
