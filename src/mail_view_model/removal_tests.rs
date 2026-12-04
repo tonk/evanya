@@ -75,6 +75,8 @@ fn background_removal_keeps_the_reader_and_visible_selection_in_sync() {
             (now - chrono::Duration::days(1)).timestamp_millis()
         };
         message.starred = id != 3;
+        // Unread, so the reader showing a message must queue it as read.
+        message.unread = true;
         message
     };
     let cursor = |id| {
@@ -205,6 +207,11 @@ fn background_removal_keeps_the_reader_and_visible_selection_in_sync() {
         );
         state.core = Some(core.clone());
         state.using_core = true;
+        let (read_tx, mut read_rx) = tokio::sync::mpsc::channel(64);
+        state.auto_read = Some(AutoRead {
+            tx: read_tx,
+            pending: Rc::default(),
+        });
         state.messages = case.old.iter().copied().map(make_message).collect();
         state.selected_id = case.opened;
         state.preview_closed = case.opened.is_none();
@@ -263,6 +270,15 @@ fn background_removal_keeps_the_reader_and_visible_selection_in_sync() {
             &case.dropped,
         );
         let state = state.borrow();
+        // The row that takes the removed one's place is read as it opens; a
+        // message that stays open is not queued again.
+        let advanced = case.expected.filter(|id| Some(*id) != case.opened);
+        assert_eq!(
+            read_rx.try_recv().ok().map(|(_, target)| target),
+            advanced.map(|id| MailTarget::Thread(i64::from(id))),
+            "read marking: {}",
+            case.name
+        );
         assert_eq!(state.selected_id, case.expected, "{}", case.name);
         assert_eq!(state.rendered_id, case.expected, "{}", case.name);
         assert_eq!(

@@ -364,7 +364,41 @@ pub(super) fn select_message(
         state.selected_id = Some(id);
         state.preview_closed = false;
     }
-    render_current(app, state, runtime)
+    let read_target = state
+        .borrow()
+        .messages
+        .iter()
+        .find(|row| row.id == id && row.unread)
+        .and_then(MailTarget::of);
+    render_current(app, state, runtime)?;
+    if let Some(target) = read_target {
+        mark_opened_read(app, &state.borrow(), target);
+    }
+    Ok(())
+}
+
+/// Mark a message, or a conversation's row, read because the reader now
+/// shows it, when the setting asks for that. Every path that opens a message
+/// comes here, so opening one never leaves it unread until it is clicked
+/// again.
+pub(super) fn mark_opened_read(app: &AppWindow, state: &InboxState, target: MailTarget) {
+    if !state.mark_read_on_open
+        || !state.using_core
+        || state.preview_closed
+        || app.get_active_view() != "mail"
+    {
+        return;
+    }
+    let (Some(core), Some(auto_read)) = (state.core.clone(), state.auto_read.as_ref()) else {
+        return;
+    };
+    if ui_dispatch::enqueue_once(&auto_read.tx, &auto_read.pending, target, (core, target)).is_err()
+    {
+        app.set_render_status(UiMessage::detail(
+            "Could not mark message as read: {}",
+            "read queue is busy; reopen the message to retry",
+        ));
+    }
 }
 
 /// The next surviving row below `removed_id` in the previous list order, or
@@ -733,7 +767,24 @@ pub(super) fn select_thread_message(
     app.set_text_mode(false);
     app.set_source_mode(false);
     app.set_rendering_info_open(false);
-    render_current(app, state, runtime)
+    // A message inside an open conversation is marked on its own, so a reply
+    // that arrived in a conversation already open does not stay unread.
+    let read_target = state
+        .borrow()
+        .conversation_messages
+        .get(index)
+        .filter(|message| message.unread)
+        .and_then(|message| {
+            Some(MailTarget::Message {
+                id: i64::from(message.id),
+                thread_id: message.thread_id?,
+            })
+        });
+    render_current(app, state, runtime)?;
+    if let Some(target) = read_target {
+        mark_opened_read(app, &state.borrow(), target);
+    }
+    Ok(())
 }
 
 fn make_thread_rows(

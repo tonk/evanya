@@ -710,9 +710,19 @@ struct InboxState {
     remote_images_enabled: bool,
     remote_images_override_id: Option<i32>,
     mark_read_on_open: bool,
+    /// The queue that marks a message read when the reader shows it, set
+    /// once the mail view is wired up.
+    auto_read: Option<AutoRead>,
     /// Whether the mail list shows conversations or each message on its own.
     grouping: MailGrouping,
     warm_start_cache: WarmStartCacheWriter,
+}
+
+/// Automatic read marking: a bounded, serial worker and the targets it has
+/// not finished yet, so the same message is never queued twice.
+struct AutoRead {
+    tx: tokio::sync::mpsc::Sender<(CoreMailSource, MailTarget)>,
+    pending: Rc<RefCell<HashSet<MailTarget>>>,
 }
 
 #[derive(Debug)]
@@ -1387,6 +1397,7 @@ impl InboxState {
             remote_images_enabled,
             remote_images_override_id: None,
             mark_read_on_open: true,
+            auto_read: None,
             grouping: MailGrouping::Conversations,
             warm_start_cache,
         }
@@ -9193,6 +9204,13 @@ pub fn run(platform: PlatformContext) -> Result<(), Box<dyn std::error::Error>> 
     });
     let pending_reads = Rc::new(RefCell::new(HashSet::new()));
     let pending_reads_for_results = pending_reads.clone();
+    // Every way the reader opens a message marks it read through this
+    // queue: a click, the row that follows an archived or moved one, a
+    // conversation's tab and a message inside an open conversation.
+    state.borrow_mut().auto_read = Some(AutoRead {
+        tx: mark_read_tx,
+        pending: pending_reads,
+    });
     let read_result_rx = Rc::new(RefCell::new(read_result_rx));
     let read_app = app.as_weak();
     app.on_drain_read_updates(move || {
@@ -9218,35 +9236,8 @@ pub fn run(platform: PlatformContext) -> Result<(), Box<dyn std::error::Error>> 
         let Some(app) = app_weak.upgrade() else {
             return;
         };
-        let read_target = {
-            let state = state_for_selection.borrow();
-            state
-                .core
-                .clone()
-                .filter(|_| state.mark_read_on_open && state.using_core)
-                .zip(
-                    state
-                        .messages
-                        .iter()
-                        .find(|row| row.id == id && row.unread)
-                        .and_then(MailTarget::of),
-                )
-        };
-        match select_message(&app, &state_for_selection, &runtime_for_selection, id) {
-            Ok(_) => {}
-            Err(error) => {
-                app.set_render_status(UiMessage::detail("Message load failed: {}", error));
-                return;
-            }
-        };
-        if let Some((core, target)) = read_target
-            && ui_dispatch::enqueue_once(&mark_read_tx, &pending_reads, target, (core, target))
-                .is_err()
-        {
-            app.set_render_status(UiMessage::detail(
-                "Could not mark message as read: {}",
-                "read queue is busy; reopen the message to retry",
-            ));
+        if let Err(error) = select_message(&app, &state_for_selection, &runtime_for_selection, id) {
+            app.set_render_status(UiMessage::detail("Message load failed: {}", error));
         }
     });
 
