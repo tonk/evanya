@@ -44,6 +44,9 @@ pub(super) enum Operation {
     EmptyTrash(Option<i64>),
     /// Mark every unread message in this folder read.
     MarkFolderRead(i64),
+    /// Delete all mail in this folder (Trash for good, Spam for good, any
+    /// other folder's into Trash).
+    EmptyFolder(i64),
     Drop(MailDropDestination),
     Label(i64, bool),
 }
@@ -75,6 +78,7 @@ impl Operation {
             Self::Action(a) => core.perform_message_action(target, a).await,
             Self::EmptyTrash(account_id) => core.empty_trash(*account_id).await,
             Self::MarkFolderRead(folder_id) => core.mark_folder_read(*folder_id).await,
+            Self::EmptyFolder(folder_id) => core.empty_folder(*folder_id).await,
             Self::Label(id, add) => core.perform_label_action(target, *id, *add).await,
             Self::Drop(MailDropDestination::Action(a)) => {
                 core.perform_message_action(target, a).await

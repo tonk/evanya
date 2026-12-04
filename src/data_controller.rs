@@ -864,6 +864,7 @@ pub(super) fn restore_account_backup(
     app.set_show_tabs(settings.show_tabs);
     app.set_show_status_bar(settings.show_status_bar);
     crate::mail::set_folder_unread_counts(settings.show_folder_unread_counts);
+    crate::mail::set_folder_layout(&settings.favorite_folders, &settings.folder_order);
     app.set_show_folder_unread_counts(settings.show_folder_unread_counts);
     app.set_tray_unread_mark(settings.tray_unread_mark);
     app.set_start_maximized(settings.start_maximized);
@@ -1791,6 +1792,7 @@ pub(super) fn register_data_management_callbacks(
                     app.set_show_tabs(true);
                     app.set_show_status_bar(true);
                     crate::mail::set_folder_unread_counts(false);
+                    crate::mail::set_folder_layout(&[], &[]);
                     app.set_show_folder_unread_counts(false);
                     app.set_tray_unread_mark(true);
                     app.set_start_maximized(false);

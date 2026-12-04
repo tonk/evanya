@@ -1630,6 +1630,18 @@ pub(super) fn make_mailbox_rows(
         .filter(|mailbox| mailbox.folder_id >= 0)
         .map(|mailbox| (mailbox.folder_id, mailbox.parent_folder_id))
         .collect::<HashMap<_, _>>();
+    // A folder of the user's moves up or down among the folders beside it,
+    // in the order shown.
+    let mut siblings = HashMap::<(i64, i64), Vec<i64>>::new();
+    for mailbox in mailboxes {
+        if !mailbox.is_account && !mailbox.is_standard && mailbox.folder_id >= 0 {
+            siblings
+                .entry((mailbox.account_id, mailbox.parent_folder_id))
+                .or_default()
+                .push(mailbox.folder_id);
+        }
+    }
+    let favorites = crate::mail::folder_layout().favorites;
     mailboxes
         .iter()
         .filter(|mailbox| {
@@ -1659,6 +1671,12 @@ pub(super) fn make_mailbox_rows(
                         .copied()
                 })
                 .flatten();
+            let place = siblings
+                .get(&(mailbox.account_id, mailbox.parent_folder_id))
+                .and_then(|ids| {
+                    let at = ids.iter().position(|id| *id == mailbox.folder_id)?;
+                    Some((at, ids.len()))
+                });
             MailboxRow {
                 account_id: i32::try_from(mailbox.account_id).unwrap_or(-1),
                 folder_id: i32::try_from(mailbox.folder_id).unwrap_or(-1),
@@ -1688,6 +1706,10 @@ pub(super) fn make_mailbox_rows(
                 count: mailbox.count.clone().into(),
                 color: custom_color.unwrap_or_default(),
                 has_custom_color: custom_color.is_some(),
+                is_favorite: mailbox.folder_id >= 0 && favorites.contains(&mailbox.folder_id),
+                can_move_up: !mailbox.is_standard && place.as_ref().is_some_and(|(at, _)| *at > 0),
+                can_move_down: !mailbox.is_standard
+                    && place.as_ref().is_some_and(|(at, count)| at + 1 < *count),
             }
         })
         .collect()

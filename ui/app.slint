@@ -47,6 +47,9 @@ import { SettingsDialog } from "dialogs/settings-dialog.slint";
 import { AccountImport, ImportDialog } from "dialogs/import-dialog.slint";
 export { LocalMailUi } from "local-mail.slint";
 export { MailSearchRule, MailSearchUi } from "mail-search.slint";
+export { FolderMenuUi, FolderMoveTarget } from "folder-menu.slint";
+import { FolderMenuUi } from "folder-menu.slint";
+import { FolderPropertiesDialog, MoveFolderDialog } from "dialogs/folder-menu-dialogs.slint";
 export { Numbers } from "numbers.slint";
 import { LocalMailUi } from "local-mail.slint";
 export { AccountImport, ImportAccountRow, ImportFailureRow, ImportFindingRow, ImportMailRow, ImportProfileRow } from "dialogs/import-dialog.slint";
@@ -555,6 +558,11 @@ export global I18n {
         if (key == "Could not delete label: {}") { return @tr("Could not delete label: {}", argument); }
         if (key == "Folder created.") { return @tr("Folder created."); }
         if (key == "Folder renamed.") { return @tr("Folder renamed."); }
+        if (key == "Folder moved.") { return @tr("Folder moved."); }
+        if (key == "Could not move folder: {}") { return @tr("Could not move folder: {}", argument); }
+        if (key == "Folder order saved.") { return @tr("Folder order saved."); }
+        if (key == "Could not save the folder pane: {}") { return @tr("Could not save the folder pane: {}", argument); }
+        if (key == "Could not read the folder's properties: {}") { return @tr("Could not read the folder's properties: {}", argument); }
         if (key == "Unread counts preference saved.") { return @tr("Unread counts preference saved."); }
         if (key == "Choose the directory to sync through") { return @tr("Choose the directory to sync through"); }
 if (key == "All accounts") { return @tr("All accounts"); }
@@ -1565,6 +1573,10 @@ export component AppWindow inherits Window {
             root.folder-dialog-open = false;
             return true;
         }
+        if FolderMenuUi.move-open { FolderMenuUi.move-open = false; return true; }
+        if FolderMenuUi.properties-open { FolderMenuUi.properties-open = false; return true; }
+        if FolderMenuUi.delete-all-open { FolderMenuUi.delete-all-open = false; return true; }
+        if FolderMenuUi.remove-account-open { FolderMenuUi.remove-account-open = false; return true; }
         if (root.trash-delete-open) {
             root.trash-delete-open = false;
             return true;
@@ -2874,6 +2886,78 @@ export component AppWindow inherits Window {
                 root.delete-folder(root.folder-dialog-folder-id);
             }
         }
+    }
+
+    if FolderMenuUi.move-open : MoveFolderDialog {
+        x: root.content-x;
+        y: root.content-y;
+        width: root.content-width;
+        height: root.content-height;
+        z: 15000;
+        surface: root.surface;
+        border: root.border;
+        title-color: root.title-color;
+        body-color: root.body-text;
+        muted-color: root.muted-text;
+        hover-color: root.border-subtle;
+    }
+
+    if FolderMenuUi.properties-open : FolderPropertiesDialog {
+        x: root.content-x;
+        y: root.content-y;
+        width: root.content-width;
+        height: root.content-height;
+        z: 15000;
+        surface: root.surface;
+        border: root.border;
+        title-color: root.title-color;
+        body-color: root.body-text;
+        muted-color: root.muted-text;
+    }
+
+    if FolderMenuUi.delete-all-open : ConfirmationDialog {
+        x: root.content-x;
+        y: root.content-y;
+        width: root.content-width;
+        height: root.content-height;
+        z: 16000;
+        open <=> FolderMenuUi.delete-all-open;
+        title: @tr("Delete all?");
+        subject: FolderMenuUi.delete-all-name;
+        description: @tr("Permanently delete all messages in this folder?");
+        detail: @tr("This action cannot be undone.");
+        confirm-label: @tr("Delete all");
+        icon: @image-url("icons/lucide/outline/trash.svg");
+        surface: root.surface;
+        dialog-border-color: root.border;
+        title-color: root.title-color;
+        body-color: root.body-text;
+        muted-color: root.muted-text;
+        confirmed => {
+            FolderMenuUi.command("delete-all-confirmed", -1, FolderMenuUi.delete-all-folder-id, FolderMenuUi.delete-all-name);
+        }
+    }
+
+    if FolderMenuUi.remove-account-open : ConfirmationDialog {
+        x: root.content-x;
+        y: root.content-y;
+        width: root.content-width;
+        height: root.content-height;
+        z: 16000;
+        open <=> FolderMenuUi.remove-account-open;
+        title: @tr("Remove account?");
+        subject: FolderMenuUi.remove-account-name;
+        description: @tr("Remove this account and its downloaded mail from this device.");
+        detail: @tr("Messages on the mail server will not be deleted.");
+        confirm-label: @tr("Remove account");
+        cancel-label: @tr("Keep account");
+        icon: @image-url("icons/lucide/outline/trash.svg");
+        surface: root.surface;
+        dialog-border-color: root.border;
+        title-color: root.title-color;
+        body-color: root.body-text;
+        muted-color: root.muted-text;
+        confirmed => { root.delete_account(FolderMenuUi.remove-account-id); }
     }
 
     if MailSearchUi.open : MailSearchDialog {

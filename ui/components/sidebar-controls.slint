@@ -3,6 +3,7 @@ import { MailDragApi } from "../models.slint";
 import { Avatar } from "avatar.slint";
 import { AreaFonts, TypeScale } from "../typography.slint";
 import { MailSearchUi } from "../mail-search.slint";
+import { FolderMenuUi } from "../folder-menu.slint";
 
 component SidebarIcon {
     in property <image> icon;
@@ -56,7 +57,9 @@ component SidebarCountBadge inherits Rectangle {
 export component SidebarItem inherits SidebarRowSurface {
     in property <bool> interactive: true;
     in property <string> label;
-    in property <string> accessible-name: root.label;
+    // Shown after the name (a favourite's account); not part of it.
+    in property <string> label-suffix: "";
+    in property <string> accessible-name: root.label-suffix == "" ? root.label : root.label + " · " + root.label-suffix;
     in property <string> count;
     in property <string> scope;
     in property <image> icon;
@@ -71,11 +74,18 @@ export component SidebarItem inherits SidebarRowSurface {
     in property <bool> has-children: false;
     in property <bool> expanded: true;
     in property <bool> label-tree-node: false;
-    in property <bool> folder-menu-enabled: false;
     in property <bool> can-create-child: false;
     in property <bool> can-rename: false;
     in property <bool> can-delete: false;
     in property <bool> can-empty-trash: false;
+    // A folder of an account (or a favourite of one): it gets the whole
+    // folder menu, as Outlook's.
+    in property <bool> folder-row: false;
+    in property <bool> is-trash: false;
+    in property <bool> is-spam: false;
+    in property <bool> is-favorite: false;
+    in property <bool> can-move-up: false;
+    in property <bool> can-move-down: false;
     in property <bool> label-manageable: false;
     in property <bool> label-can-create-child: false;
     in property <bool> label-is-global: false;
@@ -134,7 +144,7 @@ export component SidebarItem inherits SidebarRowSurface {
         y: 0px;
         width: max(0px, parent.width - self.x - (root.count == "" ? 6px : count-badge.width + 12px));
         height: root.row-height;
-        text: root.label;
+        text: root.label-suffix == "" ? root.label : root.label + " · " + root.label-suffix;
         color: root.body-color;
         font-size: SidebarStyle.label-size;
         font-weight: root.selected ? SidebarStyle.selected-weight : SidebarStyle.normal-weight;
@@ -180,11 +190,24 @@ export component SidebarItem inherits SidebarRowSurface {
         mouse-cursor: pointer;
     }
 
-    if root.interactive && root.folder-menu-enabled: ContextMenuArea {
+    if root.interactive && root.folder-row && root.folder-id >= 0: ContextMenuArea {
         x: 22px;
         width: parent.width - 22px;
         height: parent.height;
         Menu {
+            MenuItem {
+                title: @tr("Open");
+                activated => { root.clicked(root.scope); }
+            }
+
+            MenuItem {
+                title: @tr("Update folder");
+                activated => {
+                    root.clicked(root.scope);
+                    FolderMenuUi.command("update", root.account-id, root.folder-id, root.label);
+                }
+            }
+
             MenuItem {
                 title: @tr("Mark all as read");
                 activated => { root.mark-folder-read(root.folder-id); }
@@ -195,29 +218,78 @@ export component SidebarItem inherits SidebarRowSurface {
                 activated => { MailSearchUi.show(root.account-id, root.folder-id, root.label, root.scope); }
             }
 
+            // Trash and Spam are emptied for good, asked first; any other
+            // folder's mail goes to Trash at once, with Undo.
+            MenuItem {
+                title: root.is-trash ? @tr("Empty Trash…")
+                    : root.is-spam ? @tr("Delete all…")
+                    : @tr("Delete all");
+                activated => {
+                    if root.is-trash {
+                        root.empty-trash(root.account-id);
+                    } else {
+                        FolderMenuUi.command("delete-all", root.account-id, root.folder-id, root.label);
+                    }
+                }
+            }
+
             MenuSeparator {}
 
             MenuItem {
-                title: @tr("New subfolder");
+                title: @tr("New subfolder…");
                 enabled: root.can-create-child;
                 activated => { root.new-subfolder(root.account-id, root.folder-id, root.label); }
             }
 
             MenuItem {
-                title: @tr("Rename folder");
+                title: @tr("Rename folder…");
                 enabled: root.can-rename;
                 activated => { root.rename-folder(root.folder-id, root.label); }
             }
 
             MenuItem {
-                title: @tr("Delete folder");
+                title: @tr("Move folder…");
+                enabled: root.can-rename;
+                activated => { FolderMenuUi.command("move", root.account-id, root.folder-id, root.label); }
+            }
+
+            MenuItem {
+                title: @tr("Move up");
+                enabled: root.can-move-up;
+                activated => { FolderMenuUi.command("move-up", root.account-id, root.folder-id, root.label); }
+            }
+
+            MenuItem {
+                title: @tr("Move down");
+                enabled: root.can-move-down;
+                activated => { FolderMenuUi.command("move-down", root.account-id, root.folder-id, root.label); }
+            }
+
+            MenuItem {
+                title: @tr("Delete folder…");
                 enabled: root.can-delete;
                 activated => { root.delete-folder(root.folder-id, root.label); }
+            }
+
+            MenuSeparator {}
+
+            MenuItem {
+                title: root.is-favorite ? @tr("Remove from Favorites") : @tr("Show in Favorites");
+                activated => {
+                    FolderMenuUi.command(root.is-favorite ? "unfavorite" : "favorite", root.account-id, root.folder-id, root.label);
+                }
+            }
+
+            MenuSeparator {}
+
+            MenuItem {
+                title: @tr("Properties…");
+                activated => { FolderMenuUi.command("properties", root.account-id, root.folder-id, root.label); }
             }
         }
     }
 
-    if root.interactive && root.can-empty-trash: ContextMenuArea {
+    if root.interactive && !root.folder-row && root.can-empty-trash: ContextMenuArea {
         x: 22px;
         width: parent.width - 22px;
         height: parent.height;
@@ -337,11 +409,19 @@ export component SidebarSectionHeader inherits SidebarRowSurface {
     in property <bool> folder-row-style: false;
     // An account's header offers to search the account's mail.
     in property <int> search-account-id: -1;
+    // An account's menu: a server to sync and sign in to (mail kept on this
+    // device has none), room for a folder at its top, and its place among
+    // the accounts.
+    in property <bool> account-has-server: true;
+    in property <bool> account-can-create-folder: false;
+    in property <bool> account-can-move-up: false;
+    in property <bool> account-can-move-down: false;
     // Headers and children share the same icon and text columns. The leading
     // gutter belongs to disclosure controls, not to an extra icon indent.
     private property <length> icon-left: root.left-padding + SidebarStyle.icon-left - 4px;
     private property <length> label-left: root.icon-left + SidebarStyle.label-offset;
     callback toggled(bool);
+    callback new-folder(int);
 
     height: root.folder-row-style ? 28px : root.detail == "" ? 32px : 7px + max(20px, header-label.preferred-height) + header-detail.height;
     idle-background: root.sidebar-background;
@@ -423,9 +503,67 @@ export component SidebarSectionHeader inherits SidebarRowSurface {
 
     if root.interactive && root.search-account-id >= 0: ContextMenuArea {
         Menu {
+            // This account's mail only.
+            MenuItem {
+                title: @tr("Send / Receive");
+                enabled: root.account-has-server;
+                activated => { FolderMenuUi.command("sync-account", root.search-account-id, -1, root.label); }
+            }
+
+            MenuItem {
+                title: @tr("Sign in again…");
+                enabled: root.account-has-server;
+                activated => { FolderMenuUi.command("reauth", root.search-account-id, -1, root.label); }
+            }
+
+            MenuItem {
+                title: @tr("Account settings…");
+                enabled: root.account-has-server;
+                activated => { FolderMenuUi.command("account-settings", root.search-account-id, -1, root.label); }
+            }
+
             MenuItem {
                 title: @tr("Search messages…");
                 activated => { MailSearchUi.show(root.search-account-id, -1, root.label, ""); }
+            }
+
+            MenuSeparator {}
+
+            // At the top of the account.
+            MenuItem {
+                title: @tr("New folder…");
+                enabled: root.account-can-create-folder;
+                activated => { root.new-folder(root.search-account-id); }
+            }
+
+            // Its folders back in A to Z order, once they are in one of the
+            // user's own.
+            MenuItem {
+                title: @tr("Sort folders A to Z");
+                activated => { FolderMenuUi.command("sort-az", root.search-account-id, -1, root.label); }
+            }
+
+            MenuSeparator {}
+
+            // Its place among the accounts.
+            MenuItem {
+                title: @tr("Move up");
+                enabled: root.account-can-move-up;
+                activated => { FolderMenuUi.command("account-up", root.search-account-id, -1, root.label); }
+            }
+
+            MenuItem {
+                title: @tr("Move down");
+                enabled: root.account-can-move-down;
+                activated => { FolderMenuUi.command("account-down", root.search-account-id, -1, root.label); }
+            }
+
+            MenuSeparator {}
+
+            MenuItem {
+                title: @tr("Remove account…");
+                enabled: root.account-has-server;
+                activated => { FolderMenuUi.command("remove-account", root.search-account-id, -1, root.label); }
             }
         }
     }

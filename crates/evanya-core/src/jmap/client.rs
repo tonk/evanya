@@ -175,6 +175,19 @@ impl ConnectedClient {
             .updated(id)
     }
 
+    /// Put a mailbox inside `parent_id`, or at the top level.
+    pub async fn mailbox_move(
+        &self,
+        id: &str,
+        parent_id: Option<String>,
+    ) -> jmap_client::Result<Option<Mailbox>> {
+        let mut request = self.request();
+        request.set_mailbox().update(id).parent_id(parent_id);
+        self.send_single::<MailboxSetResponse>(request)
+            .await?
+            .updated(id)
+    }
+
     pub async fn mailbox_destroy(&self, id: &str, delete_emails: bool) -> jmap_client::Result<()> {
         let mut request = self.request();
         request

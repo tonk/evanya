@@ -532,10 +532,32 @@ export component MailSidebar inherits CollapsibleWorkspaceSidebar {
                         icon-color: self.local && !root.monochrome-icons ? MailIconPalette.folders : root.body-color;
                         open: entry.open;
                         search-account-id: entry.mailbox.account_id;
+                        account-has-server: !self.local;
+                        account-can-create-folder: entry.mailbox.can_create_children;
+                        account-can-move-up: entry.mailbox.can_move_up;
+                        account-can-move-down: entry.mailbox.can_move_down;
+                        toggled(open) => { root.toggle-section(entry.key, open); }
+                        new-folder(account-id) => { root.request-create-folder(account-id, -1, ""); }
+                    }
+
+                    if entry.kind == SidebarRowKind.favorites-section: SidebarSectionHeader {
+                        x: 0px;
+                        interactive: entry.show_row;
+                        y: 0px;
+                        width: parent.width;
+                        label: @tr("Favorites");
+                        icon: @image-url("../icons/lucide/filled/star.svg");
+                        sidebar-background: root.background-color;
+                        hover-background: root.hover-background;
+                        body-color: root.title-color;
+                        muted-color: root.muted-color;
+                        icon-color: root.monochrome-icons ? root.body-color : MailIconPalette.starred;
+                        open: entry.open;
                         toggled(open) => { root.toggle-section(entry.key, open); }
                     }
 
-                    if entry.kind == SidebarRowKind.folder: SidebarItem {
+                    // A favourite is its folder's row again, under Favorites.
+                    if entry.kind == SidebarRowKind.folder || entry.kind == SidebarRowKind.favorite: SidebarItem {
                         x: 0px;
                         interactive: entry.show_row;
                         y: 0px;
@@ -549,15 +571,17 @@ export component MailSidebar inherits CollapsibleWorkspaceSidebar {
                         folder-id: entry.mailbox.folder_id;
                         has-children: entry.mailbox.has_children;
                         expanded: entry.mailbox.expanded;
-                        // Every folder offers "Mark all as read"; Trash has its own menu.
-                        folder-menu-enabled: entry.mailbox.folder_id >= 0
-                            && !(entry.mailbox.is_standard && entry.mailbox.label == "Trash");
+                        // Every folder has the whole folder menu.
+                        folder-row: true;
+                        label-suffix: entry.kind == SidebarRowKind.favorite ? entry.mailbox.detail : "";
+                        is-trash: entry.mailbox.is_standard && entry.mailbox.label == "Trash";
+                        is-spam: entry.mailbox.is_standard && entry.mailbox.label == "Spam";
+                        is-favorite: entry.mailbox.is_favorite;
+                        can-move-up: entry.kind == SidebarRowKind.folder && entry.mailbox.can_move_up;
+                        can-move-down: entry.kind == SidebarRowKind.folder && entry.mailbox.can_move_down;
                         can-create-child: entry.mailbox.can_create_children;
                         can-rename: !entry.mailbox.is_standard && entry.mailbox.can_rename;
                         can-delete: !entry.mailbox.is_standard && entry.mailbox.can_delete;
-                        can-empty-trash: entry.mailbox.is_standard
-                            && entry.mailbox.label == "Trash"
-                            && entry.mailbox.folder_id >= 0;
                         mail-drop-enabled: entry.mailbox.is_selectable
                             && ((entry.mailbox.folder_id >= 0
                             && entry.mailbox.label != "Sent"

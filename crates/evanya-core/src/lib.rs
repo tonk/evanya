@@ -4196,6 +4196,110 @@ impl Core {
         Ok(())
     }
 
+    /// Move a folder, with the folders in it, into `new_parent_id`, or to the
+    /// top of its account: here and on the account's server.
+    pub async fn move_folder(&self, folder_id: i64, new_parent_id: Option<i64>) -> Result<()> {
+        let folder = self
+            .db
+            .read(move |conn| repo::folders::get(conn, folder_id))
+            .await?
+            .ok_or_else(|| CoreError::NotFound(format!("folder {folder_id}")))?;
+        if folder.role.is_some() {
+            return Err(CoreError::Other("system folders cannot be moved".into()));
+        }
+        if !folder.can_rename {
+            return Err(CoreError::Other(
+                "the server does not allow moving this folder".into(),
+            ));
+        }
+        if folder.parent_id == new_parent_id {
+            return Ok(());
+        }
+        let account_id = folder.account_id;
+        let protocol = self.account_protocol(account_id).await?;
+        if protocol == MailProtocol::Gmail {
+            return Err(CoreError::Other(
+                "Gmail folders are labels; move them in Gmail".into(),
+            ));
+        }
+        let delimiter = folder_path_delimiter(protocol, &folder);
+        let parent = match new_parent_id {
+            Some(parent_id) => Some(self.folder_for_child(account_id, parent_id).await?),
+            None => None,
+        };
+        // Not into itself, nor into a folder inside it.
+        if let Some(parent) = &parent
+            && (parent.id == folder.id
+                || parent
+                    .path
+                    .starts_with(&format!("{}{delimiter}", folder.path)))
+        {
+            return Err(CoreError::Other(
+                "a folder cannot be moved into itself".into(),
+            ));
+        }
+        let old_name = folder.path.clone();
+        let leaf = old_name
+            .rsplit_once(&delimiter)
+            .map_or(old_name.as_str(), |(_, leaf)| leaf)
+            .to_owned();
+        let new_name = parent
+            .as_ref()
+            .map(|parent| format!("{}{delimiter}{leaf}", parent.path))
+            .unwrap_or_else(|| leaf.clone());
+        let exists = {
+            let new_name = new_name.clone();
+            self.db
+                .read(move |conn| repo::folders::path_exists(conn, account_id, &new_name))
+                .await?
+        };
+        if exists {
+            return Err(folder_exists());
+        }
+        match protocol {
+            MailProtocol::Gmail => unreachable!("refused above"),
+            MailProtocol::Jmap => {
+                let config = self.folder_account_config(account_id).await?;
+                let secret =
+                    credentials::load_async(self.credentials.clone(), config.id, Slot::Password)
+                        .await?;
+                let connected = jmap::client::connect(&config, &secret).await?;
+                if parent.is_none() && !connected.may_create_top_level_mailbox {
+                    return Err(CoreError::Other(
+                        "the server does not allow top-level mailboxes".into(),
+                    ));
+                }
+                let remote_id = folder
+                    .jmap_id
+                    .as_deref()
+                    .ok_or_else(|| CoreError::NotFound(format!("remote folder {folder_id}")))?;
+                let remote_parent = parent.as_ref().and_then(|parent| parent.jmap_id.clone());
+                connected
+                    .mailbox_move(remote_id, remote_parent)
+                    .await
+                    .map_err(jmap::client::map_error)?;
+            }
+            MailProtocol::Imap => {
+                let config = self.folder_account_config(account_id).await?;
+                let mut session = self.connect_folder_imap(&config).await?;
+                imap::rename_folder(&mut session, &old_name, &new_name).await?;
+                imap::logout(session).await;
+            }
+            MailProtocol::Pop3 | MailProtocol::Local => {}
+        }
+        self.db
+            .write(move |conn| {
+                let tx = conn.transaction()?;
+                repo::folders::rename_tree(&tx, account_id, &old_name, &new_name, &delimiter)?;
+                repo::folders::set_parent(&tx, folder_id, new_parent_id)?;
+                tx.commit()?;
+                Ok(())
+            })
+            .await?;
+        self.bus.emit(CoreEvent::MailUpdated { thread_ids: vec![] });
+        Ok(())
+    }
+
     pub async fn delete_folder(&self, folder_id: i64) -> Result<()> {
         let folder = self
             .db
@@ -4472,6 +4576,83 @@ impl Core {
             params: None,
         })
         .await
+    }
+
+    /// Delete all mail in a folder, as Outlook's Delete All. Trash is
+    /// emptied on the server; Spam's mail is deleted for good; any other
+    /// folder's mail goes to Trash, where Undo can bring it back.
+    pub async fn empty_folder(&self, folder_id: i64) -> Result<ActionResult> {
+        let folder = self
+            .db
+            .read(move |conn| repo::folders::get(conn, folder_id))
+            .await?
+            .ok_or_else(|| CoreError::NotFound(format!("folder {folder_id}")))?;
+        if folder.role.as_deref() == Some(crate::models::roles::TRASH) {
+            return self.empty_trash(Some(folder.account_id)).await;
+        }
+        let message_ids = self
+            .db
+            .read(move |conn| {
+                let mut stmt = conn.prepare(
+                    "SELECT id FROM messages
+                     WHERE thread_id IS NOT NULL
+                       AND (folder_id = ?1 OR id IN (
+                            SELECT message_id FROM message_folders WHERE folder_id = ?1))",
+                )?;
+                let ids = stmt
+                    .query_map([folder_id], |row| row.get::<_, i64>(0))?
+                    .collect::<rusqlite::Result<Vec<_>>>()?;
+                Ok(ids)
+            })
+            .await?;
+        if message_ids.is_empty() {
+            return Ok(ActionResult {
+                action_ids: Vec::new(),
+            });
+        }
+        let kind = if folder.role.as_deref() == Some(crate::models::roles::SPAM) {
+            ActionKind::DeletePermanently
+        } else {
+            ActionKind::Trash
+        };
+        self.perform_action(PerformActionArgs {
+            kind,
+            target: ActionTarget::Messages(message_ids),
+            params: None,
+        })
+        .await
+    }
+
+    /// What a folder's Properties show: its messages, unread ones and their
+    /// size, as kept on this device, without its subfolders.
+    pub async fn folder_properties(&self, folder_id: i64) -> Result<FolderProperties> {
+        self.db
+            .read(move |conn| {
+                let path: String = conn
+                    .query_row(
+                        "SELECT path FROM folders WHERE id = ?1",
+                        [folder_id],
+                        |row| row.get(0),
+                    )
+                    .optional()?
+                    .ok_or_else(|| CoreError::NotFound(format!("folder {folder_id}")))?;
+                let (total, unread, size) = conn.query_row(
+                    "SELECT COUNT(*), COALESCE(SUM(is_read = 0), 0), COALESCE(SUM(size), 0)
+                     FROM messages
+                     WHERE is_draft = 0 AND thread_id IS NOT NULL
+                       AND (folder_id = ?1 OR id IN (
+                            SELECT message_id FROM message_folders WHERE folder_id = ?1))",
+                    [folder_id],
+                    |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?)),
+                )?;
+                Ok(FolderProperties {
+                    path,
+                    total,
+                    unread,
+                    size,
+                })
+            })
+            .await
     }
 
     /// Queue a provider-side purge of Trash for one account or all accounts.

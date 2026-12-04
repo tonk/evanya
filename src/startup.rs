@@ -898,6 +898,7 @@ pub(crate) fn apply_presentation(app: &AppWindow, settings: &Settings) {
     app.set_show_tabs(settings.show_tabs);
     app.set_show_status_bar(settings.show_status_bar);
     crate::mail::set_folder_unread_counts(settings.show_folder_unread_counts);
+    crate::mail::set_folder_layout(&settings.favorite_folders, &settings.folder_order);
     app.set_show_folder_unread_counts(settings.show_folder_unread_counts);
     app.set_conversation_view(settings.conversation_view);
     crate::settings_controller::apply_area_fonts(app, settings);

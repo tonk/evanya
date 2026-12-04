@@ -1,0 +1,197 @@
+import { ScrollView } from "std-widgets.slint";
+import { Button } from "../components/button.slint";
+import { FolderMenuUi } from "../folder-menu.slint";
+import { TypeScale } from "../typography.slint";
+
+// Move folder…: the folders of its account it can go into, or the top.
+export component MoveFolderDialog inherits Rectangle {
+    in property <color> surface;
+    in property <color> border;
+    in property <color> title-color;
+    in property <color> body-color;
+    in property <color> muted-color;
+    in property <color> hover-color;
+
+    background: #00000066;
+    TouchArea { clicked => { FolderMenuUi.move-open = false; } }
+
+    Rectangle {
+        x: (parent.width - self.width) / 2;
+        y: (parent.height - self.height) / 2;
+        width: min(420px, parent.width - 32px);
+        height: min(520px, parent.height - 48px);
+        border-radius: 12px;
+        border-width: 1px;
+        border-color: root.border;
+        background: root.surface;
+        accessible-role: groupbox;
+        accessible-label: @tr("Move folder");
+        TouchArea { }
+
+        VerticalLayout {
+            padding: 20px;
+            spacing: 12px;
+            Text {
+                text: @tr("Move folder");
+                color: root.title-color;
+                font-size: TypeScale.heading;
+                font-weight: 700;
+            }
+            Text {
+                text: @tr("Move “{}” into:", FolderMenuUi.move-folder-name);
+                color: root.muted-color;
+                font-size: TypeScale.secondary;
+                wrap: word-wrap;
+            }
+            ScrollView {
+                vertical-stretch: 1;
+                VerticalLayout {
+                    for target in FolderMenuUi.move-targets : Rectangle {
+                        height: 32px;
+                        border-radius: 6px;
+                        background: row-touch.has-hover ? root.hover-color : transparent;
+                        Text {
+                            x: 8px + target.depth * 14px;
+                            width: parent.width - self.x - 8px;
+                            text: target.label;
+                            color: root.body-color;
+                            font-size: TypeScale.body;
+                            font-weight: target.folder-id < 0 ? 600 : 400;
+                            vertical-alignment: center;
+                            overflow: elide;
+                        }
+                        row-touch := TouchArea {
+                            mouse-cursor: pointer;
+                            accessible-role: button;
+                            accessible-label: target.label;
+                            clicked => {
+                                FolderMenuUi.move-open = false;
+                                FolderMenuUi.move-to(FolderMenuUi.move-folder-id, target.folder-id);
+                            }
+                        }
+                    }
+                }
+            }
+            HorizontalLayout {
+                alignment: end;
+                Button { text: @tr("Cancel"); clicked => { FolderMenuUi.move-open = false; } }
+            }
+        }
+    }
+}
+
+component PropertyLine inherits HorizontalLayout {
+    in property <string> name;
+    in property <string> value;
+    in property <color> name-color;
+    in property <color> value-color;
+    spacing: 12px;
+    Text {
+        width: 140px;
+        text: root.name;
+        color: root.name-color;
+        font-size: TypeScale.secondary;
+    }
+    Text {
+        horizontal-stretch: 1;
+        text: root.value;
+        color: root.value-color;
+        font-size: TypeScale.secondary;
+        wrap: word-wrap;
+    }
+}
+
+// Properties…: what the folder is and what it holds on this device.
+export component FolderPropertiesDialog inherits Rectangle {
+    in property <color> surface;
+    in property <color> border;
+    in property <color> title-color;
+    in property <color> body-color;
+    in property <color> muted-color;
+
+    background: #00000066;
+    TouchArea { clicked => { FolderMenuUi.properties-open = false; } }
+
+    Rectangle {
+        x: (parent.width - self.width) / 2;
+        y: (parent.height - self.height) / 2;
+        width: min(440px, parent.width - 32px);
+        height: layout.preferred-height;
+        border-radius: 12px;
+        border-width: 1px;
+        border-color: root.border;
+        background: root.surface;
+        accessible-role: groupbox;
+        accessible-label: @tr("Properties of {}", FolderMenuUi.properties-name);
+        TouchArea { }
+
+        layout := VerticalLayout {
+            padding: 22px;
+            spacing: 10px;
+            Text {
+                text: @tr("Properties of {}", FolderMenuUi.properties-name);
+                color: root.title-color;
+                font-size: TypeScale.heading;
+                font-weight: 700;
+                overflow: elide;
+            }
+            PropertyLine {
+                name: @tr("Account");
+                value: FolderMenuUi.properties-account;
+                name-color: root.muted-color;
+                value-color: root.body-color;
+            }
+            PropertyLine {
+                name: @tr("Location");
+                value: FolderMenuUi.properties-path;
+                name-color: root.muted-color;
+                value-color: root.body-color;
+            }
+            PropertyLine {
+                name: @tr("Messages");
+                value: FolderMenuUi.properties-total;
+                name-color: root.muted-color;
+                value-color: root.body-color;
+            }
+            PropertyLine {
+                name: @tr("Unread");
+                value: FolderMenuUi.properties-unread;
+                name-color: root.muted-color;
+                value-color: root.body-color;
+            }
+            PropertyLine {
+                name: @tr("Size");
+                value: FolderMenuUi.properties-size;
+                name-color: root.muted-color;
+                value-color: root.body-color;
+            }
+            Text {
+                text: @tr("Counted from the mail kept on this device, without subfolders.");
+                color: root.muted-color;
+                font-size: TypeScale.caption;
+                wrap: word-wrap;
+            }
+            HorizontalLayout {
+                alignment: end;
+                spacing: 8px;
+                Button {
+                    text: FolderMenuUi.properties-favorite ? @tr("Remove from Favorites") : @tr("Show in Favorites");
+                    clicked => {
+                        FolderMenuUi.command(
+                            FolderMenuUi.properties-favorite ? "unfavorite" : "favorite",
+                            -1,
+                            FolderMenuUi.properties-folder-id,
+                            FolderMenuUi.properties-name,
+                        );
+                        FolderMenuUi.properties-favorite = !FolderMenuUi.properties-favorite;
+                    }
+                }
+                Button {
+                    text: @tr("Close");
+                    primary: true;
+                    clicked => { FolderMenuUi.properties-open = false; }
+                }
+            }
+        }
+    }
+}

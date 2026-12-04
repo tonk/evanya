@@ -1611,6 +1611,17 @@ pub struct SplitRule {
     pub target: Option<String>,
 }
 
+/// A folder's Properties: its full name and what it holds on this device.
+#[derive(Debug, Clone, Default, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct FolderProperties {
+    pub path: String,
+    pub total: i64,
+    pub unread: i64,
+    /// Bytes, as the server reported each message's size.
+    pub size: i64,
+}
+
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct FolderInfo {
@@ -2025,6 +2036,14 @@ pub struct Settings {
     /// sidebar, not only beside Inbox, Starred and Drafts.
     #[serde(default)]
     pub show_folder_unread_counts: bool,
+    /// Folders listed under Favorites at the top of the sidebar, in the
+    /// order they were added.
+    #[serde(default)]
+    pub favorite_folders: Vec<i64>,
+    /// Folders in an order of the user's own (Move up, Move down): a folder
+    /// listed here comes before its unlisted siblings, which keep A to Z.
+    #[serde(default)]
+    pub folder_order: Vec<i64>,
     /// Mark the tray icon while the inbox has unread mail.
     #[serde(default = "default_true")]
     pub tray_unread_mark: bool,
@@ -2503,6 +2522,8 @@ impl Default for Settings {
             show_tabs: true,
             show_status_bar: true,
             show_folder_unread_counts: false,
+            favorite_folders: Vec::new(),
+            folder_order: Vec::new(),
             tray_unread_mark: true,
             start_maximized: false,
             cursor_block: false,

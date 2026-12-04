@@ -31,6 +31,7 @@ pub mod documents;
 mod email_document;
 pub mod favicon;
 mod files_controller;
+mod folder_menu;
 mod import_controller;
 mod invitation;
 mod keyboard_keys;
@@ -4266,6 +4267,7 @@ pub fn run(platform: PlatformContext) -> Result<(), Box<dyn std::error::Error>> 
 
     let delete_folder_state = Rc::clone(&state);
     let delete_folder_runtime = Rc::clone(&runtime);
+    folder_menu::register(&app, &state, &runtime, folder_tx.clone());
     let delete_folder_updates = folder_tx;
     app.on_delete_folder(move |folder_id| {
         let Some(core) = delete_folder_state.borrow().core.clone() else {

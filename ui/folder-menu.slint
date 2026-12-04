@@ -1,0 +1,48 @@
+// The folder pane's context menus, as Outlook's: what a folder's and an
+// account's menu do that needs Rust, and the dialogs those open. Rust owns
+// the actions; the sidebar only names them.
+
+// A folder a folder can be moved into: -1 is the top of the account.
+export struct FolderMoveTarget {
+    folder-id: int,
+    label: string,
+    depth: int,
+}
+
+export global FolderMenuUi {
+    // An action on a folder or an account: its name, the account, the
+    // folder (-1 for an account) and the name the sidebar shows.
+    // Folder actions: "update", "delete-all", "favorite", "unfavorite",
+    // "move-up", "move-down", "move", "properties". Account actions:
+    // "sync-account", "reauth", "account-settings", "sort-az",
+    // "account-up", "account-down", "remove-account".
+    callback command(string, int, int, string);
+
+    // Move folder…: where the folder can go.
+    in-out property <bool> move-open: false;
+    in property <int> move-folder-id: -1;
+    in property <string> move-folder-name;
+    in property <[FolderMoveTarget]> move-targets;
+    callback move-to(int, int);
+
+    // Delete all… in Spam: its mail is deleted for good, so it asks first.
+    in-out property <bool> delete-all-open: false;
+    in property <int> delete-all-folder-id: -1;
+    in property <string> delete-all-name;
+
+    // Remove account…, asked first.
+    in-out property <bool> remove-account-open: false;
+    in property <int> remove-account-id: -1;
+    in property <string> remove-account-name;
+
+    // Properties…
+    in-out property <bool> properties-open: false;
+    in property <int> properties-folder-id: -1;
+    in property <string> properties-name;
+    in property <string> properties-account;
+    in property <string> properties-path;
+    in property <string> properties-total;
+    in property <string> properties-unread;
+    in property <string> properties-size;
+    in-out property <bool> properties-favorite: false;
+}

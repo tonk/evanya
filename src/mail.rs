@@ -1222,6 +1222,17 @@ impl CoreMailSource {
             .map_err(|error| error.to_string())
     }
 
+    pub async fn move_folder(
+        &self,
+        folder_id: i64,
+        parent_folder_id: Option<i64>,
+    ) -> Result<(), String> {
+        self.core
+            .move_folder(folder_id, parent_folder_id)
+            .await
+            .map_err(|error| error.to_string())
+    }
+
     pub async fn delete_folder(&self, folder_id: i64) -> Result<(), String> {
         self.core
             .delete_folder(folder_id)
@@ -2016,6 +2027,24 @@ impl CoreMailSource {
             .mark_folder_read(folder_id)
             .await
             .map(|_| ())
+            .map_err(|error| error.to_string())
+    }
+
+    pub async fn empty_folder(&self, folder_id: i64) -> Result<(), String> {
+        self.core
+            .empty_folder(folder_id)
+            .await
+            .map(|_| ())
+            .map_err(|error| error.to_string())
+    }
+
+    pub async fn folder_properties(
+        &self,
+        folder_id: i64,
+    ) -> Result<evanya_core::models::FolderProperties, String> {
+        self.core
+            .folder_properties(folder_id)
+            .await
             .map_err(|error| error.to_string())
     }
 
@@ -2837,7 +2866,19 @@ fn append_mailboxes(
         .collect::<Vec<_>>();
     // Lowercase once per folder: `sort_by_key` would re-allocate the key on
     // every comparison (O(n log n) allocations for n folders).
-    tree_folders.sort_by_cached_key(|folder| (folder.display_name.to_lowercase(), folder.id));
+    // Folders the user put in order come first, in that order; the rest
+    // follow A to Z.
+    let order = folder_layout().order;
+    tree_folders.sort_by_cached_key(|folder| {
+        (
+            order
+                .iter()
+                .position(|id| *id == folder.id)
+                .unwrap_or(usize::MAX),
+            folder.display_name.to_lowercase(),
+            folder.id,
+        )
+    });
 
     // Fresh discovery provides explicit local parent ids. Path inference
     // preserves an upgraded database's existing hierarchy until its first
@@ -3524,6 +3565,62 @@ pub(crate) fn set_account_names(names: &std::collections::HashMap<String, String
         .unwrap_or_else(std::sync::PoisonError::into_inner) = names;
 }
 
+/// The folders under Favorites, and those in an order of the user's own.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub(crate) struct FolderLayout {
+    pub favorites: Vec<i64>,
+    pub order: Vec<i64>,
+}
+
+fn folder_layout_cell() -> &'static std::sync::RwLock<FolderLayout> {
+    static LAYOUT: std::sync::OnceLock<std::sync::RwLock<FolderLayout>> =
+        std::sync::OnceLock::new();
+    LAYOUT.get_or_init(Default::default)
+}
+
+/// Remember the saved Favorites and folder order for building the sidebar.
+pub(crate) fn set_folder_layout(favorites: &[i64], order: &[i64]) {
+    *folder_layout_cell()
+        .write()
+        .unwrap_or_else(std::sync::PoisonError::into_inner) = FolderLayout {
+        favorites: favorites.to_vec(),
+        order: order.to_vec(),
+    };
+}
+
+pub(crate) fn folder_layout() -> FolderLayout {
+    folder_layout_cell()
+        .read()
+        .unwrap_or_else(std::sync::PoisonError::into_inner)
+        .clone()
+}
+
+/// The folder order after `folder` moved `by` places among `siblings`
+/// (as shown now). Only the siblings' places change: they go to the end of
+/// the order, which compares them only with each other.
+pub(crate) fn reordered_folders(
+    order: &[i64],
+    siblings: &[i64],
+    folder: i64,
+    by: i32,
+) -> Option<Vec<i64>> {
+    let at = siblings.iter().position(|id| *id == folder)?;
+    let to = at.checked_add_signed(by as isize)?;
+    if to >= siblings.len() || to == at {
+        return None;
+    }
+    let mut moved = siblings.to_vec();
+    let id = moved.remove(at);
+    moved.insert(to, id);
+    let mut result = order
+        .iter()
+        .copied()
+        .filter(|id| !siblings.contains(id))
+        .collect::<Vec<_>>();
+    result.extend(moved);
+    Some(result)
+}
+
 static FOLDER_UNREAD_COUNTS: std::sync::atomic::AtomicBool =
     std::sync::atomic::AtomicBool::new(false);
 
@@ -4127,6 +4224,23 @@ mod tests {
         assert_eq!(draft.account_id, 7);
         assert_eq!(draft.body_text, "notes");
         assert!(compose_args(message(), true).is_err());
+    }
+
+    #[test]
+    fn moving_a_folder_changes_only_its_siblings_places() {
+        use super::reordered_folders;
+        // 9 belongs elsewhere in the tree and keeps its place.
+        let order = vec![9, 3];
+        assert_eq!(
+            reordered_folders(&order, &[1, 2, 3], 3, -1),
+            Some(vec![9, 1, 3, 2])
+        );
+        assert_eq!(reordered_folders(&order, &[1, 2, 3], 1, -1), None);
+        assert_eq!(reordered_folders(&order, &[1, 2, 3], 3, 1), None);
+        assert_eq!(
+            reordered_folders(&[], &[1, 2, 3], 1, 1),
+            Some(vec![2, 1, 3])
+        );
     }
 
     #[test]

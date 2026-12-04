@@ -67,6 +67,11 @@ export struct MailboxRow {
     count: string,
     color: color,
     has_custom_color: bool,
+    // Listed under Favorites.
+    is_favorite: bool,
+    // A folder of the user's, with folders beside it to move past.
+    can_move_up: bool,
+    can_move_down: bool,
 }
 
 // Provider labels and local auto-categories share one presentation model.
@@ -95,7 +100,7 @@ export enum SidebarRowKind {
     categories-section, important, other, category,
     global-labels-section, global-label,
     accounts-heading, account, folder, account-labels-section, account-label,
-    new-folder, new-label,
+    new-folder, new-label, favorites-section, favorite,
 }
 
 export struct SidebarRow {

@@ -272,6 +272,9 @@ fn same_row(a: &SidebarRow, b: &SidebarRow) -> bool {
         count,
         color,
         has_custom_color,
+        is_favorite,
+        can_move_up,
+        can_move_down,
     } = &a.mailbox;
     let other = &b.mailbox;
     a.key == b.key
@@ -298,6 +301,9 @@ fn same_row(a: &SidebarRow, b: &SidebarRow) -> bool {
         && *detail == other.detail
         && *avatar == other.avatar
         && *has_avatar == other.has_avatar
+        && *is_favorite == other.is_favorite
+        && *can_move_up == other.can_move_up
+        && *can_move_down == other.can_move_down
         && *is_account == other.is_account
         && *count == other.count
         && *color == other.color
@@ -411,25 +417,43 @@ pub(super) fn refresh_sidebar_with_motion(state: &Rc<RefCell<InboxState>>, anima
         .filter(|account| account.mail_protocol == MailProtocol::Gmail)
         .filter_map(|account| i32::try_from(account.id).ok())
         .collect::<HashSet<_>>();
+    let favorites = crate::mail::folder_layout().favorites;
+    let favorite_rows = if filtering || favorites.is_empty() {
+        Vec::new()
+    } else {
+        favorite_rows(
+            &make_mailbox_rows(
+                &subscribed_mailboxes,
+                &state.profile_avatar_images,
+                &subscribed_labels,
+                &no_collapsed_folders,
+            ),
+            &favorites,
+            &state.collapsed_sidebar_sections,
+        )
+    };
     let rows = if filtering {
         make_filtered_sidebar_rows(mailboxes, labels, query, &gmail_account_ids)
     } else {
-        make_sidebar_rows(
-            SidebarLayout::for_account_count(state.mail_accounts().len()),
-            mailboxes,
-            make_mailbox_rows(
-                &state.unified_mailboxes,
-                &state.profile_avatar_images,
-                &state.labels,
-                &no_collapsed_folders,
-            ),
-            labels,
-            &gmail_account_ids,
-            &state.collapsed_sidebar_sections,
-            state
-                .local_mail
-                .and_then(|local| i32::try_from(local.account_id).ok()),
-        )
+        favorite_rows
+            .into_iter()
+            .chain(make_sidebar_rows(
+                SidebarLayout::for_account_count(state.mail_accounts().len()),
+                mailboxes,
+                make_mailbox_rows(
+                    &state.unified_mailboxes,
+                    &state.profile_avatar_images,
+                    &state.labels,
+                    &no_collapsed_folders,
+                ),
+                labels,
+                &gmail_account_ids,
+                &state.collapsed_sidebar_sections,
+                state
+                    .local_mail
+                    .and_then(|local| i32::try_from(local.account_id).ok()),
+            ))
+            .collect()
     };
     // Model notifications can synchronously inspect application state.
     let model = Rc::clone(&state.sidebar_rows);
@@ -797,6 +821,8 @@ fn make_sidebar_rows(
     local_mail: Option<i32>,
 ) -> Vec<SidebarRow> {
     let shared = shared_navigation_rows(&labels, collapsed);
+    let mut mailboxes = mailboxes;
+    mark_account_moves(&mut mailboxes, local_mail);
     let accounts = account_rows(mailboxes, &labels, gmail_account_ids, collapsed);
     match layout {
         SidebarLayout::Unified => {
@@ -816,6 +842,71 @@ fn make_sidebar_rows(
             rows
         }
     }
+}
+
+/// An account moves up or down among the other accounts; mail kept on this
+/// device stays where it is.
+fn mark_account_moves(mailboxes: &mut [MailboxRow], local_mail: Option<i32>) {
+    let count = mailboxes
+        .iter()
+        .filter(|mailbox| mailbox.is_account && Some(mailbox.account_id) != local_mail)
+        .count();
+    for (at, mailbox) in mailboxes
+        .iter_mut()
+        .filter(|mailbox| mailbox.is_account && Some(mailbox.account_id) != local_mail)
+        .enumerate()
+    {
+        mailbox.can_move_up = at > 0;
+        mailbox.can_move_down = at + 1 < count;
+    }
+}
+
+/// Favorites, above everything else: the folders picked for it, in the
+/// order they were picked. With more than one account each says whose it is
+/// (in `detail`).
+fn favorite_rows(
+    mailboxes: &[MailboxRow],
+    favorites: &[i64],
+    collapsed: &HashSet<String>,
+) -> Vec<SidebarRow> {
+    use SidebarRowKind as Kind;
+    let picked = favorites
+        .iter()
+        .filter_map(|id| {
+            mailboxes
+                .iter()
+                .find(|mailbox| !mailbox.is_account && i64::from(mailbox.folder_id) == *id)
+        })
+        .collect::<Vec<_>>();
+    if picked.is_empty() {
+        return Vec::new();
+    }
+    let several_accounts = mailboxes
+        .iter()
+        .filter(|mailbox| mailbox.is_account)
+        .count()
+        > 1;
+    let mut rows = vec![section(Kind::FavoritesSection, "favorites", collapsed)];
+    if !collapsed.contains("favorites") {
+        rows.extend(picked.into_iter().map(|mailbox| {
+            let mut mailbox = mailbox.clone();
+            mailbox.depth = 0;
+            mailbox.has_children = false;
+            // The view adds whose it is to the name; the name itself picks
+            // the icon of a standard mailbox.
+            mailbox.detail = if several_accounts {
+                mailbox.context.clone()
+            } else {
+                Default::default()
+            };
+            SidebarRow {
+                key: format!("favorite:{}", mailbox.folder_id).into(),
+                mailbox,
+                ..row(Kind::Favorite, "")
+            }
+        }));
+    }
+    rows
 }
 
 fn unified_rows(unified: Vec<MailboxRow>) -> Vec<SidebarRow> {
