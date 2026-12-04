@@ -16,8 +16,7 @@ use evanya_core::{
     },
 };
 #[cfg(test)]
-use pulldown_cmark::{Event, Tag, TagEnd};
-use pulldown_cmark::{Options, Parser, html};
+use pulldown_cmark::{Event, Options, Parser, Tag, TagEnd, html};
 use std::sync::Arc;
 
 #[cfg(test)]
@@ -2570,10 +2569,9 @@ fn compose_args(
         return Err("enter at least one recipient".to_owned());
     }
     let body_text = message.body.to_owned();
-    let body_html = message
-        .body_html
-        .map(str::to_owned)
-        .or_else(|| (!message.body.trim().is_empty()).then(|| markdown_to_html(message.body)));
+    // Plain text mail has no HTML part: one made from the text would read
+    // its quoted "> " lines as Markdown and run its lines together.
+    let body_html = message.body_html.map(str::to_owned);
     Ok(SaveDraftArgs {
         draft_id: message.draft_id,
         account_id: message.account_id,
@@ -3644,6 +3642,7 @@ fn text_to_html(text: &str) -> String {
     html
 }
 
+#[cfg(test)]
 fn markdown_options() -> Options {
     Options::ENABLE_STRIKETHROUGH | Options::ENABLE_TASKLISTS | Options::ENABLE_SMART_PUNCTUATION
 }
@@ -3651,6 +3650,7 @@ fn markdown_options() -> Options {
 /// Render the compose document to safe email HTML. CommonMark is the native
 /// editor format; sanitizing the generated fragment keeps manually typed HTML
 /// inert while retaining email-safe links, underline tags, and formatting.
+#[cfg(test)]
 fn markdown_to_html(markdown: &str) -> String {
     let mut fragment = String::new();
     html::push_html(&mut fragment, Parser::new_ext(markdown, markdown_options()));
@@ -4127,6 +4127,32 @@ mod tests {
         assert_eq!(draft.account_id, 7);
         assert_eq!(draft.body_text, "notes");
         assert!(compose_args(message(), true).is_err());
+    }
+
+    #[test]
+    fn plain_text_replies_keep_their_quotes_and_lines() {
+        let body = "Hi\n\n> line one\n> line two\nmy answer\nsecond line";
+        let draft = compose_args(
+            ComposeMessage {
+                draft_id: None,
+                account_id: 7,
+                sender_email: None,
+                to: "maya@example.com",
+                cc: "",
+                bcc: "",
+                subject: "Re: Update",
+                body,
+                body_html: None,
+                attachments: &[],
+                mode: "reply",
+                in_reply_to_message_id: Some(99),
+            },
+            true,
+        )
+        .unwrap();
+
+        assert_eq!(draft.body_text, body);
+        assert_eq!(draft.body_html, None);
     }
 
     #[test]
