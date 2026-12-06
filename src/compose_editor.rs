@@ -655,13 +655,23 @@ impl CosmicComposeEditor {
             (cursor, cursor)
         };
         let anchor = global_to_cursor(&self.visual_text, anchor_offset);
-        let cursor = global_to_cursor(&self.visual_text, cursor_offset);
+        let mut cursor = global_to_cursor(&self.visual_text, cursor_offset);
+        // A byte offset cannot tell the end of a wrapped line from the start
+        // of the next one. Keep the caret's affinity when the offset is the
+        // one it already has, or Up and Down resolve the caret to the wrong
+        // visual line and get stuck on a wrapped line.
+        let caret = self.editor.cursor();
+        if caret.line == cursor.line && caret.index == cursor.index {
+            cursor = caret;
+        }
         self.editor.set_cursor(cursor);
-        self.editor.set_selection(if anchor == cursor {
-            Selection::None
-        } else {
-            Selection::Normal(anchor)
-        });
+        self.editor.set_selection(
+            if anchor.line == cursor.line && anchor.index == cursor.index {
+                Selection::None
+            } else {
+                Selection::Normal(anchor)
+            },
+        );
         self.rendered_selection = Some((selection.start, selection.end));
         if previous.is_some() || current.is_some() {
             self.invalidate_selection_tiles([previous, current]);
