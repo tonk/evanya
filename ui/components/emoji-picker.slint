@@ -1,0 +1,229 @@
+import { ScrollView } from "std-widgets.slint";
+import { LineEdit } from "controls.slint";
+import { TypeScale } from "../typography.slint";
+
+// One emoji: the text it inserts and its name.
+export struct EmojiEntry {
+    glyph: string,
+    name: string,
+}
+
+// The emoji of one picker tab.
+export struct EmojiGroup {
+    entries: [EmojiEntry],
+}
+
+// The emoji catalog lives in Rust (`src/emoji_catalog.rs`), which fills
+// `groups` in the order of the picker's tabs and answers searches.
+export global EmojiCatalog {
+    in property <[EmojiGroup]> groups: [];
+    // The emoji whose names match the typed words, best matches first.
+    pure callback search(string) -> [EmojiEntry];
+}
+
+// One tab of the emoji picker: its tab glyph and its name.
+struct EmojiTab {
+    icon: string,
+    name: string,
+}
+
+// The picker's contents: a search field and category tabs over a grid of
+// emoji. The emoji are drawn with the bundled monochrome Noto Emoji face,
+// which every renderer can rasterize; what is inserted is plain Unicode, so
+// the recipient's mail program shows them in its own style.
+export component EmojiPanel inherits Rectangle {
+    in property <color> background-color;
+    in property <color> frame-border-color;
+    in property <color> body-color;
+    in property <color> secondary-color;
+    in property <color> control-hover-color;
+    in property <color> accent-color;
+    in property <color> accent-background;
+    callback picked(string);
+    callback dismissed();
+
+    private property <length> cell: 34px;
+    private property <int> columns: max(1, floor((root.width - 16px) / root.cell));
+    private property <int> category: 0;
+    private property <string> query: "";
+    private property <string> hovered-name: "";
+    // Same order as `GROUPS` in src/emoji_catalog.rs.
+    private property <[EmojiTab]> tabs: [
+        { icon: "😀", name: @tr("Smileys") },
+        { icon: "👍", name: @tr("People and gestures") },
+        { icon: "❤️", name: @tr("Hearts and symbols") },
+        { icon: "🐶", name: @tr("Animals and nature") },
+        { icon: "🍕", name: @tr("Food and drink") },
+        { icon: "⚽", name: @tr("Activities and travel") },
+        { icon: "💼", name: @tr("Objects") },
+    ];
+    private property <[EmojiEntry]> shown: root.query == ""
+        ? (root.category < EmojiCatalog.groups.length ? EmojiCatalog.groups[root.category].entries : [])
+        : EmojiCatalog.search(root.query);
+
+    function show-category(index: int) {
+        root.category = index;
+        root.query = "";
+        grid.content-y = 0;
+    }
+
+    forward-focus: search;
+    border-radius: 8px;
+    border-width: 1px;
+    border-color: root.frame-border-color;
+    background: root.background-color;
+    drop-shadow-blur: 18px;
+    drop-shadow-offset-y: 5px;
+    drop-shadow-color: #0000002e;
+    clip: true;
+
+    // The search field has the focus and leaves Escape to this scope.
+    FocusScope {
+        key-pressed(event) => {
+            if (event.text == Key.Escape) {
+                root.dismissed();
+                return accept;
+            }
+            reject
+        }
+
+        VerticalLayout {
+            padding: 8px;
+            spacing: 6px;
+
+            search := LineEdit {
+                height: 34px;
+                text <=> root.query;
+                placeholder-text: @tr("Search emoji");
+                input-label: @tr("Search emoji");
+                show-leading-icon: true;
+                leading-icon: @image-url("../icons/lucide/outline/search.svg");
+                edited => { grid.content-y = 0; }
+                // Enter inserts the best match.
+                accepted => {
+                    if (root.query != "" && root.shown.length > 0) {
+                        root.picked(root.shown[0].glyph);
+                    }
+                }
+            }
+
+            HorizontalLayout {
+                height: 34px;
+                spacing: 2px;
+                alignment: space-between;
+
+                for entry[index] in root.tabs : Rectangle {
+                    width: 34px;
+                    height: 34px;
+                    border-radius: 6px;
+                    background: root.query == "" && index == root.category ? root.accent-background
+                        : tab-hit.has-hover ? root.control-hover-color : transparent;
+                    accessible-role: tab;
+                    accessible-label: entry.name;
+                    accessible-item-selected: root.query == "" && index == root.category;
+                    accessible-action-default => { root.show-category(index); }
+
+                    Text {
+                        text: entry.icon;
+                        font-family: "Noto Emoji";
+                        font-size: 18px;
+                        color: root.query == "" && index == root.category ? root.accent-color : root.secondary-color;
+                        horizontal-alignment: center;
+                        vertical-alignment: center;
+                        accessible-role: none;
+                    }
+
+                    tab-hit := TouchArea {
+                        mouse-cursor: pointer;
+                        clicked => { root.show-category(index); }
+                    }
+                }
+            }
+
+            Text {
+                // The hovered emoji's name, else what the grid shows.
+                text: root.hovered-name != "" ? root.hovered-name
+                    : root.query == "" ? root.tabs[root.category].name
+                    : root.shown.length == 0 ? @tr("No emoji found")
+                    : @tr("Search results");
+                font-size: TypeScale.caption;
+                color: root.secondary-color;
+                overflow: elide;
+            }
+
+            grid := ScrollView {
+                vertical-stretch: 1;
+                horizontal-scrollbar-policy: always-off;
+                content-width: self.visible-width;
+                content-height: Math.ceil(root.shown.length / root.columns) * root.cell;
+
+                for emoji[index] in root.shown : Rectangle {
+                    x: Math.mod(index, root.columns) * root.cell;
+                    y: Math.floor(index / root.columns) * root.cell;
+                    width: root.cell;
+                    height: root.cell;
+                    border-radius: 6px;
+                    background: emoji-hit.has-hover ? root.control-hover-color : transparent;
+                    accessible-role: button;
+                    accessible-label: emoji.name;
+                    accessible-action-default => { root.picked(emoji.glyph); }
+
+                    Text {
+                        text: emoji.glyph;
+                        font-family: "Noto Emoji";
+                        font-size: 20px;
+                        color: root.body-color;
+                        horizontal-alignment: center;
+                        vertical-alignment: center;
+                        accessible-role: none;
+                    }
+
+                    emoji-hit := TouchArea {
+                        mouse-cursor: pointer;
+                        clicked => { root.picked(emoji.glyph); }
+                        changed has-hover => {
+                            if (self.has-hover) {
+                                root.hovered-name = emoji.name;
+                            } else if (root.hovered-name == emoji.name) {
+                                root.hovered-name = "";
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+// Inserts an emoji at the composer's caret, in HTML and plain text mail
+// alike. A pick closes the picker; so do Escape and a click outside it.
+export component EmojiPicker inherits PopupWindow {
+    in property <color> background-color;
+    in property <color> frame-border-color;
+    in property <color> body-color;
+    in property <color> secondary-color;
+    in property <color> control-hover-color;
+    in property <color> accent-color;
+    in property <color> accent-background;
+    callback picked(string);
+
+    width: 320px;
+    height: 360px;
+    close-policy: close-on-click-outside;
+    forward-focus: panel;
+
+    panel := EmojiPanel {
+        background-color: root.background-color;
+        frame-border-color: root.frame-border-color;
+        body-color: root.body-color;
+        secondary-color: root.secondary-color;
+        control-hover-color: root.control-hover-color;
+        accent-color: root.accent-color;
+        accent-background: root.accent-background;
+        picked(emoji) => {
+            root.picked(emoji);
+            root.close();
+        }
+        dismissed => { root.close(); }
+    }
+}

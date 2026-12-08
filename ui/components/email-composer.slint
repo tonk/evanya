@@ -335,6 +335,9 @@ export component EmailComposer inherits Rectangle {
             raised-color: root.raised-color;
             secondary-color: root.secondary-color;
             subtle-border-color: root.subtle-border-color;
+            background-color: root.background-color;
+            frame-border-color: root.frame-border-color;
+            body-color: root.body-color;
             bold-active: root.bold-active;
             italic-active: root.italic-active;
             underline-active: root.underline-active;
@@ -350,6 +353,11 @@ export component EmailComposer inherits Rectangle {
             }
             apply-format(kind) => { root.apply-format(kind); }
             open-templates => { root.templates-open = true; }
+            insert-emoji(emoji) => {
+                root.insert-text(emoji);
+                body-input.set-selection-offsets(root.selection-start, root.selection-end);
+                body-input.focus();
+            }
             undo => {
                 root.history-requested("undo");
                 body-input.set-selection-offsets(root.selection-start, root.selection-end);

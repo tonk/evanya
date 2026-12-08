@@ -5,6 +5,7 @@ import { IconButton } from "controls.slint";
 import { ModeButton } from "composer-controls.slint";
 import { AreaFonts, TypeScale } from "../typography.slint";
 import { LayoutMetrics } from "../design-system.slint";
+import { EmojiPicker } from "emoji-picker.slint";
 
 export component ComposerToolbar inherits Rectangle {
     in property <bool> compact: false;
@@ -15,6 +16,9 @@ export component ComposerToolbar inherits Rectangle {
     in property <color> raised-color;
     in property <color> secondary-color;
     in property <color> subtle-border-color;
+    in property <color> background-color;
+    in property <color> frame-border-color;
+    in property <color> body-color;
     in property <bool> bold-active: false;
     in property <bool> italic-active: false;
     in property <bool> underline-active: false;
@@ -26,6 +30,8 @@ export component ComposerToolbar inherits Rectangle {
     callback apply-format(string);
     callback switch-format(bool);
     callback open-templates();
+    // An emoji chosen in the picker, for the composer to insert at the caret.
+    callback insert-emoji(string);
     callback undo();
     callback redo();
 
@@ -66,6 +72,7 @@ export component ComposerToolbar inherits Rectangle {
 
             if !root.plain-text : Rectangle { width: 1px; height: 18px; background: root.subtle-border-color; }
 
+            emoji-button := IconButton { icon: @image-url("../icons/lucide/outline/smile.svg"); icon-color: root.secondary-color; hover-background: root.control-hover-color; tooltip-text: @tr("Insert emoji"); clicked => { emoji-picker.show(); } }
             IconButton { icon: @image-url("../icons/lucide/outline/book.svg"); icon-color: root.secondary-color; hover-background: root.control-hover-color; tooltip-text: @tr("Email templates"); clicked => { root.open-templates(); } }
 
             Rectangle { horizontal-stretch: 1; }
@@ -96,6 +103,21 @@ export component ComposerToolbar inherits Rectangle {
             IconButton { icon: @image-url("../icons/lucide/outline/undo.svg"); icon-color: root.secondary-color; hover-background: root.control-hover-color; tooltip-text: @tr("Undo · Ctrl+Z"); clicked => { root.undo(); } }
             IconButton { icon: @image-url("../icons/lucide/outline/redo.svg"); icon-color: root.secondary-color; hover-background: root.control-hover-color; tooltip-text: @tr("Redo · Ctrl+Shift+Z"); clicked => { root.redo(); } }
         }
+    }
+
+    // Opens under the emoji button and stays inside the toolbar's width.
+    emoji-picker := EmojiPicker {
+        width: min(320px, root.width - 16px);
+        x: max(8px, min(emoji-button.absolute-position.x - root.absolute-position.x, root.width - self.width - 8px));
+        y: root.height + 2px;
+        background-color: root.background-color;
+        frame-border-color: root.frame-border-color;
+        body-color: root.body-color;
+        secondary-color: root.secondary-color;
+        control-hover-color: root.control-hover-color;
+        accent-color: root.accent-color;
+        accent-background: root.accent-background;
+        picked(emoji) => { root.insert-emoji(emoji); }
     }
 }
 

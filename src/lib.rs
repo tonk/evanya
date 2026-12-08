@@ -29,6 +29,7 @@ mod date_format;
 mod document_preview;
 pub mod documents;
 mod email_document;
+mod emoji_catalog;
 pub mod favicon;
 mod files_controller;
 mod folder_menu;
@@ -1313,6 +1314,7 @@ fn apply_language(app: &AppWindow, preference: &str) {
         language => language,
     };
     number_format::set_language(selected);
+    emoji_catalog::set_language(app, selected);
     if let Err(error) = slint::select_bundled_translation(selected) {
         eprintln!("could not select {selected} translation: {error}");
     }
@@ -1860,6 +1862,7 @@ pub fn run(platform: PlatformContext) -> Result<(), Box<dyn std::error::Error>> 
     app.global::<MailListNavigation>()
         .on_target(mail_navigation::target);
     app.global::<KeyboardKeys>().on_chord(keyboard_keys::chord);
+    emoji_catalog::install(&app);
     if let Some(width) = startup_presentation.workspace_list_pane_width {
         app.set_workspace_list_pane_width(width as f32);
     }

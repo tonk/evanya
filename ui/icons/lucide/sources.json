@@ -168,6 +168,9 @@
     "sidebar-expand.svg": {
       "source": "panel-left-open"
     },
+    "smile.svg": {
+      "source": "smile"
+    },
     "star.svg": {
       "source": "star"
     },
@@ -499,6 +502,10 @@
     "sliders-horizontal": {
       "path": "sources/sliders-horizontal.svg",
       "sha256": "3acbaa175400c6abc1ef34f59333d13b7f7c96ef584362ff9f30f7944d45df70"
+    },
+    "smile": {
+      "path": "sources/smile.svg",
+      "sha256": "56ef5e15f23c7a7c953ab53fdd00d810b8809fc817475e72bafedb3994f1c3de"
     },
     "square-pen": {
       "path": "sources/square-pen.svg",

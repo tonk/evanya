@@ -131,6 +131,14 @@ Renderer regression tests also use a subset of Noto Color Emoji under SIL OFL
 1.1. Its license and reproduction instructions are retained in
 [`resources/test-fonts`](resources/test-fonts).
 
+## Unicode emoji names
+
+The emoji picker's English and Dutch names and Dutch keywords in
+`src/emoji_catalog.rs` are taken from the Unicode Common Locale Data
+Repository (CLDR) 49 and Unicode's `emoji-test.txt`, copyright © Unicode,
+Inc., used under the Unicode License v3. The license is retained in
+[`LICENSES/Unicode-3.0.txt`](LICENSES/Unicode-3.0.txt).
+
 ## SauceCodePro Nerd Font
 
 The bundled SauceCodePro Nerd Font, the Nerd Fonts build of Adobe's Source
