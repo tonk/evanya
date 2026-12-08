@@ -27,6 +27,8 @@ off **Conversation view** in Settings → General.
 | **Page Up/Page Down** | Move a page at a time |
 | **Enter** | Open the current message and focus its content |
 | **Space** | Check or uncheck the message for bulk actions |
+| **Shift+Up/Down** | Move and check the messages passed over; moving back unchecks them |
+| **Ctrl/⌘-click** | Check or uncheck the clicked message |
 | **Tab/Shift+Tab** | Move between controls |
 | **F6** | In the full workspace, move focus between the message list and reader |
 
@@ -49,7 +51,7 @@ Evanya.
 
 | Action | How |
 | --- | --- |
-| Open a message in a background tab | Middle-click or Ctrl/⌘-click it, or choose **Open in new tab** from its menu |
+| Open a message in a background tab | Middle-click it, or choose **Open in new tab** from its menu |
 | Open it and switch to it | Add Shift to the click |
 | New tab | **Ctrl/⌘+T** |
 | Close the current tab | **Ctrl/⌘+W**, or middle-click the tab |

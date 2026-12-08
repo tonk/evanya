@@ -488,6 +488,23 @@ export component MailListPane inherits FocusScope {
         pagination.user-scrolled();
     }
 
+    // Shift+Up/Down checks the messages the cursor passes over, the one it
+    // leaves and the one it reaches. Going back over checked messages
+    // unchecks them again, as in a file manager.
+    function extend-selection(movement: string) {
+        root.move-cursor("current", 1, false);
+        let current = MailListNavigation.target(root.list_entries, root.keyboard-email-id, "current", 1);
+        let next = MailListNavigation.target(root.list_entries, current.id, movement, 1);
+        if current.id < 0 || next.id < 0 || next.id == current.id { return; }
+        if current.checked && next.checked {
+            root.set_email_checked(current.id, false);
+        } else {
+            if !current.checked { root.set_email_checked(current.id, true); }
+            if !next.checked { root.set_email_checked(next.id, true); }
+        }
+        root.move-cursor(movement, 1, false);
+    }
+
     // Restoring focus after startup or a layout change stays quiet; the
     // outline returns as soon as the user presses a key.
     public function focus-list(show-focus: bool) {
@@ -995,6 +1012,16 @@ export component MailListPane inherits FocusScope {
                                 activated => { root.move-cursor("previous", 1, true); }
                             }
                             KeyBinding {
+                                keys: Shortcuts.select-next-message;
+                                enabled: list-keyboard.has-focus;
+                                activated => { root.extend-selection("next"); }
+                            }
+                            KeyBinding {
+                                keys: Shortcuts.select-previous-message;
+                                enabled: list-keyboard.has-focus;
+                                activated => { root.extend-selection("previous"); }
+                            }
+                            KeyBinding {
                                 keys: Shortcuts.open-message;
                                 enabled: list-keyboard.has-focus;
                                 activated => {
@@ -1180,13 +1207,18 @@ export component MailListPane inherits FocusScope {
                                             height: parent.height;
                                             mouse-cursor: pointer;
                                             pointer-event(event) => {
-                                                // Middle-click and Ctrl/Command-click open the
-                                                // conversation in a background tab, as in a browser.
+                                                // Middle-click opens the conversation in a
+                                                // background tab, as in a browser.
                                                 if (TabsUi.enabled && event.kind == PointerEventKind.down
-                                                    && (event.button == PointerEventButton.middle
-                                                        || (event.button == PointerEventButton.left
-                                                            && (event.modifiers.control || event.modifiers.meta)))) {
+                                                    && event.button == PointerEventButton.middle) {
                                                     TabsUi.open-conversation(mail-data.id, event.modifiers.shift);
+                                                } else if (!root.compact && event.kind == PointerEventKind.down
+                                                    && event.button == PointerEventButton.left
+                                                    && (event.modifiers.control || event.modifiers.meta)) {
+                                                    // Ctrl/Command-click checks or unchecks the
+                                                    // message, to act on several at once.
+                                                    root.pointer-focus(mail-data.id);
+                                                    root.set_email_checked(mail-data.id, !mail-data.checked);
                                                 } else if (event.kind == PointerEventKind.down && event.button == PointerEventButton.left) {
                                                     if root.compact {
                                                         mail-row.touch-start-x = row-hit.mouse-x / 1px;

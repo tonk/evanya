@@ -2861,6 +2861,7 @@ export component SettingsDialog inherits Rectangle {
                                 ShortcutRow { title: @tr("Move between messages"); keys: [Shortcuts.previous-message, Shortcuts.next-message]; title-color: root.body-text; separator-color: root.faint-text; }
                                 ShortcutRow { title: @tr("Open message"); keys: [Shortcuts.open-message]; title-color: root.body-text; separator-color: root.faint-text; }
                                 ShortcutRow { title: @tr("Select message"); keys: [Shortcuts.select-message]; title-color: root.body-text; separator-color: root.faint-text; }
+                                ShortcutRow { title: @tr("Select messages while moving"); keys: [Shortcuts.select-previous-message, Shortcuts.select-next-message]; title-color: root.body-text; separator-color: root.faint-text; }
                                 ShortcutRow { title: @tr("Switch between list and message"); keys: [Shortcuts.switch-pane]; title-color: root.body-text; separator-color: root.faint-text; }
                             }
                             ShortcutSection { vertical-stretch: 0; title: @tr("Reading"); surface: root.surface; card-border-color: root.border-subtle; heading: root.heading;

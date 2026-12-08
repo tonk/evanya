@@ -701,3 +701,122 @@ fn mail_shortcuts_act_on_what_has_focus() {
     key(ui.window(), "d");
     assert_eq!(searched.borrow().as_str(), "d");
 }
+
+/// The list row whose accessible label starts with `prefix`: top and height.
+fn row_bounds(window: &slint::Window, prefix: &str) -> (f32, f32) {
+    use i_slint_core::accessibility::AccessibleStringProperty;
+    use i_slint_core::item_tree::ItemRc;
+    use i_slint_core::items::AccessibleRole;
+    use i_slint_core::window::WindowInner;
+    use std::ops::ControlFlow;
+    let inner = WindowInner::from_pub(window);
+    let item = ItemRc::new_root(inner.component())
+        .visit_descendants(|item| {
+            if item.is_visible()
+                && item.accessible_role() == AccessibleRole::ListItem
+                && item
+                    .accessible_string_property(AccessibleStringProperty::Label)
+                    .is_some_and(|label| label.starts_with(prefix))
+            {
+                ControlFlow::Break(item.clone())
+            } else {
+                ControlFlow::Continue(())
+            }
+        })
+        .unwrap_or_else(|| panic!("no row {prefix}"));
+    let geometry = item.geometry();
+    (item.map_to_window(geometry.origin).y, geometry.height())
+}
+
+#[test]
+fn shift_arrows_and_control_click_check_several_messages() {
+    use slint::platform::Key;
+    let window = MinimalSoftwareWindow::new(RepaintBufferType::NewBuffer);
+    slint::platform::set_platform(Box::new(Headless(window.clone()))).unwrap();
+    let ui = MailKeyboardHarness::new().unwrap();
+    ui.global::<MailListNavigation>()
+        .on_target(mail_navigation::target);
+    ui.global::<MotionSettings>().set_enabled(false);
+    ui.window().set_size(slint::PhysicalSize::new(500, 400));
+    let mut projection = vec![header("today")];
+    projection.extend((1..=6).map(message));
+    let entries = Rc::new(VecModel::from(projection));
+    ui.set_emails(ModelRc::new(VecModel::from(
+        (1..=6).map(|id| message(id).email).collect::<Vec<_>>(),
+    )));
+    ui.set_entries(entries.clone().into());
+    // Check rows the way the application does: in the list model itself.
+    let model = entries.clone();
+    ui.on_checked(move |id, value| {
+        let index = (0..model.row_count())
+            .find(|&index| model.row_data(index).unwrap().email.id == id)
+            .unwrap();
+        let mut entry = model.row_data(index).unwrap();
+        entry.email.checked = value;
+        model.set_row_data(index, entry);
+    });
+    let selected = Rc::new(Cell::new(-1));
+    let opened = selected.clone();
+    ui.on_selected(move |id| opened.set(id));
+    let checked = || {
+        (0..entries.row_count())
+            .map(|index| entries.row_data(index).unwrap().email)
+            .filter(|email| email.checked)
+            .map(|email| email.id)
+            .collect::<Vec<_>>()
+    };
+    ui.show().unwrap();
+    ui.invoke_focus_list();
+    assert_eq!(ui.get_cursor(), 1);
+
+    chord(
+        ui.window(),
+        Key::Shift,
+        &slint::SharedString::from(Key::DownArrow),
+    );
+    chord(
+        ui.window(),
+        Key::Shift,
+        &slint::SharedString::from(Key::DownArrow),
+    );
+    assert_eq!(checked(), [1, 2, 3], "rows passed over are checked");
+    assert_eq!(ui.get_cursor(), 3);
+    assert_eq!(selected.get(), -1, "extending does not open messages");
+    chord(
+        ui.window(),
+        Key::Shift,
+        &slint::SharedString::from(Key::UpArrow),
+    );
+    assert_eq!(checked(), [1, 2], "going back unchecks");
+    assert_eq!(ui.get_cursor(), 2);
+
+    // Control-click checks and unchecks without opening the message.
+    // Rows are tall in this small window; the third is the last one fully shown.
+    render(&window, 500, 400, "checked-by-keyboard");
+    let (top, height) = row_bounds(ui.window(), "Sender 3, Message 3");
+    let position = slint::LogicalPosition::new(250.0, top + height / 2.0);
+    let control_click = || {
+        ui.window().dispatch_event(WindowEvent::KeyPressed {
+            text: Key::Control.into(),
+        });
+        ui.window()
+            .dispatch_event(WindowEvent::PointerMoved { position });
+        ui.window().dispatch_event(WindowEvent::PointerPressed {
+            position,
+            button: PointerEventButton::Left,
+        });
+        ui.window().dispatch_event(WindowEvent::PointerReleased {
+            position,
+            button: PointerEventButton::Left,
+        });
+        ui.window().dispatch_event(WindowEvent::KeyReleased {
+            text: Key::Control.into(),
+        });
+    };
+    control_click();
+    assert_eq!(checked(), [1, 2, 3]);
+    assert_eq!(ui.get_cursor(), 3, "the cursor follows the click");
+    assert_eq!(selected.get(), -1);
+    control_click();
+    assert_eq!(checked(), [1, 2]);
+}
