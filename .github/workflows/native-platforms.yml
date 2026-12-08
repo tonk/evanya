@@ -316,8 +316,38 @@ jobs:
             org.freedesktop.Platform//25.08 \
             org.freedesktop.Sdk//25.08 \
             org.freedesktop.Sdk.Extension.rust-stable//25.08
+      # The build has been stopped with "Child process killed by signal 15"
+      # while compiling anyrender_vello, without saying why. Sample the
+      # memory every 15 seconds so a failure shows whether it ran out.
       - name: Build Flatpak bundle from locked sources
-        run: ./scripts/build-flatpak.sh
+        run: |
+          free -m
+          (
+            while true; do
+              printf '%s mem: %s | swap used: %sM | largest: %s\n' \
+                "$(date -u +%T)" \
+                "$(free -m | awk '/^Mem:/ {print "used " $3 "M, available " $7 "M"}')" \
+                "$(free -m | awk '/^Swap:/ {print $3}')" \
+                "$(ps -eo rss=,comm= --sort=-rss | awk 'NR==1 {printf "%s %dM", $2, $1/1024}')"
+              sleep 15
+            done
+          ) > "$RUNNER_TEMP/flatpak-memory.log" 2>&1 &
+          ./scripts/build-flatpak.sh
+      - name: Show why the Flatpak build stopped
+        if: failure()
+        run: |
+          echo "::group::Memory during the build (last 40 samples)"
+          tail -n 40 "$RUNNER_TEMP/flatpak-memory.log" || true
+          echo "::endgroup::"
+          free -m
+          df -h / "$GITHUB_WORKSPACE" || true
+          echo "::group::Kernel messages about killed processes"
+          sudo dmesg -T | grep -iE 'oom|out of memory|killed process' || echo "none"
+          echo "::endgroup::"
+          echo "::group::systemd-oomd and other process kills"
+          sudo journalctl --no-pager --since "-90 min" -u systemd-oomd || true
+          sudo journalctl --no-pager --since "-90 min" | grep -iE 'oom|sigterm|signal 15|killing' | tail -n 50 || true
+          echo "::endgroup::"
       - name: Test Flatpak installation and packaged runtime
         env:
           EXPECTED_VERSION: ${{ needs.metadata.outputs.version }}
