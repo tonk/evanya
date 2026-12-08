@@ -6,8 +6,8 @@
     // build-hap.sh rewrites these from the workspace Cargo.toml (versionName
     // is the crate version, versionCode is derived from it). The values here
     // only apply to an IDE build that bypasses the script.
-    versionCode: 13009999,
-    versionName: '0.13.0',
+    versionCode: 14009999,
+    versionName: '0.14.0',
     icon: '$media:app_icon',
     label: '$string:app_name',
   },
