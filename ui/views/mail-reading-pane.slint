@@ -11,6 +11,7 @@ import { EmailLinkContextArea } from "../components/email-link-context-area.slin
 import { FileTypeIcon } from "../components/file-type-icon.slint";
 import { FocusVisibleScope } from "../components/focus-visible-scope.slint";
 import { LabelChip } from "../components/label-chip.slint";
+import { LabelColorPicker } from "../components/label-color-picker.slint";
 import { LoadingSkeletonBlock } from "../components/loading-skeleton.slint";
 import { RenderingInfoDialog } from "../dialogs/rendering-info-dialog.slint";
 import { AreaFonts, TypeScale } from "../typography.slint";
@@ -26,47 +27,6 @@ component ReaderControl inherits ToolbarIconButton {
     icon-color: AppTheme.body;
     hover-background: AppTheme.control-bg;
     active-background: AppTheme.accent-soft;
-}
-
-component LabelColorSwatch inherits Rectangle {
-    in property <color> swatch-color;
-    in property <bool> selected: false;
-    in property <string> accessible-name;
-    callback chosen;
-
-    width: 30px;
-    height: 30px;
-    border-radius: 8px;
-    border-width: root.selected ? 2px : 1px;
-    border-color: root.selected ? root.swatch-color : root.swatch-color.transparentize(0.5);
-    background: swatch-hit.has-hover ? root.swatch-color.transparentize(0.8) : transparent;
-
-    Rectangle {
-        x: 7px;
-        y: 7px;
-        width: 16px;
-        height: 16px;
-        border-radius: 5px;
-        background: root.swatch-color;
-
-        if root.selected : Rectangle {
-            x: 5px;
-            y: 5px;
-            width: 6px;
-            height: 6px;
-            border-radius: 3px;
-            background: white;
-        }
-    }
-
-    swatch-hit := TouchArea {
-        accessible-role: radio-button;
-        accessible-label: root.accessible-name;
-        accessible-checked: root.selected;
-        accessible-action-default => { root.chosen(); }
-        clicked => { root.chosen(); }
-        mouse-cursor: pointer;
-    }
 }
 
 // The native mail renderer can take a moment to parse and rasterize complex
@@ -2283,18 +2243,9 @@ export component MailReadingPane inherits FocusScope {
                                     font-weight: 600;
                                     vertical-alignment: center;
                                 }
-                                HorizontalBox {
+                                LabelColorPicker {
                                     height: 30px;
-                                    spacing: 6px;
-                                    alignment: start;
-                                    LabelColorSwatch { swatch-color: #4a86e8; selected: root.new-label-color == self.swatch-color; accessible-name: @tr("Blue"); chosen => { root.new-label-color = self.swatch-color; } }
-                                    LabelColorSwatch { swatch-color: #a479e2; selected: root.new-label-color == self.swatch-color; accessible-name: @tr("Purple"); chosen => { root.new-label-color = self.swatch-color; } }
-                                    LabelColorSwatch { swatch-color: #f691b3; selected: root.new-label-color == self.swatch-color; accessible-name: @tr("Pink"); chosen => { root.new-label-color = self.swatch-color; } }
-                                    LabelColorSwatch { swatch-color: #fb4c2f; selected: root.new-label-color == self.swatch-color; accessible-name: @tr("Red"); chosen => { root.new-label-color = self.swatch-color; } }
-                                    LabelColorSwatch { swatch-color: #ffad46; selected: root.new-label-color == self.swatch-color; accessible-name: @tr("Amber"); chosen => { root.new-label-color = self.swatch-color; } }
-                                    LabelColorSwatch { swatch-color: #16a765; selected: root.new-label-color == self.swatch-color; accessible-name: @tr("Green"); chosen => { root.new-label-color = self.swatch-color; } }
-                                    LabelColorSwatch { swatch-color: #43d692; selected: root.new-label-color == self.swatch-color; accessible-name: @tr("Teal"); chosen => { root.new-label-color = self.swatch-color; } }
-                                    LabelColorSwatch { swatch-color: #666666; selected: root.new-label-color == self.swatch-color; accessible-name: @tr("Slate"); chosen => { root.new-label-color = self.swatch-color; } }
+                                    value <=> root.new-label-color;
                                 }
                             }
                             if root.label-editor-id < 0 : CheckBox {

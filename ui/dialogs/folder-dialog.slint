@@ -1,4 +1,5 @@
 import { Button } from "../components/button.slint";
+import { LabelColorPicker } from "../components/label-color-picker.slint";
 import { TypeScale } from "../typography.slint";
 
 // Folder editing belongs to the application overlay layer. Keeping this out of
@@ -7,6 +8,8 @@ export component FolderDialog inherits Rectangle {
     in property <string> item-kind: "folder";
     in property <string> mode: "create";
     in-out property <string> name: "";
+    // A label's color, chosen beside its name.
+    in-out property <color> label-color;
     in property <string> parent-name: "";
     in property <bool> has-descendants: false;
     in property <color> surface-color;
@@ -25,10 +28,12 @@ export component FolderDialog inherits Rectangle {
     accessible-role: groupbox;
     accessible-label: root.mode == "create" && root.item-kind == "label" ? @tr("New label")
         : root.mode == "create" ? @tr("New folder")
-        : root.mode == "rename" && root.item-kind == "label" ? @tr("Rename label")
+        : root.mode == "rename" && root.item-kind == "label" ? @tr("Edit label")
         : root.mode == "rename" ? @tr("Rename folder")
         : root.item-kind == "label" ? @tr("Delete label?")
         : @tr("Delete folder?");
+
+    private property <bool> shows-color: root.item-kind == "label" && root.mode != "delete";
 
     TouchArea { }
 
@@ -37,7 +42,9 @@ export component FolderDialog inherits Rectangle {
         // The message and name field follow the heading, which grows with the platform font.
         height: root.mode == "delete"
             ? folder-message.y + folder-message.height + 86px
-            : folder-name-frame.y + folder-name-frame.height + 86px;
+            : root.shows-color
+                ? label-color-heading.y + label-color-heading.height + 6px + 30px + 86px
+                : folder-name-frame.y + folder-name-frame.height + 86px;
         x: (parent.width - self.width) / 2;
         y: (parent.height - self.height) / 2;
         border-radius: 12px;
@@ -52,7 +59,7 @@ export component FolderDialog inherits Rectangle {
             height: max(28px, self.preferred-height);
             text: root.mode == "create" && root.item-kind == "label" ? @tr("New label")
                 : root.mode == "create" ? @tr("New folder")
-                : root.mode == "rename" && root.item-kind == "label" ? @tr("Rename label")
+                : root.mode == "rename" && root.item-kind == "label" ? @tr("Edit label")
                 : root.mode == "rename" ? @tr("Rename folder")
                 : root.item-kind == "label" ? @tr("Delete label?")
                 : @tr("Delete folder?");
@@ -75,7 +82,7 @@ export component FolderDialog inherits Rectangle {
                     : @tr("Delete “{}” and its contents from the mail server?", root.name)
                 : root.mode == "rename"
                     ? root.item-kind == "label"
-                        ? @tr("Rename this label in “{}”.", root.parent-name)
+                        ? @tr("Change the name or color of this label in “{}”.", root.parent-name)
                         : @tr("Enter a new name for this folder.")
                 : root.item-kind == "label"
                     ? @tr("Create a label in “{}”.", root.parent-name)
@@ -123,6 +130,26 @@ export component FolderDialog inherits Rectangle {
                     }
                 }
             }
+        }
+
+        label-color-heading := Text {
+            visible: root.shows-color;
+            x: 22px;
+            y: folder-name-frame.y + folder-name-frame.height + 14px;
+            width: parent.width - 44px;
+            height: max(16px, self.preferred-height);
+            text: @tr("Color");
+            color: root.muted-color;
+            font-size: TypeScale.caption;
+            font-weight: 600;
+            vertical-alignment: center;
+        }
+
+        if root.shows-color : LabelColorPicker {
+            x: 22px;
+            y: label-color-heading.y + label-color-heading.height + 6px;
+            height: 30px;
+            value <=> root.label-color;
         }
 
         HorizontalLayout {

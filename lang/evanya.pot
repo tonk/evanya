@@ -2,7 +2,7 @@
 msgid ""
 msgstr ""
 "Project-Id-Version: evanya 0.1.0\n"
-"POT-Creation-Date: 2026-12-08 12:46+0000\n"
+"POT-Creation-Date: 2026-12-09 08:28+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -25,17 +25,17 @@ msgstr ""
 msgid "Light"
 msgstr ""
 
-#: ui/app-icon.slint:22 ui/views/mail-reading-pane.slint:2290
+#: ui/app-icon.slint:22 ui/components/label-color-picker.slint:50
 msgid "Blue"
 msgstr ""
 
-#: ui/app-icon.slint:23 ui/components/theme-editor.slint:623
-#: ui/app-icon.slint:23 ui/components/theme-editor.slint:623 ui/views/mail-reading-pane.slint:2295
+#: ui/app-icon.slint:23 ui/components/label-color-picker.slint:55
+#: ui/app-icon.slint:23 ui/components/label-color-picker.slint:55 ui/components/theme-editor.slint:640
 msgid "Green"
 msgstr ""
 
-#: ui/app-icon.slint:24 ui/components/theme-editor.slint:624
-#: ui/app-icon.slint:24 ui/components/theme-editor.slint:624 ui/views/mail-reading-pane.slint:2291
+#: ui/app-icon.slint:24 ui/components/label-color-picker.slint:51
+#: ui/app-icon.slint:24 ui/components/label-color-picker.slint:51 ui/components/theme-editor.slint:641
 msgid "Purple"
 msgstr ""
 
@@ -1283,7 +1283,7 @@ msgstr ""
 #: ui/app.slint:476 ui/components/calendar.slint:300 ui/components/calendar.slint:349 ui/components/calendar.slint:490
 #: ui/app.slint:476 ui/components/calendar.slint:300 ui/components/calendar.slint:349 ui/components/calendar.slint:490
 #: ui/app.slint:476 ui/components/calendar.slint:300 ui/components/calendar.slint:349 ui/components/calendar.slint:490
-#: ui/app.slint:476 ui/components/calendar.slint:300 ui/components/calendar.slint:349 ui/components/calendar.slint:490 ui/views/mail-reading-pane.slint:1515
+#: ui/app.slint:476 ui/components/calendar.slint:300 ui/components/calendar.slint:349 ui/components/calendar.slint:490 ui/views/mail-reading-pane.slint:1475
 msgid "Calendar"
 msgstr ""
 
@@ -2115,8 +2115,8 @@ msgstr ""
 msgid "Could not mark message as read: {}"
 msgstr ""
 
-#: ui/app.slint:702 ui/views/mail-reading-pane.slint:248
-#: ui/app.slint:702 ui/views/mail-reading-pane.slint:248 ui/views/mail-reading-pane.slint:1537
+#: ui/app.slint:702 ui/views/mail-reading-pane.slint:208
+#: ui/app.slint:702 ui/views/mail-reading-pane.slint:208 ui/views/mail-reading-pane.slint:1497
 msgid "Loading message…"
 msgstr ""
 
@@ -2153,7 +2153,7 @@ msgstr ""
 #: ui/app.slint:2233 ui/components/account-mail-preferences.slint:198 ui/dialogs/folder-menu-dialogs.slint:77 ui/dialogs/move-dialog.slint:86 ui/dialogs/search-dialog.slint:253 ui/dialogs/settings-dialog.slint:2374 ui/dialogs/settings-dialog.slint:3332
 #: ui/app.slint:2233 ui/components/account-mail-preferences.slint:198 ui/dialogs/folder-menu-dialogs.slint:77 ui/dialogs/move-dialog.slint:86 ui/dialogs/search-dialog.slint:253 ui/dialogs/settings-dialog.slint:2374 ui/dialogs/settings-dialog.slint:3332 ui/dialogs/settings-dialog.slint:3655
 #: ui/app.slint:2233 ui/components/account-mail-preferences.slint:198 ui/dialogs/folder-menu-dialogs.slint:77 ui/dialogs/move-dialog.slint:86 ui/dialogs/search-dialog.slint:253 ui/dialogs/settings-dialog.slint:2374 ui/dialogs/settings-dialog.slint:3332 ui/dialogs/settings-dialog.slint:3655 ui/views/files-view.slint:491
-#: ui/app.slint:2233 ui/components/account-mail-preferences.slint:198 ui/dialogs/folder-menu-dialogs.slint:77 ui/dialogs/move-dialog.slint:86 ui/dialogs/search-dialog.slint:253 ui/dialogs/settings-dialog.slint:2374 ui/dialogs/settings-dialog.slint:3332 ui/dialogs/settings-dialog.slint:3655 ui/views/files-view.slint:491 ui/views/mail-reading-pane.slint:2311
+#: ui/app.slint:2233 ui/components/account-mail-preferences.slint:198 ui/dialogs/folder-menu-dialogs.slint:77 ui/dialogs/move-dialog.slint:86 ui/dialogs/search-dialog.slint:253 ui/dialogs/settings-dialog.slint:2374 ui/dialogs/settings-dialog.slint:3332 ui/dialogs/settings-dialog.slint:3655 ui/views/files-view.slint:491 ui/views/mail-reading-pane.slint:2262
 msgid "Cancel"
 msgstr ""
 
@@ -2198,8 +2198,8 @@ msgstr ""
 msgid "Permanently delete this conversation from Trash?"
 msgstr ""
 
-#: ui/app.slint:2807 ui/app.slint:2929 ui/components/calendar.slint:1173
-#: ui/app.slint:2807 ui/app.slint:2929 ui/components/calendar.slint:1173
+#: ui/app.slint:2807 ui/app.slint:2930 ui/components/calendar.slint:1173
+#: ui/app.slint:2807 ui/app.slint:2930 ui/components/calendar.slint:1173
 msgid "This action cannot be undone."
 msgstr ""
 
@@ -2212,59 +2212,59 @@ msgstr ""
 msgid "Delete permanently"
 msgstr ""
 
-#: ui/app.slint:2926
+#: ui/app.slint:2927
 msgid "Delete all?"
 msgstr ""
 
-#: ui/app.slint:2928
+#: ui/app.slint:2929
 msgid "Permanently delete all messages in this folder?"
 msgstr ""
 
-#: ui/app.slint:2930 ui/components/sidebar-controls.slint:226
+#: ui/app.slint:2931 ui/components/sidebar-controls.slint:226
 msgid "Delete all"
 msgstr ""
 
-#: ui/app.slint:2949 ui/dialogs/settings-dialog.slint:3840
+#: ui/app.slint:2950 ui/dialogs/settings-dialog.slint:3840
 msgid "Remove account?"
 msgstr ""
 
-#: ui/app.slint:2951 ui/dialogs/settings-dialog.slint:3842
+#: ui/app.slint:2952 ui/dialogs/settings-dialog.slint:3842
 msgid "Remove this account and its downloaded mail from this device."
 msgstr ""
 
-#: ui/app.slint:2952 ui/dialogs/settings-dialog.slint:3845
+#: ui/app.slint:2953 ui/dialogs/settings-dialog.slint:3845
 msgid "Messages on the mail server will not be deleted."
 msgstr ""
 
-#: ui/app.slint:2953 ui/dialogs/settings-dialog.slint:3850
+#: ui/app.slint:2954 ui/dialogs/settings-dialog.slint:3850
 msgid "Remove account"
 msgstr ""
 
-#: ui/app.slint:2954 ui/dialogs/settings-dialog.slint:3851
+#: ui/app.slint:2955 ui/dialogs/settings-dialog.slint:3851
 msgid "Keep account"
 msgstr ""
 
-#: ui/app.slint:3067
+#: ui/app.slint:3068
 msgid "Mailbox startup failed"
 msgstr ""
 
-#: ui/app.slint:3073
+#: ui/app.slint:3074
 msgid "Evanya could not open local storage"
 msgstr ""
 
-#: ui/app.slint:3086
+#: ui/app.slint:3087
 msgid "Diagnostic ID: {}"
 msgstr ""
 
-#: ui/app.slint:3089
+#: ui/app.slint:3090
 msgid "Diagnostic ID {}"
 msgstr ""
 
-#: ui/app.slint:3094
+#: ui/app.slint:3095
 msgid "Retry"
 msgstr ""
 
-#: ui/app.slint:3102 ui/components/copyable-diagnostic.slint:43
+#: ui/app.slint:3103 ui/components/copyable-diagnostic.slint:43
 msgid "Copy diagnostics"
 msgstr ""
 
@@ -3190,24 +3190,24 @@ msgstr ""
 msgid "What is this email about?"
 msgstr ""
 
-#: ui/components/compose-title.slint:5 ui/views/mail-reading-pane.slint:451
-#: ui/components/compose-title.slint:5 ui/views/mail-reading-pane.slint:451 ui/views/mail-reading-pane.slint:489
-#: ui/components/compose-title.slint:5 ui/views/mail-reading-pane.slint:451 ui/views/mail-reading-pane.slint:489 ui/views/mail-reading-pane.slint:917
-#: ui/components/compose-title.slint:5 ui/views/mail-reading-pane.slint:451 ui/views/mail-reading-pane.slint:489 ui/views/mail-reading-pane.slint:917
+#: ui/components/compose-title.slint:5 ui/views/mail-reading-pane.slint:411
+#: ui/components/compose-title.slint:5 ui/views/mail-reading-pane.slint:411 ui/views/mail-reading-pane.slint:449
+#: ui/components/compose-title.slint:5 ui/views/mail-reading-pane.slint:411 ui/views/mail-reading-pane.slint:449 ui/views/mail-reading-pane.slint:877
+#: ui/components/compose-title.slint:5 ui/views/mail-reading-pane.slint:411 ui/views/mail-reading-pane.slint:449 ui/views/mail-reading-pane.slint:877
 msgid "Reply"
 msgstr ""
 
-#: ui/components/compose-title.slint:6 ui/views/mail-reading-pane.slint:452
-#: ui/components/compose-title.slint:6 ui/views/mail-reading-pane.slint:452 ui/views/mail-reading-pane.slint:490
-#: ui/components/compose-title.slint:6 ui/views/mail-reading-pane.slint:452 ui/views/mail-reading-pane.slint:490 ui/views/mail-reading-pane.slint:926
-#: ui/components/compose-title.slint:6 ui/views/mail-reading-pane.slint:452 ui/views/mail-reading-pane.slint:490 ui/views/mail-reading-pane.slint:926
+#: ui/components/compose-title.slint:6 ui/views/mail-reading-pane.slint:412
+#: ui/components/compose-title.slint:6 ui/views/mail-reading-pane.slint:412 ui/views/mail-reading-pane.slint:450
+#: ui/components/compose-title.slint:6 ui/views/mail-reading-pane.slint:412 ui/views/mail-reading-pane.slint:450 ui/views/mail-reading-pane.slint:886
+#: ui/components/compose-title.slint:6 ui/views/mail-reading-pane.slint:412 ui/views/mail-reading-pane.slint:450 ui/views/mail-reading-pane.slint:886
 msgid "Reply all"
 msgstr ""
 
-#: ui/components/compose-title.slint:7 ui/views/mail-reading-pane.slint:453
-#: ui/components/compose-title.slint:7 ui/views/mail-reading-pane.slint:453 ui/views/mail-reading-pane.slint:491
-#: ui/components/compose-title.slint:7 ui/views/mail-reading-pane.slint:453 ui/views/mail-reading-pane.slint:491 ui/views/mail-reading-pane.slint:935
-#: ui/components/compose-title.slint:7 ui/views/mail-reading-pane.slint:453 ui/views/mail-reading-pane.slint:491 ui/views/mail-reading-pane.slint:935
+#: ui/components/compose-title.slint:7 ui/views/mail-reading-pane.slint:413
+#: ui/components/compose-title.slint:7 ui/views/mail-reading-pane.slint:413 ui/views/mail-reading-pane.slint:451
+#: ui/components/compose-title.slint:7 ui/views/mail-reading-pane.slint:413 ui/views/mail-reading-pane.slint:451 ui/views/mail-reading-pane.slint:895
+#: ui/components/compose-title.slint:7 ui/views/mail-reading-pane.slint:413 ui/views/mail-reading-pane.slint:451 ui/views/mail-reading-pane.slint:895
 msgid "Forward"
 msgstr ""
 
@@ -3449,6 +3449,27 @@ msgstr ""
 #: ui/components/kbd.slint:31
 msgctxt "Keyboard key"
 msgid "Space"
+msgstr ""
+
+#: ui/components/label-color-picker.slint:52
+msgid "Pink"
+msgstr ""
+
+#: ui/components/label-color-picker.slint:53
+msgid "Red"
+msgstr ""
+
+#: ui/components/label-color-picker.slint:54
+msgid "Amber"
+msgstr ""
+
+#: ui/components/label-color-picker.slint:56
+#: ui/components/label-color-picker.slint:56 ui/components/theme-editor.slint:635
+msgid "Teal"
+msgstr ""
+
+#: ui/components/label-color-picker.slint:57
+msgid "Slate"
 msgstr ""
 
 #: ui/components/mail-security-fields.slint:39
@@ -3778,12 +3799,12 @@ msgstr ""
 
 #: ui/components/sidebar-controls.slint:330
 #: ui/components/sidebar-controls.slint:330
-msgid "Rename global label"
+msgid "Edit global label…"
 msgstr ""
 
 #: ui/components/sidebar-controls.slint:330
 #: ui/components/sidebar-controls.slint:330
-msgid "Rename label in {}"
+msgid "Edit label in {}…"
 msgstr ""
 
 #: ui/components/sidebar-controls.slint:335
@@ -3888,14 +3909,14 @@ msgstr ""
 msgid "{} label, {} account"
 msgstr ""
 
-#: ui/components/sidebar.slint:702 ui/dialogs/folder-dialog.slint:27
-#: ui/components/sidebar.slint:702 ui/dialogs/folder-dialog.slint:27 ui/views/files-view.slint:373
-#: ui/components/sidebar.slint:702 ui/dialogs/folder-dialog.slint:27 ui/views/files-view.slint:373 ui/views/files-view.slint:597
+#: ui/components/sidebar.slint:702 ui/dialogs/folder-dialog.slint:30
+#: ui/components/sidebar.slint:702 ui/dialogs/folder-dialog.slint:30 ui/views/files-view.slint:373
+#: ui/components/sidebar.slint:702 ui/dialogs/folder-dialog.slint:30 ui/views/files-view.slint:373 ui/views/files-view.slint:597
 msgid "New folder"
 msgstr ""
 
-#: ui/components/sidebar.slint:719 ui/dialogs/folder-dialog.slint:26
-#: ui/components/sidebar.slint:719 ui/dialogs/folder-dialog.slint:26
+#: ui/components/sidebar.slint:719 ui/dialogs/folder-dialog.slint:29
+#: ui/components/sidebar.slint:719 ui/dialogs/folder-dialog.slint:29
 msgid "New label"
 msgstr ""
 
@@ -4117,11 +4138,6 @@ msgstr ""
 msgid "Default"
 msgstr ""
 
-#: ui/components/theme-editor.slint:622 ui/components/theme-editor.slint:635
-#: ui/components/theme-editor.slint:622 ui/components/theme-editor.slint:635
-msgid "Teal"
-msgstr ""
-
 #: ui/components/theme-editor.slint:625 ui/components/theme-editor.slint:646
 msgid "Black"
 msgstr ""
@@ -4188,7 +4204,7 @@ msgstr ""
 #: ui/components/theme-editor.slint:785
 #: ui/components/theme-editor.slint:785
 #: ui/components/theme-editor.slint:785 ui/dialogs/settings-dialog.slint:2366
-#: ui/components/theme-editor.slint:785 ui/dialogs/settings-dialog.slint:2366 ui/views/mail-reading-pane.slint:2316
+#: ui/components/theme-editor.slint:785 ui/dialogs/settings-dialog.slint:2366 ui/views/mail-reading-pane.slint:2267
 msgid "Save"
 msgstr ""
 
@@ -4436,61 +4452,67 @@ msgstr[1] ""
 msgid "Import"
 msgstr ""
 
-#: ui/dialogs/folder-dialog.slint:28 ui/dialogs/folder-dialog.slint:55
-msgid "Rename label"
+#: ui/dialogs/folder-dialog.slint:31 ui/dialogs/folder-dialog.slint:62
+#: ui/dialogs/folder-dialog.slint:31 ui/dialogs/folder-dialog.slint:62 ui/views/mail-reading-pane.slint:2225
+msgid "Edit label"
 msgstr ""
 
-#: ui/dialogs/folder-dialog.slint:29 ui/dialogs/folder-dialog.slint:56
+#: ui/dialogs/folder-dialog.slint:32 ui/dialogs/folder-dialog.slint:63
 msgid "Rename folder"
 msgstr ""
 
-#: ui/dialogs/folder-dialog.slint:30 ui/dialogs/folder-dialog.slint:57
+#: ui/dialogs/folder-dialog.slint:33 ui/dialogs/folder-dialog.slint:64
 msgid "Delete label?"
 msgstr ""
 
-#: ui/dialogs/folder-dialog.slint:31 ui/dialogs/folder-dialog.slint:58
+#: ui/dialogs/folder-dialog.slint:34 ui/dialogs/folder-dialog.slint:65
 msgid "Delete folder?"
 msgstr ""
 
-#: ui/dialogs/folder-dialog.slint:73
+#: ui/dialogs/folder-dialog.slint:80
 msgid ""
 "Delete “{}” and all nested labels from “{}”? Messages will not be "
 "deleted."
 msgstr ""
 
-#: ui/dialogs/folder-dialog.slint:74
+#: ui/dialogs/folder-dialog.slint:81
 msgid "Delete “{}” from “{}”? Messages will not be deleted."
 msgstr ""
 
-#: ui/dialogs/folder-dialog.slint:75
+#: ui/dialogs/folder-dialog.slint:82
 msgid "Delete “{}” and its contents from the mail server?"
 msgstr ""
 
-#: ui/dialogs/folder-dialog.slint:78
-msgid "Rename this label in “{}”."
+#: ui/dialogs/folder-dialog.slint:85
+msgid "Change the name or color of this label in “{}”."
 msgstr ""
 
-#: ui/dialogs/folder-dialog.slint:79
+#: ui/dialogs/folder-dialog.slint:86
 msgid "Enter a new name for this folder."
 msgstr ""
 
-#: ui/dialogs/folder-dialog.slint:81
+#: ui/dialogs/folder-dialog.slint:88
 msgid "Create a label in “{}”."
 msgstr ""
 
-#: ui/dialogs/folder-dialog.slint:83
+#: ui/dialogs/folder-dialog.slint:90
 msgid "Create at the top level"
 msgstr ""
 
-#: ui/dialogs/folder-dialog.slint:84
+#: ui/dialogs/folder-dialog.slint:91
 msgid "Inside “{}”"
 msgstr ""
 
-#: ui/dialogs/folder-dialog.slint:141 ui/views/mail-reading-pane.slint:2265
+#: ui/dialogs/folder-dialog.slint:141 ui/dialogs/settings-dialog.slint:3607
+#: ui/dialogs/folder-dialog.slint:141 ui/dialogs/settings-dialog.slint:3607
+msgid "Color"
+msgstr ""
+
+#: ui/dialogs/folder-dialog.slint:168 ui/views/mail-reading-pane.slint:2225
 msgid "Create label"
 msgstr ""
 
-#: ui/dialogs/folder-dialog.slint:142
+#: ui/dialogs/folder-dialog.slint:169
 msgid "Create folder"
 msgstr ""
 
@@ -5162,9 +5184,9 @@ msgstr ""
 
 #: ui/dialogs/rendering-info-dialog.slint:25
 #: ui/dialogs/rendering-info-dialog.slint:25
-#: ui/dialogs/rendering-info-dialog.slint:25 ui/views/mail-reading-pane.slint:459
-#: ui/dialogs/rendering-info-dialog.slint:25 ui/views/mail-reading-pane.slint:459 ui/views/mail-reading-pane.slint:497
-#: ui/dialogs/rendering-info-dialog.slint:25 ui/views/mail-reading-pane.slint:459 ui/views/mail-reading-pane.slint:497 ui/views/mail-reading-pane.slint:2184
+#: ui/dialogs/rendering-info-dialog.slint:25 ui/views/mail-reading-pane.slint:419
+#: ui/dialogs/rendering-info-dialog.slint:25 ui/views/mail-reading-pane.slint:419 ui/views/mail-reading-pane.slint:457
+#: ui/dialogs/rendering-info-dialog.slint:25 ui/views/mail-reading-pane.slint:419 ui/views/mail-reading-pane.slint:457 ui/views/mail-reading-pane.slint:2144
 msgid "About email rendering"
 msgstr ""
 
@@ -5222,7 +5244,7 @@ msgid "Status"
 msgstr ""
 
 #: ui/dialogs/search-dialog.slint:24 ui/dialogs/settings-dialog.slint:299
-#: ui/dialogs/search-dialog.slint:24 ui/dialogs/settings-dialog.slint:299 ui/views/mail-reading-pane.slint:1947
+#: ui/dialogs/search-dialog.slint:24 ui/dialogs/settings-dialog.slint:299 ui/views/mail-reading-pane.slint:1907
 msgid "Attachments"
 msgstr ""
 
@@ -6589,21 +6611,21 @@ msgstr ""
 
 #. Local mail has no archive or spam.
 #: ui/dialogs/settings-dialog.slint:2856 ui/views/mail-list-pane.slint:1673
-#: ui/dialogs/settings-dialog.slint:2856 ui/views/mail-list-pane.slint:1673 ui/views/mail-reading-pane.slint:483
+#: ui/dialogs/settings-dialog.slint:2856 ui/views/mail-list-pane.slint:1673 ui/views/mail-reading-pane.slint:443
 msgid "Archive"
 msgstr ""
 
 #: ui/dialogs/settings-dialog.slint:2857 ui/views/mail-list-pane.slint:824
-#: ui/dialogs/settings-dialog.slint:2857 ui/views/mail-list-pane.slint:824 ui/views/mail-reading-pane.slint:466
-#: ui/dialogs/settings-dialog.slint:2857 ui/views/mail-list-pane.slint:824 ui/views/mail-reading-pane.slint:466 ui/views/mail-reading-pane.slint:977
+#: ui/dialogs/settings-dialog.slint:2857 ui/views/mail-list-pane.slint:824 ui/views/mail-reading-pane.slint:426
+#: ui/dialogs/settings-dialog.slint:2857 ui/views/mail-list-pane.slint:824 ui/views/mail-reading-pane.slint:426 ui/views/mail-reading-pane.slint:937
 msgid "Move to spam"
 msgstr ""
 
 #: ui/dialogs/settings-dialog.slint:2858 ui/views/mail-list-pane.slint:833
-#: ui/dialogs/settings-dialog.slint:2858 ui/views/mail-list-pane.slint:833 ui/views/mail-reading-pane.slint:448
-#: ui/dialogs/settings-dialog.slint:2858 ui/views/mail-list-pane.slint:833 ui/views/mail-reading-pane.slint:448 ui/views/mail-reading-pane.slint:485
-#: ui/dialogs/settings-dialog.slint:2858 ui/views/mail-list-pane.slint:833 ui/views/mail-reading-pane.slint:448 ui/views/mail-reading-pane.slint:485 ui/views/mail-reading-pane.slint:519
-#: ui/dialogs/settings-dialog.slint:2858 ui/views/mail-list-pane.slint:833 ui/views/mail-reading-pane.slint:448 ui/views/mail-reading-pane.slint:485 ui/views/mail-reading-pane.slint:519
+#: ui/dialogs/settings-dialog.slint:2858 ui/views/mail-list-pane.slint:833 ui/views/mail-reading-pane.slint:408
+#: ui/dialogs/settings-dialog.slint:2858 ui/views/mail-list-pane.slint:833 ui/views/mail-reading-pane.slint:408 ui/views/mail-reading-pane.slint:445
+#: ui/dialogs/settings-dialog.slint:2858 ui/views/mail-list-pane.slint:833 ui/views/mail-reading-pane.slint:408 ui/views/mail-reading-pane.slint:445 ui/views/mail-reading-pane.slint:479
+#: ui/dialogs/settings-dialog.slint:2858 ui/views/mail-list-pane.slint:833 ui/views/mail-reading-pane.slint:408 ui/views/mail-reading-pane.slint:445 ui/views/mail-reading-pane.slint:479
 msgid "Move to trash"
 msgstr ""
 
@@ -6635,12 +6657,12 @@ msgstr ""
 msgid "Reading"
 msgstr ""
 
-#: ui/dialogs/settings-dialog.slint:2868 ui/views/mail-reading-pane.slint:1457
-#: ui/dialogs/settings-dialog.slint:2868 ui/views/mail-reading-pane.slint:1457
+#: ui/dialogs/settings-dialog.slint:2868 ui/views/mail-reading-pane.slint:1417
+#: ui/dialogs/settings-dialog.slint:2868 ui/views/mail-reading-pane.slint:1417
 msgid "Find in message"
 msgstr ""
 
-#: ui/dialogs/settings-dialog.slint:2872 ui/views/mail-reading-pane.slint:1861
+#: ui/dialogs/settings-dialog.slint:2872 ui/views/mail-reading-pane.slint:1821
 msgid "Caret browsing"
 msgstr ""
 
@@ -7000,10 +7022,6 @@ msgstr ""
 
 #: ui/dialogs/settings-dialog.slint:3601
 msgid "Personal or Work"
-msgstr ""
-
-#: ui/dialogs/settings-dialog.slint:3607 ui/views/mail-reading-pane.slint:2280
-msgid "Color"
 msgstr ""
 
 #: ui/dialogs/settings-dialog.slint:3616
@@ -7872,7 +7890,7 @@ msgstr ""
 msgid "Delete selected permanently"
 msgstr ""
 
-#: ui/views/mail-list-pane.slint:846 ui/views/mail-reading-pane.slint:1198
+#: ui/views/mail-list-pane.slint:846 ui/views/mail-reading-pane.slint:1158
 msgid "More message actions"
 msgstr ""
 
@@ -7885,30 +7903,30 @@ msgid "Open in new tab"
 msgstr ""
 
 #: ui/views/mail-list-pane.slint:857 ui/views/mail-list-pane.slint:1671
-#: ui/views/mail-list-pane.slint:857 ui/views/mail-list-pane.slint:1671 ui/views/mail-reading-pane.slint:482
-#: ui/views/mail-list-pane.slint:857 ui/views/mail-list-pane.slint:1671 ui/views/mail-reading-pane.slint:482 ui/views/mail-reading-pane.slint:518
-#: ui/views/mail-list-pane.slint:857 ui/views/mail-list-pane.slint:1671 ui/views/mail-reading-pane.slint:482 ui/views/mail-reading-pane.slint:518
+#: ui/views/mail-list-pane.slint:857 ui/views/mail-list-pane.slint:1671 ui/views/mail-reading-pane.slint:442
+#: ui/views/mail-list-pane.slint:857 ui/views/mail-list-pane.slint:1671 ui/views/mail-reading-pane.slint:442 ui/views/mail-reading-pane.slint:478
+#: ui/views/mail-list-pane.slint:857 ui/views/mail-list-pane.slint:1671 ui/views/mail-reading-pane.slint:442 ui/views/mail-reading-pane.slint:478
 msgid "Mark as read"
 msgstr ""
 
 #: ui/views/mail-list-pane.slint:858 ui/views/mail-list-pane.slint:1671
-#: ui/views/mail-list-pane.slint:858 ui/views/mail-list-pane.slint:1671 ui/views/mail-reading-pane.slint:482
-#: ui/views/mail-list-pane.slint:858 ui/views/mail-list-pane.slint:1671 ui/views/mail-reading-pane.slint:482 ui/views/mail-reading-pane.slint:518
-#: ui/views/mail-list-pane.slint:858 ui/views/mail-list-pane.slint:1671 ui/views/mail-reading-pane.slint:482 ui/views/mail-reading-pane.slint:518
+#: ui/views/mail-list-pane.slint:858 ui/views/mail-list-pane.slint:1671 ui/views/mail-reading-pane.slint:442
+#: ui/views/mail-list-pane.slint:858 ui/views/mail-list-pane.slint:1671 ui/views/mail-reading-pane.slint:442 ui/views/mail-reading-pane.slint:478
+#: ui/views/mail-list-pane.slint:858 ui/views/mail-list-pane.slint:1671 ui/views/mail-reading-pane.slint:442 ui/views/mail-reading-pane.slint:478
 msgid "Mark as unread"
 msgstr ""
 
 #: ui/views/mail-list-pane.slint:859 ui/views/mail-list-pane.slint:1670
-#: ui/views/mail-list-pane.slint:859 ui/views/mail-list-pane.slint:1670 ui/views/mail-reading-pane.slint:473
-#: ui/views/mail-list-pane.slint:859 ui/views/mail-list-pane.slint:1670 ui/views/mail-reading-pane.slint:473 ui/views/mail-reading-pane.slint:509
-#: ui/views/mail-list-pane.slint:859 ui/views/mail-list-pane.slint:1670 ui/views/mail-reading-pane.slint:473 ui/views/mail-reading-pane.slint:509
+#: ui/views/mail-list-pane.slint:859 ui/views/mail-list-pane.slint:1670 ui/views/mail-reading-pane.slint:433
+#: ui/views/mail-list-pane.slint:859 ui/views/mail-list-pane.slint:1670 ui/views/mail-reading-pane.slint:433 ui/views/mail-reading-pane.slint:469
+#: ui/views/mail-list-pane.slint:859 ui/views/mail-list-pane.slint:1670 ui/views/mail-reading-pane.slint:433 ui/views/mail-reading-pane.slint:469
 msgid "Star message"
 msgstr ""
 
 #: ui/views/mail-list-pane.slint:860 ui/views/mail-list-pane.slint:1670
-#: ui/views/mail-list-pane.slint:860 ui/views/mail-list-pane.slint:1670 ui/views/mail-reading-pane.slint:473
-#: ui/views/mail-list-pane.slint:860 ui/views/mail-list-pane.slint:1670 ui/views/mail-reading-pane.slint:473 ui/views/mail-reading-pane.slint:509
-#: ui/views/mail-list-pane.slint:860 ui/views/mail-list-pane.slint:1670 ui/views/mail-reading-pane.slint:473 ui/views/mail-reading-pane.slint:509
+#: ui/views/mail-list-pane.slint:860 ui/views/mail-list-pane.slint:1670 ui/views/mail-reading-pane.slint:433
+#: ui/views/mail-list-pane.slint:860 ui/views/mail-list-pane.slint:1670 ui/views/mail-reading-pane.slint:433 ui/views/mail-reading-pane.slint:469
+#: ui/views/mail-list-pane.slint:860 ui/views/mail-list-pane.slint:1670 ui/views/mail-reading-pane.slint:433 ui/views/mail-reading-pane.slint:469
 msgid "Remove star"
 msgstr ""
 
@@ -7917,7 +7935,7 @@ msgid "Sort by {}"
 msgstr ""
 
 #: ui/views/mail-list-pane.slint:1119 ui/views/mail-list-pane.slint:1291
-#: ui/views/mail-list-pane.slint:1119 ui/views/mail-list-pane.slint:1291 ui/views/mail-reading-pane.slint:829
+#: ui/views/mail-list-pane.slint:1119 ui/views/mail-list-pane.slint:1291 ui/views/mail-reading-pane.slint:789
 msgid "(No subject)"
 msgstr ""
 
@@ -7945,9 +7963,9 @@ msgstr ""
 msgid "Move to folder…"
 msgstr ""
 
-#: ui/views/mail-list-pane.slint:1676 ui/views/mail-reading-pane.slint:448
-#: ui/views/mail-list-pane.slint:1676 ui/views/mail-reading-pane.slint:448 ui/views/mail-reading-pane.slint:485
-#: ui/views/mail-list-pane.slint:1676 ui/views/mail-reading-pane.slint:448 ui/views/mail-reading-pane.slint:485 ui/views/mail-reading-pane.slint:519
+#: ui/views/mail-list-pane.slint:1676 ui/views/mail-reading-pane.slint:408
+#: ui/views/mail-list-pane.slint:1676 ui/views/mail-reading-pane.slint:408 ui/views/mail-reading-pane.slint:445
+#: ui/views/mail-list-pane.slint:1676 ui/views/mail-reading-pane.slint:408 ui/views/mail-reading-pane.slint:445 ui/views/mail-reading-pane.slint:479
 msgid "Delete permanently…"
 msgstr ""
 
@@ -7963,378 +7981,358 @@ msgstr ""
 msgid "Try another folder or search term."
 msgstr ""
 
-#: ui/views/mail-reading-pane.slint:147
+#: ui/views/mail-reading-pane.slint:107
 msgid "Rendering message…"
 msgstr ""
 
-#: ui/views/mail-reading-pane.slint:178
+#: ui/views/mail-reading-pane.slint:138
 msgid "Copy name and email address"
 msgstr ""
 
-#: ui/views/mail-reading-pane.slint:182
+#: ui/views/mail-reading-pane.slint:142
 msgid "Copy email address"
 msgstr ""
 
-#: ui/views/mail-reading-pane.slint:186
+#: ui/views/mail-reading-pane.slint:146
 msgid "Copy name"
 msgstr ""
 
-#: ui/views/mail-reading-pane.slint:190
+#: ui/views/mail-reading-pane.slint:150
 msgid "Compose new message to…"
 msgstr ""
 
-#: ui/views/mail-reading-pane.slint:194
+#: ui/views/mail-reading-pane.slint:154
 msgid "Add to addressbook"
 msgstr ""
 
-#: ui/views/mail-reading-pane.slint:247
+#: ui/views/mail-reading-pane.slint:207
 msgid "Message from {}"
 msgstr ""
 
-#: ui/views/mail-reading-pane.slint:247 ui/views/mail-reading-pane.slint:272
+#: ui/views/mail-reading-pane.slint:207 ui/views/mail-reading-pane.slint:232
 msgid "You"
 msgstr ""
 
-#: ui/views/mail-reading-pane.slint:288
+#: ui/views/mail-reading-pane.slint:248
 msgid "Verified brand with BIMI authority evidence"
 msgstr ""
 
-#: ui/views/mail-reading-pane.slint:290
+#: ui/views/mail-reading-pane.slint:250
 msgid "BIMI-authenticated sender"
 msgstr ""
 
-#: ui/views/mail-reading-pane.slint:292
+#: ui/views/mail-reading-pane.slint:252
 msgid "Sender authenticated by Microsoft"
 msgstr ""
 
-#: ui/views/mail-reading-pane.slint:293
+#: ui/views/mail-reading-pane.slint:253
 msgid "Sender domain authenticated with DMARC and DKIM"
 msgstr ""
 
-#: ui/views/mail-reading-pane.slint:443 ui/views/mail-reading-pane.slint:2168
+#: ui/views/mail-reading-pane.slint:403 ui/views/mail-reading-pane.slint:2128
 msgid "Continue editing"
 msgstr ""
 
-#: ui/views/mail-reading-pane.slint:445 ui/views/mail-reading-pane.slint:446
-#: ui/views/mail-reading-pane.slint:445 ui/views/mail-reading-pane.slint:446 ui/views/mail-reading-pane.slint:461
-#: ui/views/mail-reading-pane.slint:445 ui/views/mail-reading-pane.slint:446 ui/views/mail-reading-pane.slint:461 ui/views/mail-reading-pane.slint:478
-#: ui/views/mail-reading-pane.slint:445 ui/views/mail-reading-pane.slint:446 ui/views/mail-reading-pane.slint:461 ui/views/mail-reading-pane.slint:478 ui/views/mail-reading-pane.slint:480
-#: ui/views/mail-reading-pane.slint:445 ui/views/mail-reading-pane.slint:446 ui/views/mail-reading-pane.slint:461 ui/views/mail-reading-pane.slint:478 ui/views/mail-reading-pane.slint:480 ui/views/mail-reading-pane.slint:499
-#: ui/views/mail-reading-pane.slint:445 ui/views/mail-reading-pane.slint:446 ui/views/mail-reading-pane.slint:461 ui/views/mail-reading-pane.slint:478 ui/views/mail-reading-pane.slint:480 ui/views/mail-reading-pane.slint:499 ui/views/mail-reading-pane.slint:514
-#: ui/views/mail-reading-pane.slint:445 ui/views/mail-reading-pane.slint:446 ui/views/mail-reading-pane.slint:461 ui/views/mail-reading-pane.slint:478 ui/views/mail-reading-pane.slint:480 ui/views/mail-reading-pane.slint:499 ui/views/mail-reading-pane.slint:514 ui/views/mail-reading-pane.slint:516
-#: ui/views/mail-reading-pane.slint:445 ui/views/mail-reading-pane.slint:446 ui/views/mail-reading-pane.slint:461 ui/views/mail-reading-pane.slint:478 ui/views/mail-reading-pane.slint:480 ui/views/mail-reading-pane.slint:499 ui/views/mail-reading-pane.slint:514 ui/views/mail-reading-pane.slint:516
+#: ui/views/mail-reading-pane.slint:405 ui/views/mail-reading-pane.slint:406
+#: ui/views/mail-reading-pane.slint:405 ui/views/mail-reading-pane.slint:406 ui/views/mail-reading-pane.slint:421
+#: ui/views/mail-reading-pane.slint:405 ui/views/mail-reading-pane.slint:406 ui/views/mail-reading-pane.slint:421 ui/views/mail-reading-pane.slint:438
+#: ui/views/mail-reading-pane.slint:405 ui/views/mail-reading-pane.slint:406 ui/views/mail-reading-pane.slint:421 ui/views/mail-reading-pane.slint:438 ui/views/mail-reading-pane.slint:440
+#: ui/views/mail-reading-pane.slint:405 ui/views/mail-reading-pane.slint:406 ui/views/mail-reading-pane.slint:421 ui/views/mail-reading-pane.slint:438 ui/views/mail-reading-pane.slint:440 ui/views/mail-reading-pane.slint:459
+#: ui/views/mail-reading-pane.slint:405 ui/views/mail-reading-pane.slint:406 ui/views/mail-reading-pane.slint:421 ui/views/mail-reading-pane.slint:438 ui/views/mail-reading-pane.slint:440 ui/views/mail-reading-pane.slint:459 ui/views/mail-reading-pane.slint:474
+#: ui/views/mail-reading-pane.slint:405 ui/views/mail-reading-pane.slint:406 ui/views/mail-reading-pane.slint:421 ui/views/mail-reading-pane.slint:438 ui/views/mail-reading-pane.slint:440 ui/views/mail-reading-pane.slint:459 ui/views/mail-reading-pane.slint:474 ui/views/mail-reading-pane.slint:476
+#: ui/views/mail-reading-pane.slint:405 ui/views/mail-reading-pane.slint:406 ui/views/mail-reading-pane.slint:421 ui/views/mail-reading-pane.slint:438 ui/views/mail-reading-pane.slint:440 ui/views/mail-reading-pane.slint:459 ui/views/mail-reading-pane.slint:474 ui/views/mail-reading-pane.slint:476
 msgid "Show rendered message"
 msgstr ""
 
-#: ui/views/mail-reading-pane.slint:445 ui/views/mail-reading-pane.slint:460
-#: ui/views/mail-reading-pane.slint:445 ui/views/mail-reading-pane.slint:460 ui/views/mail-reading-pane.slint:498
-#: ui/views/mail-reading-pane.slint:445 ui/views/mail-reading-pane.slint:460 ui/views/mail-reading-pane.slint:498
+#: ui/views/mail-reading-pane.slint:405 ui/views/mail-reading-pane.slint:420
+#: ui/views/mail-reading-pane.slint:405 ui/views/mail-reading-pane.slint:420 ui/views/mail-reading-pane.slint:458
+#: ui/views/mail-reading-pane.slint:405 ui/views/mail-reading-pane.slint:420 ui/views/mail-reading-pane.slint:458
 msgid "Show source"
 msgstr ""
 
-#: ui/views/mail-reading-pane.slint:446 ui/views/mail-reading-pane.slint:462
-#: ui/views/mail-reading-pane.slint:446 ui/views/mail-reading-pane.slint:462 ui/views/mail-reading-pane.slint:500
-#: ui/views/mail-reading-pane.slint:446 ui/views/mail-reading-pane.slint:462 ui/views/mail-reading-pane.slint:500
+#: ui/views/mail-reading-pane.slint:406 ui/views/mail-reading-pane.slint:422
+#: ui/views/mail-reading-pane.slint:406 ui/views/mail-reading-pane.slint:422 ui/views/mail-reading-pane.slint:460
+#: ui/views/mail-reading-pane.slint:406 ui/views/mail-reading-pane.slint:422 ui/views/mail-reading-pane.slint:460
 msgid "View plain text"
 msgstr ""
 
-#: ui/views/mail-reading-pane.slint:447 ui/views/mail-reading-pane.slint:463
-#: ui/views/mail-reading-pane.slint:447 ui/views/mail-reading-pane.slint:463 ui/views/mail-reading-pane.slint:501
-#: ui/views/mail-reading-pane.slint:447 ui/views/mail-reading-pane.slint:463 ui/views/mail-reading-pane.slint:501 ui/views/mail-reading-pane.slint:1458
+#: ui/views/mail-reading-pane.slint:407 ui/views/mail-reading-pane.slint:423
+#: ui/views/mail-reading-pane.slint:407 ui/views/mail-reading-pane.slint:423 ui/views/mail-reading-pane.slint:461
+#: ui/views/mail-reading-pane.slint:407 ui/views/mail-reading-pane.slint:423 ui/views/mail-reading-pane.slint:461 ui/views/mail-reading-pane.slint:1418
 msgid "Use message appearance"
 msgstr ""
 
-#: ui/views/mail-reading-pane.slint:447 ui/views/mail-reading-pane.slint:463
-#: ui/views/mail-reading-pane.slint:447 ui/views/mail-reading-pane.slint:463 ui/views/mail-reading-pane.slint:501
-#: ui/views/mail-reading-pane.slint:447 ui/views/mail-reading-pane.slint:463 ui/views/mail-reading-pane.slint:501 ui/views/mail-reading-pane.slint:1458
-#: ui/views/mail-reading-pane.slint:447 ui/views/mail-reading-pane.slint:463 ui/views/mail-reading-pane.slint:501 ui/views/mail-reading-pane.slint:1458
+#: ui/views/mail-reading-pane.slint:407 ui/views/mail-reading-pane.slint:423
+#: ui/views/mail-reading-pane.slint:407 ui/views/mail-reading-pane.slint:423 ui/views/mail-reading-pane.slint:461
+#: ui/views/mail-reading-pane.slint:407 ui/views/mail-reading-pane.slint:423 ui/views/mail-reading-pane.slint:461 ui/views/mail-reading-pane.slint:1418
+#: ui/views/mail-reading-pane.slint:407 ui/views/mail-reading-pane.slint:423 ui/views/mail-reading-pane.slint:461 ui/views/mail-reading-pane.slint:1418
 msgid "Show original colors"
 msgstr ""
 
-#: ui/views/mail-reading-pane.slint:455 ui/views/mail-reading-pane.slint:474
-#: ui/views/mail-reading-pane.slint:455 ui/views/mail-reading-pane.slint:474 ui/views/mail-reading-pane.slint:510
-#: ui/views/mail-reading-pane.slint:455 ui/views/mail-reading-pane.slint:474 ui/views/mail-reading-pane.slint:510
+#: ui/views/mail-reading-pane.slint:415 ui/views/mail-reading-pane.slint:434
+#: ui/views/mail-reading-pane.slint:415 ui/views/mail-reading-pane.slint:434 ui/views/mail-reading-pane.slint:470
+#: ui/views/mail-reading-pane.slint:415 ui/views/mail-reading-pane.slint:434 ui/views/mail-reading-pane.slint:470
 msgid "Manage labels"
 msgstr ""
 
-#: ui/views/mail-reading-pane.slint:456 ui/views/mail-reading-pane.slint:475
-#: ui/views/mail-reading-pane.slint:456 ui/views/mail-reading-pane.slint:475 ui/views/mail-reading-pane.slint:511
+#: ui/views/mail-reading-pane.slint:416 ui/views/mail-reading-pane.slint:435
+#: ui/views/mail-reading-pane.slint:416 ui/views/mail-reading-pane.slint:435 ui/views/mail-reading-pane.slint:471
 msgid "Decrypt / verify OpenPGP"
 msgstr ""
 
-#: ui/views/mail-reading-pane.slint:457 ui/views/mail-reading-pane.slint:495
+#: ui/views/mail-reading-pane.slint:417 ui/views/mail-reading-pane.slint:455
 msgid "Print message"
 msgstr ""
 
-#: ui/views/mail-reading-pane.slint:458 ui/views/mail-reading-pane.slint:476
-#: ui/views/mail-reading-pane.slint:458 ui/views/mail-reading-pane.slint:476 ui/views/mail-reading-pane.slint:512
-#: ui/views/mail-reading-pane.slint:458 ui/views/mail-reading-pane.slint:476 ui/views/mail-reading-pane.slint:512
+#: ui/views/mail-reading-pane.slint:418 ui/views/mail-reading-pane.slint:436
+#: ui/views/mail-reading-pane.slint:418 ui/views/mail-reading-pane.slint:436 ui/views/mail-reading-pane.slint:472
+#: ui/views/mail-reading-pane.slint:418 ui/views/mail-reading-pane.slint:436 ui/views/mail-reading-pane.slint:472
 msgid "Open in browser"
 msgstr ""
 
-#: ui/views/mail-reading-pane.slint:461 ui/views/mail-reading-pane.slint:479
-#: ui/views/mail-reading-pane.slint:461 ui/views/mail-reading-pane.slint:479 ui/views/mail-reading-pane.slint:515
-#: ui/views/mail-reading-pane.slint:461 ui/views/mail-reading-pane.slint:479 ui/views/mail-reading-pane.slint:515
+#: ui/views/mail-reading-pane.slint:421 ui/views/mail-reading-pane.slint:439
+#: ui/views/mail-reading-pane.slint:421 ui/views/mail-reading-pane.slint:439 ui/views/mail-reading-pane.slint:475
+#: ui/views/mail-reading-pane.slint:421 ui/views/mail-reading-pane.slint:439 ui/views/mail-reading-pane.slint:475
 msgid "Show full message"
 msgstr ""
 
-#: ui/views/mail-reading-pane.slint:644
+#: ui/views/mail-reading-pane.slint:604
 msgid "Saving {} attachments"
 msgstr ""
 
-#: ui/views/mail-reading-pane.slint:886
+#: ui/views/mail-reading-pane.slint:846
 msgid "Close conversation"
 msgstr ""
 
-#: ui/views/mail-reading-pane.slint:896
+#: ui/views/mail-reading-pane.slint:856
 msgid "Previous conversation"
 msgstr ""
 
-#: ui/views/mail-reading-pane.slint:906
+#: ui/views/mail-reading-pane.slint:866
 msgid "Next conversation"
 msgstr ""
 
-#: ui/views/mail-reading-pane.slint:947
+#: ui/views/mail-reading-pane.slint:907
 msgid "Archive message"
 msgstr ""
 
-#: ui/views/mail-reading-pane.slint:1050
+#: ui/views/mail-reading-pane.slint:1010
 msgid "Search labels"
 msgstr ""
 
-#: ui/views/mail-reading-pane.slint:1067
+#: ui/views/mail-reading-pane.slint:1027
 msgid "Available labels"
 msgstr ""
 
-#: ui/views/mail-reading-pane.slint:1106
+#: ui/views/mail-reading-pane.slint:1066
 msgid "Smart category"
 msgstr ""
 
-#: ui/views/mail-reading-pane.slint:1147 ui/views/mail-reading-pane.slint:2265
-msgid "Edit label"
-msgstr ""
-
-#: ui/views/mail-reading-pane.slint:1164
+#: ui/views/mail-reading-pane.slint:1124
 msgid "No matching labels"
 msgstr ""
 
-#: ui/views/mail-reading-pane.slint:1176
+#: ui/views/mail-reading-pane.slint:1136
 msgid "Create label…"
 msgstr ""
 
-#: ui/views/mail-reading-pane.slint:1452
+#: ui/views/mail-reading-pane.slint:1412
 msgid "Save all attachments…"
 msgstr ""
 
-#: ui/views/mail-reading-pane.slint:1460
+#: ui/views/mail-reading-pane.slint:1420
 msgid "Show original layout"
 msgstr ""
 
-#: ui/views/mail-reading-pane.slint:1460
+#: ui/views/mail-reading-pane.slint:1420
 msgid "Reader mode"
 msgstr ""
 
-#: ui/views/mail-reading-pane.slint:1467
+#: ui/views/mail-reading-pane.slint:1427
 msgid "Previous match"
 msgstr ""
 
-#: ui/views/mail-reading-pane.slint:1468
+#: ui/views/mail-reading-pane.slint:1428
 msgid "Next match"
 msgstr ""
 
-#: ui/views/mail-reading-pane.slint:1469
+#: ui/views/mail-reading-pane.slint:1429
 msgid "Close find"
 msgstr ""
 
-#: ui/views/mail-reading-pane.slint:1473
+#: ui/views/mail-reading-pane.slint:1433
 msgid "Some images could not be loaded."
 msgstr ""
 
-#: ui/views/mail-reading-pane.slint:1474 ui/views/mail-reading-pane.slint:1859
+#: ui/views/mail-reading-pane.slint:1434 ui/views/mail-reading-pane.slint:1819
 msgid "Retry images"
 msgstr ""
 
-#: ui/views/mail-reading-pane.slint:1480
+#: ui/views/mail-reading-pane.slint:1440
 msgid "Invitation"
 msgstr ""
 
-#: ui/views/mail-reading-pane.slint:1487
+#: ui/views/mail-reading-pane.slint:1447
 msgid "{} accepted your invitation."
 msgstr ""
 
-#: ui/views/mail-reading-pane.slint:1488
+#: ui/views/mail-reading-pane.slint:1448
 msgid "{} answered maybe to your invitation."
 msgstr ""
 
-#: ui/views/mail-reading-pane.slint:1489
+#: ui/views/mail-reading-pane.slint:1449
 msgid "{} declined your invitation."
 msgstr ""
 
-#: ui/views/mail-reading-pane.slint:1490
+#: ui/views/mail-reading-pane.slint:1450
 msgid "This event has been cancelled."
 msgstr ""
 
-#: ui/views/mail-reading-pane.slint:1491
+#: ui/views/mail-reading-pane.slint:1451
 msgid "You accepted this invitation."
 msgstr ""
 
-#: ui/views/mail-reading-pane.slint:1492
+#: ui/views/mail-reading-pane.slint:1452
 msgid "You answered maybe to this invitation."
 msgstr ""
 
-#: ui/views/mail-reading-pane.slint:1493
+#: ui/views/mail-reading-pane.slint:1453
 msgid "You declined this invitation."
 msgstr ""
 
-#: ui/views/mail-reading-pane.slint:1494
+#: ui/views/mail-reading-pane.slint:1454
 msgid "The invitation has changed. Will you come?"
 msgstr ""
 
-#: ui/views/mail-reading-pane.slint:1495
+#: ui/views/mail-reading-pane.slint:1455
 msgid "Will you come?"
 msgstr ""
 
-#: ui/views/mail-reading-pane.slint:1495
+#: ui/views/mail-reading-pane.slint:1455
 msgid "This is your own invitation."
 msgstr ""
 
-#: ui/views/mail-reading-pane.slint:1501
+#: ui/views/mail-reading-pane.slint:1461
 msgid "In calendar {}"
 msgstr ""
 
-#: ui/views/mail-reading-pane.slint:1507
+#: ui/views/mail-reading-pane.slint:1467
 msgid "Remove from calendar"
 msgstr ""
 
-#: ui/views/mail-reading-pane.slint:1531
+#: ui/views/mail-reading-pane.slint:1491
 msgid "Send my answer to the organizer"
 msgstr ""
 
-#: ui/views/mail-reading-pane.slint:1538
+#: ui/views/mail-reading-pane.slint:1498
 msgid "Reload message"
 msgstr ""
 
-#: ui/views/mail-reading-pane.slint:1600
+#: ui/views/mail-reading-pane.slint:1560
 msgid "Remote images were blocked to protect your privacy."
 msgstr ""
 
-#: ui/views/mail-reading-pane.slint:1609
+#: ui/views/mail-reading-pane.slint:1569
 msgid "Load images"
 msgstr ""
 
-#: ui/views/mail-reading-pane.slint:1647
+#: ui/views/mail-reading-pane.slint:1607
 msgid "Loading image…"
 msgstr ""
 
-#: ui/views/mail-reading-pane.slint:1647
+#: ui/views/mail-reading-pane.slint:1607
 msgid "Blocked image"
 msgstr ""
 
-#: ui/views/mail-reading-pane.slint:1647
+#: ui/views/mail-reading-pane.slint:1607
 msgid "Image exceeds limits"
 msgstr ""
 
-#: ui/views/mail-reading-pane.slint:1647
+#: ui/views/mail-reading-pane.slint:1607
 msgid "Image unavailable"
 msgstr ""
 
-#: ui/views/mail-reading-pane.slint:1798
+#: ui/views/mail-reading-pane.slint:1758
 msgid "Show rendered email"
 msgstr ""
 
-#: ui/views/mail-reading-pane.slint:1809
+#: ui/views/mail-reading-pane.slint:1769
 msgid "Loading the full message…"
 msgstr ""
 
-#: ui/views/mail-reading-pane.slint:1810
+#: ui/views/mail-reading-pane.slint:1770
 msgid "Could not load the full message: {}"
 msgstr ""
 
-#: ui/views/mail-reading-pane.slint:1826
+#: ui/views/mail-reading-pane.slint:1786
 msgid "Only the start, with headers."
 msgstr ""
 
-#: ui/views/mail-reading-pane.slint:1826
+#: ui/views/mail-reading-pane.slint:1786
 msgid "The whole message, with headers."
 msgstr ""
 
-#: ui/views/mail-reading-pane.slint:1827
+#: ui/views/mail-reading-pane.slint:1787
 msgid "Copy this HTML into your GitHub rendering issue."
 msgstr ""
 
-#: ui/views/mail-reading-pane.slint:1837
+#: ui/views/mail-reading-pane.slint:1797
 msgid "Copy message"
 msgstr ""
 
-#: ui/views/mail-reading-pane.slint:1848
+#: ui/views/mail-reading-pane.slint:1808
 msgid "Show email"
 msgstr ""
 
-#: ui/views/mail-reading-pane.slint:1858
+#: ui/views/mail-reading-pane.slint:1818
 msgid "View original plain text"
 msgstr ""
 
-#: ui/views/mail-reading-pane.slint:1860
+#: ui/views/mail-reading-pane.slint:1820
 msgid "Copy formatted selection"
 msgstr ""
 
-#: ui/views/mail-reading-pane.slint:1864
+#: ui/views/mail-reading-pane.slint:1824
 msgid "Copy selected text"
 msgstr ""
 
-#: ui/views/mail-reading-pane.slint:1874
+#: ui/views/mail-reading-pane.slint:1834
 msgid "Copy all email text"
 msgstr ""
 
-#: ui/views/mail-reading-pane.slint:1884
+#: ui/views/mail-reading-pane.slint:1844
 msgid "Select all email text"
 msgstr ""
 
-#: ui/views/mail-reading-pane.slint:1902
+#: ui/views/mail-reading-pane.slint:1862
 msgid "Link: {}"
 msgstr ""
 
-#: ui/views/mail-reading-pane.slint:1957
+#: ui/views/mail-reading-pane.slint:1917
 msgid "Save all"
 msgstr ""
 
-#: ui/views/mail-reading-pane.slint:1958
+#: ui/views/mail-reading-pane.slint:1918
 msgid "Save all attachments to a directory"
 msgstr ""
 
-#: ui/views/mail-reading-pane.slint:2107
+#: ui/views/mail-reading-pane.slint:2067
 msgid "Heading: {}"
 msgstr ""
 
-#: ui/views/mail-reading-pane.slint:2229
+#: ui/views/mail-reading-pane.slint:2189
 msgid "No message selected"
 msgstr ""
 
-#: ui/views/mail-reading-pane.slint:2230
+#: ui/views/mail-reading-pane.slint:2190
 msgid "Choose an email to read it here."
 msgstr ""
 
-#: ui/views/mail-reading-pane.slint:2272
+#: ui/views/mail-reading-pane.slint:2232
 msgid "Label name"
 msgstr ""
 
-#: ui/views/mail-reading-pane.slint:2292
-msgid "Pink"
-msgstr ""
-
-#: ui/views/mail-reading-pane.slint:2293
-msgid "Red"
-msgstr ""
-
-#: ui/views/mail-reading-pane.slint:2294
-msgid "Amber"
-msgstr ""
-
-#: ui/views/mail-reading-pane.slint:2297
-msgid "Slate"
-msgstr ""
-
-#: ui/views/mail-reading-pane.slint:2302
+#: ui/views/mail-reading-pane.slint:2253
 msgid "Use across all accounts (local only)"
 msgstr ""
 
