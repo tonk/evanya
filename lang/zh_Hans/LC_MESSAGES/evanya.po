@@ -2,7 +2,7 @@
 msgid ""
 msgstr ""
 "Project-Id-Version: evanya 0.1.0\n"
-"POT-Creation-Date: 2026-12-09 10:57+0000\n"
+"POT-Creation-Date: 2026-12-09 12:03+0000\n"
 "PO-Revision-Date: 2026-10-15 02:03+0000\n"
 "Last-Translator: Taivas Jumala <taivas_jumala@yafoss.org>\n"
 "Language-Team: Chinese (Simplified Han script) <https://"
@@ -2980,6 +2980,29 @@ msgstr "删除日程"
 msgid "Keep event"
 msgstr "保留日程"
 
+#: ui/components/compose-title.slint:5 ui/views/mail-reading-pane.slint:411
+#: ui/views/mail-reading-pane.slint:449 ui/views/mail-reading-pane.slint:877
+msgid "Reply"
+msgstr "回复"
+
+#: ui/components/compose-title.slint:6 ui/views/mail-reading-pane.slint:412
+#: ui/views/mail-reading-pane.slint:450 ui/views/mail-reading-pane.slint:886
+msgid "Reply all"
+msgstr "全部回复"
+
+#: ui/components/compose-title.slint:7 ui/views/mail-reading-pane.slint:413
+#: ui/views/mail-reading-pane.slint:451 ui/views/mail-reading-pane.slint:895
+msgid "Forward"
+msgstr "转发"
+
+#: ui/components/compose-title.slint:8
+msgid "Edit draft"
+msgstr "编辑草稿"
+
+#: ui/components/compose-title.slint:9
+msgid "New message"
+msgstr "新建邮件"
+
 #: ui/components/composer-actions.slint:60
 msgid "Bold · Ctrl+B"
 msgstr "加粗 · Ctrl+B"
@@ -3143,29 +3166,6 @@ msgstr "主题"
 #: ui/components/composer-fields.slint:499
 msgid "What is this email about?"
 msgstr "这封邮件是关于什么的？"
-
-#: ui/components/compose-title.slint:5 ui/views/mail-reading-pane.slint:411
-#: ui/views/mail-reading-pane.slint:449 ui/views/mail-reading-pane.slint:877
-msgid "Reply"
-msgstr "回复"
-
-#: ui/components/compose-title.slint:6 ui/views/mail-reading-pane.slint:412
-#: ui/views/mail-reading-pane.slint:450 ui/views/mail-reading-pane.slint:886
-msgid "Reply all"
-msgstr "全部回复"
-
-#: ui/components/compose-title.slint:7 ui/views/mail-reading-pane.slint:413
-#: ui/views/mail-reading-pane.slint:451 ui/views/mail-reading-pane.slint:895
-msgid "Forward"
-msgstr "转发"
-
-#: ui/components/compose-title.slint:8
-msgid "Edit draft"
-msgstr "编辑草稿"
-
-#: ui/components/compose-title.slint:9
-msgid "New message"
-msgstr "新建邮件"
 
 #: ui/components/confirmation-dialog.slint:13
 msgid "Confirm"

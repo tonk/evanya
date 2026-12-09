@@ -2,7 +2,7 @@
 msgid ""
 msgstr ""
 "Project-Id-Version: evanya 0.1.0\n"
-"POT-Creation-Date: 2026-12-09 10:57+0000\n"
+"POT-Creation-Date: 2026-12-09 12:03+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: Automatically generated\n"
 "Language-Team: none\n"
@@ -2963,6 +2963,29 @@ msgstr ""
 msgid "Keep event"
 msgstr ""
 
+#: ui/components/compose-title.slint:5 ui/views/mail-reading-pane.slint:411
+#: ui/views/mail-reading-pane.slint:449 ui/views/mail-reading-pane.slint:877
+msgid "Reply"
+msgstr ""
+
+#: ui/components/compose-title.slint:6 ui/views/mail-reading-pane.slint:412
+#: ui/views/mail-reading-pane.slint:450 ui/views/mail-reading-pane.slint:886
+msgid "Reply all"
+msgstr ""
+
+#: ui/components/compose-title.slint:7 ui/views/mail-reading-pane.slint:413
+#: ui/views/mail-reading-pane.slint:451 ui/views/mail-reading-pane.slint:895
+msgid "Forward"
+msgstr ""
+
+#: ui/components/compose-title.slint:8
+msgid "Edit draft"
+msgstr ""
+
+#: ui/components/compose-title.slint:9
+msgid "New message"
+msgstr ""
+
 #: ui/components/composer-actions.slint:60
 msgid "Bold · Ctrl+B"
 msgstr ""
@@ -3125,29 +3148,6 @@ msgstr ""
 
 #: ui/components/composer-fields.slint:499
 msgid "What is this email about?"
-msgstr ""
-
-#: ui/components/compose-title.slint:5 ui/views/mail-reading-pane.slint:411
-#: ui/views/mail-reading-pane.slint:449 ui/views/mail-reading-pane.slint:877
-msgid "Reply"
-msgstr ""
-
-#: ui/components/compose-title.slint:6 ui/views/mail-reading-pane.slint:412
-#: ui/views/mail-reading-pane.slint:450 ui/views/mail-reading-pane.slint:886
-msgid "Reply all"
-msgstr ""
-
-#: ui/components/compose-title.slint:7 ui/views/mail-reading-pane.slint:413
-#: ui/views/mail-reading-pane.slint:451 ui/views/mail-reading-pane.slint:895
-msgid "Forward"
-msgstr ""
-
-#: ui/components/compose-title.slint:8
-msgid "Edit draft"
-msgstr ""
-
-#: ui/components/compose-title.slint:9
-msgid "New message"
 msgstr ""
 
 #: ui/components/confirmation-dialog.slint:13

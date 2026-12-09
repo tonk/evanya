@@ -17,7 +17,7 @@ cd "$repo_root"
 
 # Preview and screenshot scripts use temporary hidden .slint files.
 find ui -type f -name '*.slint' ! -name '.*' -print0 \
-  | sort -z \
+  | LC_ALL=C sort -z \
   | xargs -0 slint-tr-extractor --no-default-translation-context \
       --package-name evanya --package-version 0.1.0 \
       -o "$work_dir/evanya.pot"

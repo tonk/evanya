@@ -5,7 +5,7 @@
 msgid ""
 msgstr ""
 "Project-Id-Version: evanya 0.1.0\n"
-"POT-Creation-Date: 2026-12-09 10:57+0000\n"
+"POT-Creation-Date: 2026-12-09 12:03+0000\n"
 "PO-Revision-Date: 2026-10-08 15:11+0000\n"
 "Last-Translator: Flectar contributors\n"
 "Language-Team: Russian <ru@li.org>\n"
@@ -1352,11 +1352,11 @@ msgstr "Ответ отмечен в календаре."
 
 #: ui/app.slint:490
 msgid "Event removed from the calendar."
-msgstr ""
+msgstr "Событие удалено из календаря."
 
 #: ui/app.slint:491
 msgid "Could not remove the event: {}"
-msgstr ""
+msgstr "Не удалось удалить событие: {}"
 
 #: ui/app.slint:492
 msgid "Could not send your response: {}"
@@ -1854,15 +1854,17 @@ msgstr "Добавьте учётную запись, чтобы отправл�
 
 #: ui/app.slint:626
 msgid "Send or close the message you are writing first."
-msgstr ""
+msgstr "Сначала отправьте или закройте сообщение, которое вы пишете."
 
 #: ui/app.slint:627
 msgid "Wait until this message has been sent first."
-msgstr ""
+msgstr "Сначала дождитесь отправки этого сообщения."
 
 #: ui/app.slint:628
 msgid "Too many unfinished messages. Send or close one first."
 msgstr ""
+"Слишком много незавершённых сообщений. Сначала отправьте или закройте одно "
+"из них."
 
 #: ui/app.slint:629 ui/components/sidebar.slint:521
 msgid "On this device"
@@ -2049,7 +2051,7 @@ msgstr "Не удалось загрузить настройки учётной
 
 #: ui/app.slint:677
 msgid "The image on the clipboard could not be read."
-msgstr ""
+msgstr "Не удалось прочитать изображение из буфера обмена."
 
 #: ui/app.slint:678
 msgid ""
@@ -2190,11 +2192,11 @@ msgstr "Переместить"
 
 #: ui/app.slint:2628
 msgid "Open message draft: {}"
-msgstr ""
+msgstr "Открытый черновик сообщения: {}"
 
 #: ui/app.slint:2654
 msgid "No recipient yet"
-msgstr ""
+msgstr "Получатель ещё не указан"
 
 #: ui/app.slint:2797
 msgid "Empty Trash?"
@@ -3054,6 +3056,29 @@ msgstr "Удалить событие"
 msgid "Keep event"
 msgstr "Оставить событие"
 
+#: ui/components/compose-title.slint:5 ui/views/mail-reading-pane.slint:411
+#: ui/views/mail-reading-pane.slint:449 ui/views/mail-reading-pane.slint:877
+msgid "Reply"
+msgstr "Ответить"
+
+#: ui/components/compose-title.slint:6 ui/views/mail-reading-pane.slint:412
+#: ui/views/mail-reading-pane.slint:450 ui/views/mail-reading-pane.slint:886
+msgid "Reply all"
+msgstr "Ответить всем"
+
+#: ui/components/compose-title.slint:7 ui/views/mail-reading-pane.slint:413
+#: ui/views/mail-reading-pane.slint:451 ui/views/mail-reading-pane.slint:895
+msgid "Forward"
+msgstr "Переслать"
+
+#: ui/components/compose-title.slint:8
+msgid "Edit draft"
+msgstr "Редактировать черновик"
+
+#: ui/components/compose-title.slint:9
+msgid "New message"
+msgstr "Новое сообщение"
+
 #: ui/components/composer-actions.slint:60
 msgid "Bold · Ctrl+B"
 msgstr "Полужирный · Ctrl+B"
@@ -3180,7 +3205,7 @@ msgstr "Оставить"
 
 #: ui/components/composer-fields.slint:74
 msgid "Minimise"
-msgstr ""
+msgstr "Свернуть"
 
 #: ui/components/composer-fields.slint:128 ui/views/files-view.slint:720
 msgid "Account"
@@ -3217,29 +3242,6 @@ msgstr "Тема"
 #: ui/components/composer-fields.slint:499
 msgid "What is this email about?"
 msgstr "О чём это письмо?"
-
-#: ui/components/compose-title.slint:5 ui/views/mail-reading-pane.slint:411
-#: ui/views/mail-reading-pane.slint:449 ui/views/mail-reading-pane.slint:877
-msgid "Reply"
-msgstr "Ответить"
-
-#: ui/components/compose-title.slint:6 ui/views/mail-reading-pane.slint:412
-#: ui/views/mail-reading-pane.slint:450 ui/views/mail-reading-pane.slint:886
-msgid "Reply all"
-msgstr "Ответить всем"
-
-#: ui/components/compose-title.slint:7 ui/views/mail-reading-pane.slint:413
-#: ui/views/mail-reading-pane.slint:451 ui/views/mail-reading-pane.slint:895
-msgid "Forward"
-msgstr "Переслать"
-
-#: ui/components/compose-title.slint:8
-msgid "Edit draft"
-msgstr "Редактировать черновик"
-
-#: ui/components/compose-title.slint:9
-msgid "New message"
-msgstr "Новое сообщение"
 
 #: ui/components/confirmation-dialog.slint:13
 msgid "Confirm"
@@ -3752,7 +3754,7 @@ msgstr "Отметить всё как прочитанное"
 
 #: ui/components/sidebar-controls.slint:217
 msgid "Search messages…"
-msgstr ""
+msgstr "Поиск сообщений…"
 
 #: ui/components/sidebar-controls.slint:224
 msgid "Empty Trash…"
@@ -5278,19 +5280,19 @@ msgstr "Сообщить о проблеме"
 
 #: ui/dialogs/search-dialog.slint:16
 msgid "To or Cc"
-msgstr ""
+msgstr "Кому или Копия"
 
 #: ui/dialogs/search-dialog.slint:17
 msgid "From, To, Cc or Bcc"
-msgstr ""
+msgstr "От, Кому, Копия или Скрытая копия"
 
 #: ui/dialogs/search-dialog.slint:18
 msgid "Body"
-msgstr ""
+msgstr "Текст"
 
 #: ui/dialogs/search-dialog.slint:19
 msgid "Entire message"
-msgstr ""
+msgstr "Всё сообщение"
 
 #: ui/dialogs/search-dialog.slint:20 ui/views/mail-list-pane.slint:888
 msgid "Date"
@@ -5298,15 +5300,15 @@ msgstr "Дата"
 
 #: ui/dialogs/search-dialog.slint:21
 msgid "Age in days"
-msgstr ""
+msgstr "Возраст в днях"
 
 #: ui/dialogs/search-dialog.slint:22
 msgid "Size (KB)"
-msgstr ""
+msgstr "Размер (КБ)"
 
 #: ui/dialogs/search-dialog.slint:23
 msgid "Status"
-msgstr ""
+msgstr "Состояние"
 
 #: ui/dialogs/search-dialog.slint:24 ui/dialogs/settings-dialog.slint:299
 #: ui/views/mail-reading-pane.slint:1907
@@ -5315,56 +5317,56 @@ msgstr "Вложения"
 
 #: ui/dialogs/search-dialog.slint:27 ui/dialogs/search-dialog.slint:37
 msgid "contains"
-msgstr ""
+msgstr "содержит"
 
 #: ui/dialogs/search-dialog.slint:28 ui/dialogs/search-dialog.slint:38
 msgid "doesn't contain"
-msgstr ""
+msgstr "не содержит"
 
 #: ui/dialogs/search-dialog.slint:29 ui/dialogs/search-dialog.slint:42
 #: ui/dialogs/search-dialog.slint:45
 msgid "is"
-msgstr ""
+msgstr "равно"
 
 #: ui/dialogs/search-dialog.slint:30 ui/dialogs/search-dialog.slint:42
 msgid "isn't"
-msgstr ""
+msgstr "не равно"
 
 #: ui/dialogs/search-dialog.slint:31
 msgid "begins with"
-msgstr ""
+msgstr "начинается с"
 
 #: ui/dialogs/search-dialog.slint:32
 msgid "ends with"
-msgstr ""
+msgstr "заканчивается на"
 
 #: ui/dialogs/search-dialog.slint:33 ui/dialogs/search-dialog.slint:39
 msgid "matches regex"
-msgstr ""
+msgstr "соответствует регулярному выражению"
 
 #: ui/dialogs/search-dialog.slint:34 ui/dialogs/search-dialog.slint:40
 msgid "doesn't match regex"
-msgstr ""
+msgstr "не соответствует регулярному выражению"
 
 #: ui/dialogs/search-dialog.slint:42
 msgid "is before"
-msgstr ""
+msgstr "раньше"
 
 #: ui/dialogs/search-dialog.slint:42
 msgid "is after"
-msgstr ""
+msgstr "позже"
 
 #: ui/dialogs/search-dialog.slint:43 ui/dialogs/search-dialog.slint:44
 msgid "is less than"
-msgstr ""
+msgstr "меньше"
 
 #: ui/dialogs/search-dialog.slint:43 ui/dialogs/search-dialog.slint:44
 msgid "is greater than"
-msgstr ""
+msgstr "больше"
 
 #: ui/dialogs/search-dialog.slint:46
 msgid "Read"
-msgstr ""
+msgstr "Прочитанные"
 
 #: ui/dialogs/search-dialog.slint:46 ui/views/mail-list-pane.slint:746
 msgid "Starred"
@@ -5376,71 +5378,71 @@ msgstr "Есть ответ"
 
 #: ui/dialogs/search-dialog.slint:46
 msgid "Draft"
-msgstr ""
+msgstr "Черновик"
 
 #: ui/dialogs/search-dialog.slint:86
 msgid "Regular expression"
-msgstr ""
+msgstr "Регулярное выражение"
 
 #: ui/dialogs/search-dialog.slint:88
 msgid "Days"
-msgstr ""
+msgstr "Дни"
 
 #: ui/dialogs/search-dialog.slint:89
 msgid "KB"
-msgstr ""
+msgstr "КБ"
 
 #: ui/dialogs/search-dialog.slint:104
 msgid "has attachments"
-msgstr ""
+msgstr "есть вложения"
 
 #: ui/dialogs/search-dialog.slint:116
 msgid "Remove rule"
-msgstr ""
+msgstr "Удалить правило"
 
 #: ui/dialogs/search-dialog.slint:126
 msgid "Add rule"
-msgstr ""
+msgstr "Добавить правило"
 
 #: ui/dialogs/search-dialog.slint:139 ui/dialogs/search-dialog.slint:171
 msgid "Search messages"
-msgstr ""
+msgstr "Поиск сообщений"
 
 #: ui/dialogs/search-dialog.slint:180
 msgid "In the account “{}”"
-msgstr ""
+msgstr "В учётной записи «{}»"
 
 #: ui/dialogs/search-dialog.slint:192 ui/dialogs/search-dialog.slint:195
 msgid "Search subfolders"
-msgstr ""
+msgstr "Искать во вложенных папках"
 
 #: ui/dialogs/search-dialog.slint:209
 msgid "Match all of the following"
-msgstr ""
+msgstr "Соответствовать всем условиям"
 
 #: ui/dialogs/search-dialog.slint:214
 msgid "Match any of the following"
-msgstr ""
+msgstr "Соответствовать любому из условий"
 
 #: ui/dialogs/search-dialog.slint:239
 msgid "Enter dates as YYYY-MM-DD."
-msgstr ""
+msgstr "Вводите даты в формате ГГГГ-ММ-ДД."
 
 #: ui/dialogs/search-dialog.slint:240
 msgid "Enter ages and sizes as whole numbers."
-msgstr ""
+msgstr "Вводите возраст и размер целыми числами."
 
 #: ui/dialogs/search-dialog.slint:241
 msgid "This regular expression is not valid: {}"
-msgstr ""
+msgstr "Это регулярное выражение недопустимо: {}"
 
 #: ui/dialogs/search-dialog.slint:242
 msgid "Enter something to search for."
-msgstr ""
+msgstr "Введите, что нужно найти."
 
 #: ui/dialogs/search-dialog.slint:258
 msgid "Search"
-msgstr ""
+msgstr "Найти"
 
 #: ui/dialogs/settings-dialog.slint:59
 msgid "Move up in the account list"
@@ -8186,23 +8188,23 @@ msgstr "Отрисовка письма…"
 
 #: ui/views/mail-reading-pane.slint:138
 msgid "Copy name and email address"
-msgstr ""
+msgstr "Копировать имя и адрес электронной почты"
 
 #: ui/views/mail-reading-pane.slint:142
 msgid "Copy email address"
-msgstr ""
+msgstr "Копировать адрес электронной почты"
 
 #: ui/views/mail-reading-pane.slint:146
 msgid "Copy name"
-msgstr ""
+msgstr "Копировать имя"
 
 #: ui/views/mail-reading-pane.slint:150
 msgid "Compose new message to…"
-msgstr ""
+msgstr "Написать новое сообщение…"
 
 #: ui/views/mail-reading-pane.slint:154
 msgid "Add to addressbook"
-msgstr ""
+msgstr "Добавить в адресную книгу"
 
 #: ui/views/mail-reading-pane.slint:207
 msgid "Message from {}"
@@ -8285,7 +8287,7 @@ msgstr "Показать письмо целиком"
 
 #: ui/views/mail-reading-pane.slint:604
 msgid "Saving {} attachments"
-msgstr ""
+msgstr "Сохранение вложений: {}"
 
 #: ui/views/mail-reading-pane.slint:846
 msgid "Close conversation"
@@ -8325,7 +8327,7 @@ msgstr "Создать метку…"
 
 #: ui/views/mail-reading-pane.slint:1412
 msgid "Save all attachments…"
-msgstr ""
+msgstr "Сохранить все вложения…"
 
 #: ui/views/mail-reading-pane.slint:1420
 msgid "Show original layout"
@@ -8361,19 +8363,19 @@ msgstr "Приглашение"
 
 #: ui/views/mail-reading-pane.slint:1447
 msgid "{} accepted your invitation."
-msgstr ""
+msgstr "{} принимает ваше приглашение."
 
 #: ui/views/mail-reading-pane.slint:1448
 msgid "{} answered maybe to your invitation."
-msgstr ""
+msgstr "{} отвечает «возможно» на ваше приглашение."
 
 #: ui/views/mail-reading-pane.slint:1449
 msgid "{} declined your invitation."
-msgstr ""
+msgstr "{} отклоняет ваше приглашение."
 
 #: ui/views/mail-reading-pane.slint:1450
 msgid "This event has been cancelled."
-msgstr ""
+msgstr "Это событие отменено."
 
 #: ui/views/mail-reading-pane.slint:1451
 msgid "You accepted this invitation."
@@ -8389,7 +8391,7 @@ msgstr "Вы отклонили это приглашение."
 
 #: ui/views/mail-reading-pane.slint:1454
 msgid "The invitation has changed. Will you come?"
-msgstr ""
+msgstr "Приглашение изменилось. Вы придёте?"
 
 #: ui/views/mail-reading-pane.slint:1455
 msgid "Will you come?"
@@ -8401,11 +8403,11 @@ msgstr "Это ваше собственное приглашение."
 
 #: ui/views/mail-reading-pane.slint:1461
 msgid "In calendar {}"
-msgstr ""
+msgstr "В календаре {}"
 
 #: ui/views/mail-reading-pane.slint:1467
 msgid "Remove from calendar"
-msgstr ""
+msgstr "Удалить из календаря"
 
 #: ui/views/mail-reading-pane.slint:1491
 msgid "Send my answer to the organizer"
@@ -8497,11 +8499,11 @@ msgstr "Ссылка: {}"
 
 #: ui/views/mail-reading-pane.slint:1917
 msgid "Save all"
-msgstr ""
+msgstr "Сохранить все"
 
 #: ui/views/mail-reading-pane.slint:1918
 msgid "Save all attachments to a directory"
-msgstr ""
+msgstr "Сохранить все вложения в каталог"
 
 #: ui/views/mail-reading-pane.slint:2067
 msgid "Heading: {}"
@@ -8619,24 +8621,3 @@ msgstr "Восстановить"
 #: ui/window-chrome.slint:202 ui/window-chrome.slint:239
 msgid "Maximize"
 msgstr "Развернуть"
-
-#~ msgid "Rename global label"
-#~ msgstr "Переименовать глобальную метку"
-
-#~ msgid "Rename label in {}"
-#~ msgstr "Переименовать метку в {}"
-
-#~ msgid "Rename label"
-#~ msgstr "Переименовать метку"
-
-#~ msgid "Rename this label in “{}”."
-#~ msgstr "Переименовать эту метку в «{}»."
-
-#~ msgid "New subfolder"
-#~ msgstr "Новая вложенная папка"
-
-#~ msgid "Delete folder"
-#~ msgstr "Удалить папку"
-
-#~ msgid "to {}"
-#~ msgstr "кому: {}"

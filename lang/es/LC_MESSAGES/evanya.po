@@ -2,7 +2,7 @@
 msgid ""
 msgstr ""
 "Project-Id-Version: evanya 0.1.0\n"
-"POT-Creation-Date: 2026-12-09 10:57+0000\n"
+"POT-Creation-Date: 2026-12-09 12:03+0000\n"
 "PO-Revision-Date: 2026-09-20 23:21+0000\n"
 "Last-Translator: Admin <admin@flectar.com>\n"
 "Language-Team: Spanish <https://translate.flectar.com/projects/flectar-mail/"
@@ -1365,11 +1365,11 @@ msgstr "Respuesta anotada en el calendario."
 
 #: ui/app.slint:490
 msgid "Event removed from the calendar."
-msgstr ""
+msgstr "Evento eliminado del calendario."
 
 #: ui/app.slint:491
 msgid "Could not remove the event: {}"
-msgstr ""
+msgstr "No se pudo eliminar el evento: {}"
 
 #: ui/app.slint:492
 msgid "Could not send your response: {}"
@@ -1869,15 +1869,15 @@ msgstr "Añade una cuenta para enviar correo."
 
 #: ui/app.slint:626
 msgid "Send or close the message you are writing first."
-msgstr ""
+msgstr "Primero envía o cierra el mensaje que estás escribiendo."
 
 #: ui/app.slint:627
 msgid "Wait until this message has been sent first."
-msgstr ""
+msgstr "Espera primero a que se envíe este mensaje."
 
 #: ui/app.slint:628
 msgid "Too many unfinished messages. Send or close one first."
-msgstr ""
+msgstr "Demasiados mensajes sin terminar. Primero envía o cierra uno."
 
 #: ui/app.slint:629 ui/components/sidebar.slint:521
 msgid "On this device"
@@ -2064,7 +2064,7 @@ msgstr "No se pudieron cargar las preferencias de la cuenta: {}"
 
 #: ui/app.slint:677
 msgid "The image on the clipboard could not be read."
-msgstr ""
+msgstr "No se pudo leer la imagen del portapapeles."
 
 #: ui/app.slint:678
 msgid ""
@@ -2206,11 +2206,11 @@ msgstr "Mover"
 
 #: ui/app.slint:2628
 msgid "Open message draft: {}"
-msgstr ""
+msgstr "Borrador de mensaje abierto: {}"
 
 #: ui/app.slint:2654
 msgid "No recipient yet"
-msgstr ""
+msgstr "Aún sin destinatario"
 
 #: ui/app.slint:2797
 msgid "Empty Trash?"
@@ -3075,6 +3075,29 @@ msgstr "Eliminar evento"
 msgid "Keep event"
 msgstr "Conservar evento"
 
+#: ui/components/compose-title.slint:5 ui/views/mail-reading-pane.slint:411
+#: ui/views/mail-reading-pane.slint:449 ui/views/mail-reading-pane.slint:877
+msgid "Reply"
+msgstr "Responder"
+
+#: ui/components/compose-title.slint:6 ui/views/mail-reading-pane.slint:412
+#: ui/views/mail-reading-pane.slint:450 ui/views/mail-reading-pane.slint:886
+msgid "Reply all"
+msgstr "Responder a todos"
+
+#: ui/components/compose-title.slint:7 ui/views/mail-reading-pane.slint:413
+#: ui/views/mail-reading-pane.slint:451 ui/views/mail-reading-pane.slint:895
+msgid "Forward"
+msgstr "Reenviar"
+
+#: ui/components/compose-title.slint:8
+msgid "Edit draft"
+msgstr "Editar borrador"
+
+#: ui/components/compose-title.slint:9
+msgid "New message"
+msgstr "Nuevo mensaje"
+
 #: ui/components/composer-actions.slint:60
 msgid "Bold · Ctrl+B"
 msgstr "Negrita · Ctrl+B"
@@ -3201,7 +3224,7 @@ msgstr "Conservar"
 
 #: ui/components/composer-fields.slint:74
 msgid "Minimise"
-msgstr ""
+msgstr "Minimizar"
 
 #: ui/components/composer-fields.slint:128 ui/views/files-view.slint:720
 msgid "Account"
@@ -3238,29 +3261,6 @@ msgstr "Asunto"
 #: ui/components/composer-fields.slint:499
 msgid "What is this email about?"
 msgstr "¿De qué trata este correo?"
-
-#: ui/components/compose-title.slint:5 ui/views/mail-reading-pane.slint:411
-#: ui/views/mail-reading-pane.slint:449 ui/views/mail-reading-pane.slint:877
-msgid "Reply"
-msgstr "Responder"
-
-#: ui/components/compose-title.slint:6 ui/views/mail-reading-pane.slint:412
-#: ui/views/mail-reading-pane.slint:450 ui/views/mail-reading-pane.slint:886
-msgid "Reply all"
-msgstr "Responder a todos"
-
-#: ui/components/compose-title.slint:7 ui/views/mail-reading-pane.slint:413
-#: ui/views/mail-reading-pane.slint:451 ui/views/mail-reading-pane.slint:895
-msgid "Forward"
-msgstr "Reenviar"
-
-#: ui/components/compose-title.slint:8
-msgid "Edit draft"
-msgstr "Editar borrador"
-
-#: ui/components/compose-title.slint:9
-msgid "New message"
-msgstr "Nuevo mensaje"
 
 #: ui/components/confirmation-dialog.slint:13
 msgid "Confirm"
@@ -3774,7 +3774,7 @@ msgstr "Marcar todo como leído"
 
 #: ui/components/sidebar-controls.slint:217
 msgid "Search messages…"
-msgstr ""
+msgstr "Buscar mensajes…"
 
 #: ui/components/sidebar-controls.slint:224
 msgid "Empty Trash…"
@@ -5284,19 +5284,19 @@ msgstr "Informar de un problema"
 
 #: ui/dialogs/search-dialog.slint:16
 msgid "To or Cc"
-msgstr ""
+msgstr "Para o Cc"
 
 #: ui/dialogs/search-dialog.slint:17
 msgid "From, To, Cc or Bcc"
-msgstr ""
+msgstr "De, Para, Cc o Cco"
 
 #: ui/dialogs/search-dialog.slint:18
 msgid "Body"
-msgstr ""
+msgstr "Cuerpo"
 
 #: ui/dialogs/search-dialog.slint:19
 msgid "Entire message"
-msgstr ""
+msgstr "Mensaje completo"
 
 #: ui/dialogs/search-dialog.slint:20 ui/views/mail-list-pane.slint:888
 msgid "Date"
@@ -5304,15 +5304,15 @@ msgstr "Fecha"
 
 #: ui/dialogs/search-dialog.slint:21
 msgid "Age in days"
-msgstr ""
+msgstr "Antigüedad en días"
 
 #: ui/dialogs/search-dialog.slint:22
 msgid "Size (KB)"
-msgstr ""
+msgstr "Tamaño (KB)"
 
 #: ui/dialogs/search-dialog.slint:23
 msgid "Status"
-msgstr ""
+msgstr "Estado"
 
 #: ui/dialogs/search-dialog.slint:24 ui/dialogs/settings-dialog.slint:299
 #: ui/views/mail-reading-pane.slint:1907
@@ -5321,56 +5321,56 @@ msgstr "Adjuntos"
 
 #: ui/dialogs/search-dialog.slint:27 ui/dialogs/search-dialog.slint:37
 msgid "contains"
-msgstr ""
+msgstr "contiene"
 
 #: ui/dialogs/search-dialog.slint:28 ui/dialogs/search-dialog.slint:38
 msgid "doesn't contain"
-msgstr ""
+msgstr "no contiene"
 
 #: ui/dialogs/search-dialog.slint:29 ui/dialogs/search-dialog.slint:42
 #: ui/dialogs/search-dialog.slint:45
 msgid "is"
-msgstr ""
+msgstr "es"
 
 #: ui/dialogs/search-dialog.slint:30 ui/dialogs/search-dialog.slint:42
 msgid "isn't"
-msgstr ""
+msgstr "no es"
 
 #: ui/dialogs/search-dialog.slint:31
 msgid "begins with"
-msgstr ""
+msgstr "empieza por"
 
 #: ui/dialogs/search-dialog.slint:32
 msgid "ends with"
-msgstr ""
+msgstr "termina en"
 
 #: ui/dialogs/search-dialog.slint:33 ui/dialogs/search-dialog.slint:39
 msgid "matches regex"
-msgstr ""
+msgstr "coincide con la expresión regular"
 
 #: ui/dialogs/search-dialog.slint:34 ui/dialogs/search-dialog.slint:40
 msgid "doesn't match regex"
-msgstr ""
+msgstr "no coincide con la expresión regular"
 
 #: ui/dialogs/search-dialog.slint:42
 msgid "is before"
-msgstr ""
+msgstr "es anterior a"
 
 #: ui/dialogs/search-dialog.slint:42
 msgid "is after"
-msgstr ""
+msgstr "es posterior a"
 
 #: ui/dialogs/search-dialog.slint:43 ui/dialogs/search-dialog.slint:44
 msgid "is less than"
-msgstr ""
+msgstr "es menor que"
 
 #: ui/dialogs/search-dialog.slint:43 ui/dialogs/search-dialog.slint:44
 msgid "is greater than"
-msgstr ""
+msgstr "es mayor que"
 
 #: ui/dialogs/search-dialog.slint:46
 msgid "Read"
-msgstr ""
+msgstr "Leídos"
 
 #: ui/dialogs/search-dialog.slint:46 ui/views/mail-list-pane.slint:746
 msgid "Starred"
@@ -5382,71 +5382,71 @@ msgstr "Respondido"
 
 #: ui/dialogs/search-dialog.slint:46
 msgid "Draft"
-msgstr ""
+msgstr "Borrador"
 
 #: ui/dialogs/search-dialog.slint:86
 msgid "Regular expression"
-msgstr ""
+msgstr "Expresión regular"
 
 #: ui/dialogs/search-dialog.slint:88
 msgid "Days"
-msgstr ""
+msgstr "Días"
 
 #: ui/dialogs/search-dialog.slint:89
 msgid "KB"
-msgstr ""
+msgstr "KB"
 
 #: ui/dialogs/search-dialog.slint:104
 msgid "has attachments"
-msgstr ""
+msgstr "tiene adjuntos"
 
 #: ui/dialogs/search-dialog.slint:116
 msgid "Remove rule"
-msgstr ""
+msgstr "Quitar regla"
 
 #: ui/dialogs/search-dialog.slint:126
 msgid "Add rule"
-msgstr ""
+msgstr "Añadir regla"
 
 #: ui/dialogs/search-dialog.slint:139 ui/dialogs/search-dialog.slint:171
 msgid "Search messages"
-msgstr ""
+msgstr "Buscar mensajes"
 
 #: ui/dialogs/search-dialog.slint:180
 msgid "In the account “{}”"
-msgstr ""
+msgstr "En la cuenta “{}”"
 
 #: ui/dialogs/search-dialog.slint:192 ui/dialogs/search-dialog.slint:195
 msgid "Search subfolders"
-msgstr ""
+msgstr "Buscar en subcarpetas"
 
 #: ui/dialogs/search-dialog.slint:209
 msgid "Match all of the following"
-msgstr ""
+msgstr "Cumplir todas las condiciones siguientes"
 
 #: ui/dialogs/search-dialog.slint:214
 msgid "Match any of the following"
-msgstr ""
+msgstr "Cumplir cualquiera de las condiciones siguientes"
 
 #: ui/dialogs/search-dialog.slint:239
 msgid "Enter dates as YYYY-MM-DD."
-msgstr ""
+msgstr "Introduce las fechas como AAAA-MM-DD."
 
 #: ui/dialogs/search-dialog.slint:240
 msgid "Enter ages and sizes as whole numbers."
-msgstr ""
+msgstr "Introduce la antigüedad y el tamaño como números enteros."
 
 #: ui/dialogs/search-dialog.slint:241
 msgid "This regular expression is not valid: {}"
-msgstr ""
+msgstr "Esta expresión regular no es válida: {}"
 
 #: ui/dialogs/search-dialog.slint:242
 msgid "Enter something to search for."
-msgstr ""
+msgstr "Introduce algo que buscar."
 
 #: ui/dialogs/search-dialog.slint:258
 msgid "Search"
-msgstr ""
+msgstr "Buscar"
 
 #: ui/dialogs/settings-dialog.slint:59
 msgid "Move up in the account list"
@@ -8198,23 +8198,23 @@ msgstr "Renderizando mensaje…"
 
 #: ui/views/mail-reading-pane.slint:138
 msgid "Copy name and email address"
-msgstr ""
+msgstr "Copiar nombre y dirección de correo"
 
 #: ui/views/mail-reading-pane.slint:142
 msgid "Copy email address"
-msgstr ""
+msgstr "Copiar dirección de correo"
 
 #: ui/views/mail-reading-pane.slint:146
 msgid "Copy name"
-msgstr ""
+msgstr "Copiar nombre"
 
 #: ui/views/mail-reading-pane.slint:150
 msgid "Compose new message to…"
-msgstr ""
+msgstr "Redactar mensaje nuevo para…"
 
 #: ui/views/mail-reading-pane.slint:154
 msgid "Add to addressbook"
-msgstr ""
+msgstr "Añadir a la libreta de direcciones"
 
 #: ui/views/mail-reading-pane.slint:207
 msgid "Message from {}"
@@ -8297,7 +8297,7 @@ msgstr "Mostrar el mensaje completo"
 
 #: ui/views/mail-reading-pane.slint:604
 msgid "Saving {} attachments"
-msgstr ""
+msgstr "Guardando {} adjuntos"
 
 #: ui/views/mail-reading-pane.slint:846
 msgid "Close conversation"
@@ -8337,7 +8337,7 @@ msgstr "Crear etiqueta…"
 
 #: ui/views/mail-reading-pane.slint:1412
 msgid "Save all attachments…"
-msgstr ""
+msgstr "Guardar todos los adjuntos…"
 
 #: ui/views/mail-reading-pane.slint:1420
 msgid "Show original layout"
@@ -8373,19 +8373,19 @@ msgstr "Invitación"
 
 #: ui/views/mail-reading-pane.slint:1447
 msgid "{} accepted your invitation."
-msgstr ""
+msgstr "{} aceptó tu invitación."
 
 #: ui/views/mail-reading-pane.slint:1448
 msgid "{} answered maybe to your invitation."
-msgstr ""
+msgstr "{} respondió «quizás» a tu invitación."
 
 #: ui/views/mail-reading-pane.slint:1449
 msgid "{} declined your invitation."
-msgstr ""
+msgstr "{} rechazó tu invitación."
 
 #: ui/views/mail-reading-pane.slint:1450
 msgid "This event has been cancelled."
-msgstr ""
+msgstr "Este evento se ha cancelado."
 
 #: ui/views/mail-reading-pane.slint:1451
 msgid "You accepted this invitation."
@@ -8401,7 +8401,7 @@ msgstr "Has rechazado esta invitación."
 
 #: ui/views/mail-reading-pane.slint:1454
 msgid "The invitation has changed. Will you come?"
-msgstr ""
+msgstr "La invitación ha cambiado. ¿Vas a asistir?"
 
 #: ui/views/mail-reading-pane.slint:1455
 msgid "Will you come?"
@@ -8413,11 +8413,11 @@ msgstr "Esta es tu propia invitación."
 
 #: ui/views/mail-reading-pane.slint:1461
 msgid "In calendar {}"
-msgstr ""
+msgstr "En el calendario {}"
 
 #: ui/views/mail-reading-pane.slint:1467
 msgid "Remove from calendar"
-msgstr ""
+msgstr "Quitar del calendario"
 
 #: ui/views/mail-reading-pane.slint:1491
 msgid "Send my answer to the organizer"
@@ -8509,11 +8509,11 @@ msgstr "Enlace: {}"
 
 #: ui/views/mail-reading-pane.slint:1917
 msgid "Save all"
-msgstr ""
+msgstr "Guardar todo"
 
 #: ui/views/mail-reading-pane.slint:1918
 msgid "Save all attachments to a directory"
-msgstr ""
+msgstr "Guardar todos los adjuntos en un directorio"
 
 #: ui/views/mail-reading-pane.slint:2067
 msgid "Heading: {}"
@@ -8631,24 +8631,3 @@ msgstr "Restaurar"
 #: ui/window-chrome.slint:202 ui/window-chrome.slint:239
 msgid "Maximize"
 msgstr "Maximizar"
-
-#~ msgid "Rename global label"
-#~ msgstr "Renombrar etiqueta global"
-
-#~ msgid "Rename label in {}"
-#~ msgstr "Renombrar etiqueta en {}"
-
-#~ msgid "Rename label"
-#~ msgstr "Renombrar etiqueta"
-
-#~ msgid "Rename this label in “{}”."
-#~ msgstr "Renombrar esta etiqueta en “{}”."
-
-#~ msgid "New subfolder"
-#~ msgstr "Nueva subcarpeta"
-
-#~ msgid "Delete folder"
-#~ msgstr "Eliminar carpeta"
-
-#~ msgid "to {}"
-#~ msgstr "para {}"

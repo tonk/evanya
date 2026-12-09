@@ -2,7 +2,7 @@
 msgid ""
 msgstr ""
 "Project-Id-Version: evanya 0.1.0\n"
-"POT-Creation-Date: 2026-12-09 10:57+0000\n"
+"POT-Creation-Date: 2026-12-09 12:03+0000\n"
 "PO-Revision-Date: 2026-10-14 08:37+0000\n"
 "Last-Translator: Cyril Hansen <cyril.hansen@gmail.com>\n"
 "Language-Team: French <https://translate.flectar.com/projects/flectar-mail/"
@@ -3453,6 +3453,34 @@ msgstr "Supprimer l’événement"
 msgid "Keep event"
 msgstr "Conserver l’événement"
 
+#: ui/components/compose-title.slint:5 ui/views/mail-reading-pane.slint:411
+#: ui/views/mail-reading-pane.slint:449 ui/views/mail-reading-pane.slint:877
+#, fuzzy
+msgid "Reply"
+msgstr "Répondre"
+
+#: ui/components/compose-title.slint:6 ui/views/mail-reading-pane.slint:412
+#: ui/views/mail-reading-pane.slint:450 ui/views/mail-reading-pane.slint:886
+#, fuzzy
+msgid "Reply all"
+msgstr "Répondre à tous"
+
+#: ui/components/compose-title.slint:7 ui/views/mail-reading-pane.slint:413
+#: ui/views/mail-reading-pane.slint:451 ui/views/mail-reading-pane.slint:895
+#, fuzzy
+msgid "Forward"
+msgstr "Transférer"
+
+#: ui/components/compose-title.slint:8
+#, fuzzy
+msgid "Edit draft"
+msgstr "Modifier le brouillon"
+
+#: ui/components/compose-title.slint:9
+#, fuzzy
+msgid "New message"
+msgstr "Nouveau message"
+
 #: ui/components/composer-actions.slint:60
 #, fuzzy
 msgid "Bold · Ctrl+B"
@@ -3653,34 +3681,6 @@ msgstr "Objet"
 #, fuzzy
 msgid "What is this email about?"
 msgstr "Quel est l’objet de cet e-mail ?"
-
-#: ui/components/compose-title.slint:5 ui/views/mail-reading-pane.slint:411
-#: ui/views/mail-reading-pane.slint:449 ui/views/mail-reading-pane.slint:877
-#, fuzzy
-msgid "Reply"
-msgstr "Répondre"
-
-#: ui/components/compose-title.slint:6 ui/views/mail-reading-pane.slint:412
-#: ui/views/mail-reading-pane.slint:450 ui/views/mail-reading-pane.slint:886
-#, fuzzy
-msgid "Reply all"
-msgstr "Répondre à tous"
-
-#: ui/components/compose-title.slint:7 ui/views/mail-reading-pane.slint:413
-#: ui/views/mail-reading-pane.slint:451 ui/views/mail-reading-pane.slint:895
-#, fuzzy
-msgid "Forward"
-msgstr "Transférer"
-
-#: ui/components/compose-title.slint:8
-#, fuzzy
-msgid "Edit draft"
-msgstr "Modifier le brouillon"
-
-#: ui/components/compose-title.slint:9
-#, fuzzy
-msgid "New message"
-msgstr "Nouveau message"
 
 #: ui/components/confirmation-dialog.slint:13
 #, fuzzy
