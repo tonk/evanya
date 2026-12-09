@@ -254,7 +254,12 @@ jobs:
         # folded into zbus 6: remove them when Slint, ashpd, and ksni migrate
         # from zbus 5. RUSTSEC-2026-0441 (pin-utils, unmaintained) comes in
         # through async-imap and Slint's spin_on; remove it when they drop
-        # pin-utils. These are maintenance notices, not vulnerability waivers.
+        # pin-utils. RUSTSEC-2026-0543 (chrono, unmaintained) is used by Evanya
+        # itself and by async-imap, Slint, jmap-client, and pdfium-render;
+        # RUSTSEC-2026-0542 (humantime, unmaintained) comes in through hf-hub
+        # for the optional local embeddings. Remove them once those move to
+        # maintained replacements. These are maintenance notices, not
+        # vulnerability waivers.
         # Deny every other warning and all known vulnerabilities.
         run: |
           lockfiles="Cargo.lock platform/android/Cargo.lock"
@@ -272,5 +277,7 @@ jobs:
               --ignore RUSTSEC-2026-0370 \
               --ignore RUSTSEC-2026-0371 \
               --ignore RUSTSEC-2026-0372 \
-              --ignore RUSTSEC-2026-0441
+              --ignore RUSTSEC-2026-0441 \
+              --ignore RUSTSEC-2026-0542 \
+              --ignore RUSTSEC-2026-0543
           done
