@@ -324,7 +324,14 @@ mod tests {
             .unwrap();
         let shared = shared.to_string_lossy().into_owned();
         runtime
-            .block_on(core.update_settings(move |settings| settings.setup_sync_directory = shared))
+            .block_on(core.update_settings(move |settings| {
+                settings.setup_sync_directory = shared;
+                // Taking over a setup applies its spelling settings, which
+                // are global to the process: dictionaries loading in the
+                // background would change how other tests' composers render
+                // halfway through. Off leaves the process as it started.
+                settings.spellcheck_enabled = false;
+            }))
             .unwrap();
         let (favicons, _) = bounded_ui_channel();
         let (avatars, _) = bounded_ui_channel();
