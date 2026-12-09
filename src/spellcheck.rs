@@ -371,26 +371,82 @@ pub(crate) fn misspelled(text: &str, caret: Option<usize>) -> Vec<Range<usize>> 
 /// The word at `offset` when it is misspelled, with suggestions for it.
 pub(crate) fn lookup(text: &str, offset: usize) -> Option<(Range<usize>, Vec<String>)> {
     let speller = current().filter(|speller| !speller.dictionaries.is_empty())?;
+    lookup_with(&speller, text, offset)
+}
+
+fn lookup_with(
+    speller: &Speller,
+    text: &str,
+    offset: usize,
+) -> Option<(Range<usize>, Vec<String>)> {
     let range = words(text).find(|range| range.start <= offset && offset <= range.end)?;
     let word = &text[range.clone()];
     if speller.correct(word) {
         return None;
     }
-    let mut suggestions = Vec::new();
-    for dictionary in &speller.dictionaries {
-        let mut found = Vec::new();
-        dictionary.suggest(word, &mut found);
-        for suggestion in found {
-            if !suggestions.contains(&suggestion) {
-                suggestions.push(suggestion);
+    let found = speller
+        .dictionaries
+        .iter()
+        .map(|dictionary| {
+            let mut found = Vec::new();
+            dictionary.suggest(word, &mut found);
+            found
+        })
+        .collect::<Vec<_>>();
+    Some((range, rank_suggestions(word, found)))
+}
+
+/// The suggestions of every dictionary, closest to `word` first. Every
+/// dictionary is asked, so a Dutch word is not drowned out by the far-fetched
+/// guesses of English dictionaries listed before Dutch. Equally close
+/// suggestions alternate between the dictionaries, each in its own order.
+fn rank_suggestions(word: &str, found: Vec<Vec<String>>) -> Vec<String> {
+    let mut lists = found.into_iter().map(Vec::into_iter).collect::<Vec<_>>();
+    let mut suggestions: Vec<String> = Vec::new();
+    loop {
+        let mut any = false;
+        for list in &mut lists {
+            if let Some(suggestion) = list.next() {
+                any = true;
+                if !suggestions.contains(&suggestion) {
+                    suggestions.push(suggestion);
+                }
             }
         }
-        if suggestions.len() >= MAX_SUGGESTIONS {
+        if !any {
             break;
         }
     }
+    let word = word.to_lowercase().chars().collect::<Vec<_>>();
+    // A stable sort keeps the alternating order among equally close ones.
+    suggestions.sort_by_cached_key(|suggestion| {
+        edit_distance(
+            &word,
+            &suggestion.to_lowercase().chars().collect::<Vec<_>>(),
+        )
+    });
     suggestions.truncate(MAX_SUGGESTIONS);
-    Some((range, suggestions))
+    suggestions
+}
+
+/// Letters inserted, removed, replaced or swapped with their neighbour to
+/// turn `a` into `b`.
+fn edit_distance(a: &[char], b: &[char]) -> usize {
+    let mut rows = vec![(0..=b.len()).collect::<Vec<_>>()];
+    for i in 1..=a.len() {
+        let mut row = vec![i; b.len() + 1];
+        for j in 1..=b.len() {
+            let cost = usize::from(a[i - 1] != b[j - 1]);
+            row[j] = (rows[i - 1][j] + 1)
+                .min(row[j - 1] + 1)
+                .min(rows[i - 1][j - 1] + cost);
+            if i > 1 && j > 1 && a[i - 1] == b[j - 2] && a[i - 2] == b[j - 1] {
+                row[j] = row[j].min(rows[i - 2][j - 2] + 1);
+            }
+        }
+        rows.push(row);
+    }
+    rows[a.len()][b.len()]
 }
 
 /// The checkable words of `text`: letters with inner apostrophes, hyphens
@@ -527,6 +583,60 @@ mod tests {
             .map(|range| &text[range])
             .collect::<Vec<_>>();
         assert_eq!(wrong, ["tomorow", "morgn"]);
+    }
+
+    #[test]
+    fn suggestions_rank_by_closeness_across_dictionaries() {
+        let english = vec!["registered".into(), "preregister".into(), "register".into()];
+        let british = vec![
+            "registered".into(),
+            "registrar".into(),
+            "gristle".into(),
+            "sistering".into(),
+            "glistered".into(),
+        ];
+        let dutch = vec!["gisteren".into(), "gisteieren".into()];
+        let ranked = rank_suggestions("gisteeren", vec![english, british, dutch]);
+        assert_eq!(ranked[0], "gisteren");
+        assert_eq!(ranked.len(), MAX_SUGGESTIONS);
+        assert_eq!(
+            ranked.iter().filter(|word| *word == "registered").count(),
+            1
+        );
+        let ties = rank_suggestions("mrgn", vec![vec!["margn".into()], vec!["morgn".into()]]);
+        assert_eq!(ties, ["margn", "morgn"]);
+        assert_eq!(edit_distance(&['a', 'b'], &['b', 'a']), 1);
+        assert_eq!(rank_suggestions("x", Vec::new()), Vec::<String>::new());
+    }
+
+    /// With the system's dictionaries, in the order of English before Dutch.
+    #[test]
+    fn dutch_suggestions_come_through_after_english_dictionaries() {
+        let dir = Path::new("/usr/share/hunspell");
+        let (Ok(us), Ok(gb), Ok(nl)) = (
+            load(&dir.join("en_US.aff"), &dir.join("en_US.dic")),
+            load(&dir.join("en_GB.aff"), &dir.join("en_GB.dic")),
+            load(&dir.join("nl.aff"), &dir.join("nl.dic")),
+        ) else {
+            return;
+        };
+        let speller = Speller {
+            dictionaries: vec![us, gb, nl],
+            personal: HashSet::new(),
+            cache: Mutex::default(),
+        };
+        let text = "Tot gisteeren, bedankd voor de vergaderingg.";
+        let first = |word: &str| {
+            let offset = text.find(word).unwrap();
+            lookup_with(&speller, text, offset)
+                .unwrap()
+                .1
+                .first()
+                .cloned()
+        };
+        assert_eq!(first("gisteeren").as_deref(), Some("gisteren"));
+        assert_eq!(first("bedankd").as_deref(), Some("bedankt"));
+        assert_eq!(first("vergaderingg").as_deref(), Some("vergadering"));
     }
 
     #[test]
