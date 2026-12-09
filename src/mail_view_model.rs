@@ -1806,6 +1806,22 @@ fn is_trash_scope(scope: Scope) -> bool {
     )
 }
 
+/// The Slint rows for a message's recipients; the first of the To group and
+/// the first of the Cc group carry the label.
+pub(crate) fn recipient_rows(recipients: &[mail::Recipient]) -> slint::ModelRc<RecipientRow> {
+    let rows: Vec<RecipientRow> = recipients
+        .iter()
+        .enumerate()
+        .map(|(index, recipient)| RecipientRow {
+            is_cc: recipient.is_cc,
+            first: index == 0 || recipients[index - 1].is_cc != recipient.is_cc,
+            name: recipient.name.clone().into(),
+            address: recipient.address.clone().into(),
+        })
+        .collect();
+    slint::ModelRc::new(slint::VecModel::from(rows))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -2630,20 +2646,4 @@ mod tests {
             slint::Color::from_rgb_u8(107, 114, 128)
         );
     }
-}
-
-/// The Slint rows for a message's recipients; the first of the To group and
-/// the first of the Cc group carry the label.
-pub(crate) fn recipient_rows(recipients: &[mail::Recipient]) -> slint::ModelRc<RecipientRow> {
-    let rows: Vec<RecipientRow> = recipients
-        .iter()
-        .enumerate()
-        .map(|(index, recipient)| RecipientRow {
-            is_cc: recipient.is_cc,
-            first: index == 0 || recipients[index - 1].is_cc != recipient.is_cc,
-            name: recipient.name.clone().into(),
-            address: recipient.address.clone().into(),
-        })
-        .collect();
-    slint::ModelRc::new(slint::VecModel::from(rows))
 }

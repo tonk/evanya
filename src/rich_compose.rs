@@ -75,7 +75,7 @@ impl ComposeImage {
         };
         let (preview_width, preview_height) = preview.dimensions();
         let mut preview = preview.into_raw();
-        for pixel in preview.chunks_exact_mut(4) {
+        for pixel in preview.as_chunks_mut::<4>().0 {
             let alpha = u16::from(pixel[3]);
             for channel in &mut pixel[..3] {
                 *channel = ((u16::from(*channel) * alpha + 127) / 255) as u8;
