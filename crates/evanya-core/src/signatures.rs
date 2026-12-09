@@ -159,6 +159,97 @@ impl Core {
             .await
     }
 
+    /// Replace all of an account's signatures and its default choice, as
+    /// restoring a backup does. Signatures are checked and cleaned as when
+    /// they are saved one by one. A signature keeps its id unless another
+    /// account already uses it, so a restored setup stays the same; defaults
+    /// naming a signature that is not there become "no signature".
+    pub async fn replace_account_signatures(
+        &self,
+        account_id: i64,
+        signatures: Vec<Signature>,
+        defaults: SignatureDefaults,
+    ) -> Result<()> {
+        if signatures.len() > MAX_SIGNATURES_PER_ACCOUNT {
+            return Err(CoreError::Other(
+                "An account can have up to 20 signatures".into(),
+            ));
+        }
+        let mut cleaned = Vec::with_capacity(signatures.len());
+        for mut signature in signatures {
+            signature.account_id = account_id;
+            signature.name = signature.name.trim().to_owned();
+            if signature.name.is_empty()
+                || signature.name.len() > 100
+                || signature.html.len() > MAX_SIGNATURE_BYTES
+            {
+                return Err(CoreError::Other(
+                    "Use a signature name of 1–100 bytes and a body under 32 KiB".into(),
+                ));
+            }
+            signature.html = sanitize_html(&signature.html);
+            cleaned.push(signature);
+        }
+        self.db
+            .write(move |conn| {
+                if repo::accounts::get(conn, account_id)?.is_none() {
+                    return Err(CoreError::NotFound("account".into()));
+                }
+                let mut settings = repo::settings::get(conn)?;
+                settings
+                    .signature_list
+                    .retain(|s| s.account_id != account_id);
+                let mut taken = settings
+                    .signature_list
+                    .iter()
+                    .map(|s| s.id.clone())
+                    .collect::<std::collections::HashSet<_>>();
+                let mut renamed = std::collections::HashMap::new();
+                let mut kept = std::collections::HashSet::new();
+                for mut signature in cleaned {
+                    let valid_id = !signature.id.is_empty()
+                        && signature.id.len() <= 64
+                        && signature
+                            .id
+                            .bytes()
+                            .all(|byte| byte.is_ascii_alphanumeric() || byte == b'-');
+                    if !valid_id || taken.contains(&signature.id) {
+                        let id = format!("sig-{:032x}", rand::random::<u128>());
+                        // A repeated id within the backup keeps pointing at
+                        // the first signature that has it.
+                        if !kept.contains(&signature.id) {
+                            renamed.entry(signature.id.clone()).or_insert(id.clone());
+                        }
+                        signature.id = id;
+                    } else {
+                        kept.insert(signature.id.clone());
+                    }
+                    taken.insert(signature.id.clone());
+                    settings.signature_list.push(signature);
+                }
+                let resolve = |id: Option<String>| {
+                    let id = id.map(|id| renamed.get(&id).cloned().unwrap_or(id))?;
+                    settings
+                        .signature_list
+                        .iter()
+                        .any(|s| s.account_id == account_id && s.id == id)
+                        .then_some(id)
+                };
+                let defaults = SignatureDefaults {
+                    new_id: resolve(defaults.new_id),
+                    reply_id: resolve(defaults.reply_id),
+                };
+                let key = account_id.to_string();
+                if defaults.new_id.is_none() && defaults.reply_id.is_none() {
+                    settings.signature_defaults.remove(&key);
+                } else {
+                    settings.signature_defaults.insert(key, defaults);
+                }
+                repo::settings::set(conn, &settings)
+            })
+            .await
+    }
+
     pub async fn set_signature_defaults(
         &self,
         account_id: i64,

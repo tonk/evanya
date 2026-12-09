@@ -1786,6 +1786,18 @@ impl CoreMailSource {
         self.load_settings().await
     }
 
+    pub async fn replace_account_signatures(
+        &self,
+        account_id: i64,
+        signatures: Vec<evanya_core::models::Signature>,
+        defaults: evanya_core::models::SignatureDefaults,
+    ) -> Result<(), String> {
+        self.core
+            .replace_account_signatures(account_id, signatures, defaults)
+            .await
+            .map_err(|error| error.to_string())
+    }
+
     pub async fn set_account_color(
         &self,
         account_id: i64,

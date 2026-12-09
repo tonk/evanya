@@ -139,3 +139,87 @@ async fn protected_drafts_stay_local_and_queued_policy_cannot_downgrade() {
     .await;
     assert!(result.is_err());
 }
+
+#[tokio::test]
+async fn replacing_account_signatures_keeps_ids_and_cleans_input() {
+    let temp = tempfile::tempdir().unwrap();
+    let core = Core::start(Paths::for_tests(temp.path())).await.unwrap();
+    core.db.write(|conn| {
+        conn.execute_batch("INSERT INTO accounts(id,email,provider,auth_kind,username,incoming_host,incoming_port,smtp_host,smtp_port,created_at,mail_protocol,settings_json) VALUES (1,'alice@example.org','generic','password','alice','imap.example.org',993,'smtp.example.org',465,0,'imap','{\"connection\":{\"incomingSecurity\":\"tls\",\"smtpSecurity\":\"tls\"}}'),(2,'bob@example.org','generic','password','bob','imap.example.org',993,'smtp.example.org',465,0,'imap','{\"connection\":{\"incomingSecurity\":\"tls\",\"smtpSecurity\":\"tls\"}}')")?;
+        Ok(())
+    }).await.unwrap();
+    let bob = core
+        .save_signature(Signature {
+            id: "sig-shared".into(),
+            account_id: 2,
+            name: "Bob".into(),
+            html: "Bob".into(),
+        })
+        .await
+        .unwrap();
+    core.save_signature(Signature {
+        id: "sig-old".into(),
+        account_id: 1,
+        name: "Old".into(),
+        html: "Old".into(),
+    })
+    .await
+    .unwrap();
+
+    let signature = |id: &str, name: &str| Signature {
+        id: id.into(),
+        account_id: 99,
+        name: name.into(),
+        html: "<b>Alice</b><script>alert(1)</script>".into(),
+    };
+    core.replace_account_signatures(
+        1,
+        vec![
+            signature("sig-work", " Work "),
+            signature(&bob.id, "Clash"),
+            signature("bad id!", "Odd"),
+        ],
+        SignatureDefaults {
+            new_id: Some("sig-work".into()),
+            reply_id: Some(bob.id.clone()),
+        },
+    )
+    .await
+    .unwrap();
+
+    let settings = core.get_settings().await.unwrap();
+    let alice = settings
+        .signature_list
+        .iter()
+        .filter(|s| s.account_id == 1)
+        .collect::<Vec<_>>();
+    assert_eq!(alice.len(), 3);
+    assert!(alice.iter().all(|s| !s.html.contains("script")));
+    assert_eq!(alice[0].id, "sig-work");
+    assert_eq!(alice[0].name, "Work");
+    // Bob's signature keeps its id; Alice's copy gets a new one.
+    assert_ne!(alice[1].id, bob.id);
+    assert!(alice[2].id.starts_with("sig-") && alice[2].id != "bad id!");
+    assert!(
+        settings
+            .signature_list
+            .iter()
+            .any(|s| s.id == bob.id && s.account_id == 2)
+    );
+    assert!(!settings.signature_list.iter().any(|s| s.id == "sig-old"));
+    let defaults = &settings.signature_defaults["1"];
+    assert_eq!(defaults.new_id.as_deref(), Some("sig-work"));
+    assert_eq!(defaults.reply_id.as_deref(), Some(alice[1].id.as_str()));
+
+    core.replace_account_signatures(1, Vec::new(), SignatureDefaults::default())
+        .await
+        .unwrap();
+    let settings = core.get_settings().await.unwrap();
+    assert!(!settings.signature_list.iter().any(|s| s.account_id == 1));
+    assert!(!settings.signature_defaults.contains_key("1"));
+    assert!(
+        core.replace_account_signatures(3, Vec::new(), SignatureDefaults::default())
+            .await
+            .is_err()
+    );
+}

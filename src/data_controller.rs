@@ -9,7 +9,8 @@ use super::*;
 use chrono::Utc;
 use evanya_core::accounts::{backup as account_backup, mailbox_key};
 use evanya_core::models::{
-    MIN_WORKSPACE_LIST_PANE_WIDTH, MailExport, PortableAccountConfig, Settings,
+    CustomHeader, CustomTheme, MIN_WORKSPACE_LIST_PANE_WIDTH, MailExport, PortableAccountConfig,
+    Settings, Signature, SignatureDefaults, custom_header_problem,
     normalized_workspace_list_pane_width,
 };
 use serde::{Deserialize, Serialize};
@@ -129,6 +130,199 @@ fn portable_mail_profiles(
         }
     }
     Ok(Some(profiles))
+}
+
+/// A signature in a backup, tied to its account by address because account
+/// ids differ between computers.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct PortableSignature {
+    account_email: String,
+    #[serde(default)]
+    id: String,
+    name: String,
+    html: String,
+}
+
+/// Signatures and default choices per account address, from a backup.
+type PortableSignatures = (
+    HashMap<String, Vec<PortableSignature>>,
+    HashMap<String, SignatureDefaults>,
+);
+
+/// The address as the backup's account list has it, or why it does not.
+fn backup_account_email(
+    email: &str,
+    imported_emails: &HashSet<String>,
+    what: &str,
+) -> Result<String, String> {
+    let email = email.trim().to_ascii_lowercase();
+    if imported_emails.contains(&email) {
+        Ok(email)
+    } else {
+        Err(format!(
+            "{what} references an account outside the backup: {email:?}"
+        ))
+    }
+}
+
+fn portable_signatures(
+    backup: &serde_json::Value,
+    imported_emails: &HashSet<String>,
+) -> Result<Option<PortableSignatures>, String> {
+    let Some(preferences) = backup.get("preferences") else {
+        return Ok(None);
+    };
+    let Some(value) = preferences.get("signatures") else {
+        return Ok(None);
+    };
+    let signatures = serde_json::from_value::<Vec<PortableSignature>>(value.clone())
+        .map_err(|error| format!("invalid signature data: {error}"))?;
+    if signatures.len() > 2000 {
+        return Err("backup contains more than 2000 signatures".into());
+    }
+    let mut by_account: HashMap<String, Vec<PortableSignature>> = HashMap::new();
+    for signature in signatures {
+        let email = backup_account_email(&signature.account_email, imported_emails, "signature")?;
+        by_account.entry(email).or_default().push(signature);
+    }
+    let defaults = match preferences.get("signatureDefaults") {
+        None | Some(serde_json::Value::Null) => HashMap::new(),
+        Some(value) => {
+            let defaults =
+                serde_json::from_value::<HashMap<String, SignatureDefaults>>(value.clone())
+                    .map_err(|error| format!("invalid signature default data: {error}"))?;
+            let mut normalized = HashMap::new();
+            for (email, choice) in defaults {
+                let email = backup_account_email(&email, imported_emails, "signature default")?;
+                if normalized.insert(email.clone(), choice).is_some() {
+                    return Err(format!(
+                        "backup contains duplicate signature defaults for {email:?}"
+                    ));
+                }
+            }
+            normalized
+        }
+    };
+    Ok(Some((by_account, defaults)))
+}
+
+fn portable_account_short_names(
+    backup: &serde_json::Value,
+    imported_emails: &HashSet<String>,
+) -> Result<Option<HashMap<String, String>>, String> {
+    let Some(value) = backup
+        .get("preferences")
+        .and_then(|preferences| preferences.get("accountShortNames"))
+    else {
+        return Ok(None);
+    };
+    let names = serde_json::from_value::<HashMap<String, String>>(value.clone())
+        .map_err(|error| format!("invalid account name data: {error}"))?;
+    let mut normalized = HashMap::new();
+    for (email, name) in names {
+        let email = backup_account_email(&email, imported_emails, "account name")?;
+        let name = name.trim();
+        if name.chars().count() > 100 || name.chars().any(char::is_control) {
+            return Err(format!("account {email:?} has an invalid short name"));
+        }
+        if name.is_empty() {
+            continue;
+        }
+        if normalized.insert(email.clone(), name.to_owned()).is_some() {
+            return Err(format!("backup contains duplicate account name {email:?}"));
+        }
+    }
+    Ok(Some(normalized))
+}
+
+fn portable_hidden_mail_accounts(
+    backup: &serde_json::Value,
+    imported_emails: &HashSet<String>,
+) -> Result<Option<HashSet<String>>, String> {
+    let Some(value) = backup
+        .get("preferences")
+        .and_then(|preferences| preferences.get("hiddenMailAccounts"))
+    else {
+        return Ok(None);
+    };
+    let emails = serde_json::from_value::<Vec<String>>(value.clone())
+        .map_err(|error| format!("invalid hidden account data: {error}"))?;
+    emails
+        .iter()
+        .map(|email| backup_account_email(email, imported_emails, "hidden account"))
+        .collect::<Result<HashSet<_>, _>>()
+        .map(Some)
+}
+
+/// Header fields for every account, when all of them can be sent.
+fn portable_custom_headers(preferences: &serde_json::Value) -> Option<Vec<CustomHeader>> {
+    let headers =
+        serde_json::from_value::<Vec<CustomHeader>>(preferences.get("customHeaders")?.clone())
+            .ok()?;
+    if headers.len() > 100 {
+        return None;
+    }
+    headers
+        .into_iter()
+        .map(|header| {
+            let (name, value) = (header.name.trim(), header.value.trim());
+            custom_header_problem(name, value)
+                .is_none()
+                .then(|| CustomHeader {
+                    name: name.to_owned(),
+                    value: value.to_owned(),
+                })
+        })
+        .collect()
+}
+
+/// The custom theme, when every color is a `#RRGGBB` value.
+fn portable_custom_theme(preferences: &serde_json::Value) -> Option<CustomTheme> {
+    let theme =
+        serde_json::from_value::<CustomTheme>(preferences.get("customTheme")?.clone()).ok()?;
+    let is_color = |color: &String| {
+        color.len() == 7
+            && color.starts_with('#')
+            && color[1..].bytes().all(|byte| byte.is_ascii_hexdigit())
+    };
+    let valid = [
+        &theme.light_primary,
+        &theme.light_page_background,
+        &theme.light_surface,
+        &theme.light_text,
+        &theme.light_border,
+        &theme.dark_primary,
+        &theme.dark_page_background,
+        &theme.dark_surface,
+        &theme.dark_text,
+        &theme.dark_border,
+    ]
+    .into_iter()
+    .all(is_color);
+    valid.then_some(theme)
+}
+
+/// A list of short strings, such as dictionary codes or personal words.
+fn portable_string_list(
+    preferences: &serde_json::Value,
+    key: &str,
+    max_items: usize,
+    max_chars: usize,
+) -> Option<Vec<String>> {
+    let items = serde_json::from_value::<Vec<String>>(preferences.get(key)?.clone()).ok()?;
+    let mut list = Vec::new();
+    for item in items {
+        let item = item.trim();
+        if item.is_empty() || item.chars().count() > max_chars || item.chars().any(char::is_control)
+        {
+            return None;
+        }
+        if !list.iter().any(|known| known == item) {
+            list.push(item.to_owned());
+        }
+    }
+    (list.len() <= max_items).then_some(list)
 }
 
 #[derive(Debug, Default, PartialEq, Eq)]
@@ -367,8 +561,71 @@ pub(super) fn account_backup_value(
                         .map(|color| (account.email.clone(), color.clone()))
                 })
                 .collect::<HashMap<_, _>>();
+            let email_for = |account_id: i64| {
+                configs
+                    .iter()
+                    .find(|account| account.id == account_id)
+                    .map(|account| account.email.clone())
+            };
+            let account_short_names = configs
+                .iter()
+                .filter_map(|account| {
+                    settings
+                        .account_short_names
+                        .get(&account.id.to_string())
+                        .map(|name| (account.email.clone(), name.clone()))
+                })
+                .collect::<HashMap<_, _>>();
+            let hidden_mail_accounts = settings
+                .hidden_mail_accounts
+                .iter()
+                .filter_map(|account_id| email_for(*account_id))
+                .collect::<Vec<_>>();
+            let active_mail_profile = settings.active_mail_profile.as_ref().and_then(|id| {
+                settings
+                    .mail_profiles
+                    .iter()
+                    .find(|profile| &profile.id == id)
+                    .map(|profile| profile.name.clone())
+            });
+            let signatures = settings
+                .signature_list
+                .iter()
+                .filter_map(|signature| {
+                    Some(PortableSignature {
+                        account_email: email_for(signature.account_id)?,
+                        id: signature.id.clone(),
+                        name: signature.name.clone(),
+                        html: signature.html.clone(),
+                    })
+                })
+                .collect::<Vec<_>>();
+            let signature_defaults = configs
+                .iter()
+                .filter_map(|account| {
+                    settings
+                        .signature_defaults
+                        .get(&account.id.to_string())
+                        .map(|defaults| (account.email.clone(), defaults.clone()))
+                })
+                .collect::<HashMap<_, _>>();
             serde_json::json!({
                 "theme": settings.theme,
+                "themePreset": settings.theme_preset,
+                "customTheme": settings.custom_theme,
+                "groupMailByDate": settings.group_mail_by_date,
+                "customHeaders": settings.custom_headers,
+                "spellcheckEnabled": settings.spellcheck_enabled,
+                "spellcheckLanguages": settings.spellcheck_languages,
+                "spellcheckWords": settings.spellcheck_words,
+                "downloadDirectory": settings.download_directory,
+                "googleClientId": settings.google_client_id,
+                "microsoftClientId": settings.ms_client_id,
+                "accountShortNames": account_short_names,
+                "hiddenMailAccounts": hidden_mail_accounts,
+                "activeMailProfile": active_mail_profile,
+                "signatures": signatures,
+                "signatureDefaults": signature_defaults,
                 "messageAppearance": settings.message_appearance,
                 "showAvatars": settings.show_avatars,
                 "showTabs": settings.show_tabs,
@@ -484,6 +741,24 @@ pub(super) fn restore_account_backup(
         let portable_colors = portable_account_colors(&backup, &imported_emails)?;
         let has_portable_colors = portable_colors.is_some();
         let portable_colors = portable_colors.unwrap_or_default();
+        let portable_signatures = portable_signatures(&backup, &imported_emails)?;
+        let portable_short_names = portable_account_short_names(&backup, &imported_emails)?;
+        let portable_hidden = portable_hidden_mail_accounts(&backup, &imported_emails)?;
+        // `Some(None)` shows every account; `None` leaves the choice alone.
+        let portable_active_profile = backup
+            .get("preferences")
+            .and_then(|preferences| preferences.get("activeMailProfile"))
+            .map(|value| value.as_str().map(|name| name.trim().to_owned()));
+        let client_id = |key: &str| {
+            backup
+                .get("preferences")
+                .and_then(|preferences| preferences.get(key))
+                .and_then(|value| value.as_str())
+                .map(|id| id.trim().to_owned())
+                .filter(|id| id.len() <= 512)
+        };
+        let portable_google_client_id = client_id("googleClientId");
+        let portable_microsoft_client_id = client_id("microsoftClientId");
 
         let mut settings = runtime.block_on(core.load_settings())?;
         let has_preferences = backup.get("preferences").is_some();
@@ -761,6 +1036,51 @@ pub(super) fn restore_account_backup(
             {
                 settings.show_account_badges = enabled;
             }
+            if let Some(preset) = preferences
+                .get("themePreset")
+                .and_then(|value| value.as_str())
+                && matches!(
+                    preset,
+                    "default" | "teal" | "green" | "purple" | "black" | "custom"
+                )
+            {
+                settings.theme_preset = preset.to_owned();
+            }
+            if let Some(theme) = portable_custom_theme(preferences) {
+                settings.custom_theme = theme;
+            }
+            if let Some(enabled) = preferences
+                .get("groupMailByDate")
+                .and_then(|value| value.as_bool())
+            {
+                settings.group_mail_by_date = enabled;
+            }
+            if let Some(headers) = portable_custom_headers(preferences) {
+                settings.custom_headers = headers;
+            }
+            if let Some(enabled) = preferences
+                .get("spellcheckEnabled")
+                .and_then(|value| value.as_bool())
+            {
+                settings.spellcheck_enabled = enabled;
+            }
+            if let Some(languages) =
+                portable_string_list(preferences, "spellcheckLanguages", 50, 32)
+            {
+                settings.spellcheck_languages = languages;
+            }
+            if let Some(words) = portable_string_list(preferences, "spellcheckWords", 10_000, 100) {
+                settings.spellcheck_words = words;
+            }
+            if let Some(directory) = preferences
+                .get("downloadDirectory")
+                .and_then(|value| value.as_str())
+                .map(str::trim)
+                && directory.len() <= 4096
+                && !directory.chars().any(char::is_control)
+            {
+                settings.download_directory = directory.to_owned();
+            }
         }
 
         let backup_accounts = configs.len();
@@ -827,6 +1147,86 @@ pub(super) fn restore_account_backup(
                 }
             }
         }
+        if let Some((mut signatures, mut defaults)) = portable_signatures {
+            for email in &imported_emails {
+                let Some(account_id) = account_for(email) else {
+                    continue;
+                };
+                let account_signatures = signatures
+                    .remove(email)
+                    .unwrap_or_default()
+                    .into_iter()
+                    .map(|signature| Signature {
+                        id: signature.id,
+                        account_id,
+                        name: signature.name,
+                        html: signature.html,
+                    })
+                    .collect();
+                runtime.block_on(core.replace_account_signatures(
+                    account_id,
+                    account_signatures,
+                    defaults.remove(email).unwrap_or_default(),
+                ))?;
+            }
+        }
+        if portable_short_names.is_some() || portable_hidden.is_some() {
+            let accounts = imported_emails
+                .iter()
+                .filter_map(|email| Some((email.clone(), account_for(email)?)))
+                .collect::<Vec<_>>();
+            runtime.block_on(core.update_settings(|settings| {
+                for (email, account_id) in &accounts {
+                    if let Some(names) = &portable_short_names {
+                        let key = account_id.to_string();
+                        match names.get(email) {
+                            Some(name) => {
+                                settings.account_short_names.insert(key, name.clone());
+                            }
+                            None => {
+                                settings.account_short_names.remove(&key);
+                            }
+                        }
+                    }
+                    if let Some(hidden) = &portable_hidden {
+                        settings.hidden_mail_accounts.retain(|id| id != account_id);
+                        if hidden.contains(email) {
+                            settings.hidden_mail_accounts.push(*account_id);
+                        }
+                    }
+                }
+            }))?;
+        }
+        if let Some(name) = portable_active_profile {
+            let current = runtime.block_on(core.load_settings())?;
+            let profile_id = name.and_then(|name| {
+                current
+                    .mail_profiles
+                    .iter()
+                    .find(|profile| profile.name.eq_ignore_ascii_case(&name))
+                    .map(|profile| profile.id.clone())
+            });
+            // A profile without accounts here cannot be shown; keep the
+            // current choice then.
+            if let Err(error) = runtime.block_on(core.set_active_mail_profile(profile_id)) {
+                tracing::warn!(%error, "backup's active mail profile was not applied");
+            }
+        }
+        // A changed registration needs its own secret, which a backup never
+        // carries: the Google secret is cleared and must be entered again.
+        if let Some(id) = portable_google_client_id
+            && id != settings.google_client_id
+            && let Err(error) =
+                runtime.block_on(core.set_oauth_apps(Some((id, String::new())), None))
+        {
+            tracing::warn!(%error, "backup's Google client ID was not applied");
+        }
+        if let Some(id) = portable_microsoft_client_id
+            && id != settings.ms_client_id
+            && let Err(error) = runtime.block_on(core.set_oauth_apps(None, Some(id)))
+        {
+            tracing::warn!(%error, "backup's Microsoft client ID was not applied");
+        }
         settings = runtime.block_on(core.load_settings())?;
         let restore = BackupRestore {
             imported,
@@ -837,62 +1237,15 @@ pub(super) fn restore_account_backup(
     })();
 
     let (restore, settings, accounts, configs) = result?;
-    app.set_time_format(settings.time_format.as_str().into());
-    app.set_list_date_format(
-        crate::mail::normalized_list_date_format(&settings.list_date_format).into(),
-    );
-    apply_language(app, &settings.language);
-    crate::settings_controller::apply_area_fonts(app, &settings);
+    crate::startup::apply_settings(app, &settings);
     state.borrow_mut().account_presentation = AccountPresentationSettings::from_settings(&settings);
     // Imported profiles can change which accounts the mail view shows.
     app.invoke_mail_profile_changed();
     update_connected_accounts(app, state, runtime, accounts, configs);
     refresh_rows_only(app, state, runtime);
-    app.set_theme_mode(
-        match settings.theme.as_str() {
-            "carbon" | "dark" => "dark",
-            "snow" | "light" => "light",
-            _ => "system",
-        }
-        .into(),
-    );
-    app.set_monochrome_sidebar_icons(settings.monochrome_sidebar_icons);
-    crate::app_icon::apply(app, settings.app_icon);
-    app.global::<MessageColors>()
-        .set_preference(settings.message_appearance.as_str().into());
-    app.set_show_avatars(settings.show_avatars);
-    app.set_show_tabs(settings.show_tabs);
-    app.set_show_status_bar(settings.show_status_bar);
-    crate::mail::set_folder_unread_counts(settings.show_folder_unread_counts);
-    crate::mail::set_folder_layout(&settings.favorite_folders, &settings.folder_order);
-    app.set_show_folder_unread_counts(settings.show_folder_unread_counts);
-    app.set_tray_unread_mark(settings.tray_unread_mark);
-    app.set_start_maximized(settings.start_maximized);
-    crate::cursor_style::apply(app, &settings);
-    crate::app_icon::set_tray_unread_shown(settings.tray_unread_mark);
     apply_mail_grouping(app, state, runtime, settings.mail_grouping());
-    app.set_show_account_markers(settings.show_account_badges);
-    crate::window_chrome::apply_preference(
-        app,
-        crate::window_chrome::WindowFrame::parse(&settings.window_frame),
-    );
-    app.set_workspace_layout(settings.workspace_layout.clone().into());
-    app.set_workspace_list_pane_width(normalized_workspace_list_pane_width(
-        settings.workspace_list_pane_width,
-    ) as f32);
-    app.set_notifications_enabled(settings.notifications_enabled);
-    app.set_notification_sound_enabled(settings.sound_enabled);
-    app.set_notification_scope(settings.notification_scope.clone().into());
-    app.set_sync_interval_minutes(settings.sync_interval_minutes as i32);
-    app.set_mark_read_on_open(settings.mark_read_on_open);
-    app.set_collect_outgoing_contacts(settings.collect_outgoing_contacts);
-    app.set_collect_incoming_contacts(settings.collect_incoming_contacts);
-    app.set_contact_suggest_all_accounts(settings.contact_suggest_all_accounts);
-    app.set_suggest_learned_contacts(settings.suggest_learned_contacts);
     state.borrow_mut().mark_read_on_open = settings.mark_read_on_open;
     app.set_remote_images_enabled(settings.load_remote_images && cfg!(feature = "remote-content"));
-    #[cfg(not(any(mobile, feature = "flatpak")))]
-    app.set_close_to_tray(settings.close_to_tray);
     #[cfg(any(mobile, feature = "flatpak"))]
     app.set_close_to_tray(false);
     Ok(restore)
@@ -2096,6 +2449,115 @@ mod tests {
             }
         });
         assert!(portable_account_colors(&outside, &emails).is_err());
+    }
+
+    #[test]
+    fn portable_account_keyed_settings_are_tied_to_backup_accounts() {
+        let emails = HashSet::from(["work@example.com".to_owned()]);
+        let legacy = serde_json::json!({ "preferences": {} });
+        assert!(portable_signatures(&legacy, &emails).unwrap().is_none());
+        assert!(
+            portable_account_short_names(&legacy, &emails)
+                .unwrap()
+                .is_none()
+        );
+        assert!(
+            portable_hidden_mail_accounts(&legacy, &emails)
+                .unwrap()
+                .is_none()
+        );
+
+        let valid = serde_json::json!({
+            "preferences": {
+                "signatures": [
+                    { "accountEmail": "Work@Example.com", "id": "sig-1", "name": "Work", "html": "<b>W</b>" }
+                ],
+                "signatureDefaults": { "work@example.com": { "newId": "sig-1", "replyId": null } },
+                "accountShortNames": { " WORK@example.com ": " Job " },
+                "hiddenMailAccounts": ["work@example.com"]
+            }
+        });
+        let (signatures, defaults) = portable_signatures(&valid, &emails).unwrap().unwrap();
+        assert_eq!(signatures["work@example.com"][0].name, "Work");
+        assert_eq!(
+            defaults["work@example.com"].new_id.as_deref(),
+            Some("sig-1")
+        );
+        let names = portable_account_short_names(&valid, &emails)
+            .unwrap()
+            .unwrap();
+        assert_eq!(names["work@example.com"], "Job");
+        let hidden = portable_hidden_mail_accounts(&valid, &emails)
+            .unwrap()
+            .unwrap();
+        assert!(hidden.contains("work@example.com"));
+
+        for outside in [
+            serde_json::json!({ "preferences": { "signatures": [
+                { "accountEmail": "other@example.com", "name": "X", "html": "" }
+            ] } }),
+            serde_json::json!({ "preferences": { "signatures": [],
+                "signatureDefaults": { "other@example.com": {} } } }),
+        ] {
+            assert!(portable_signatures(&outside, &emails).is_err());
+        }
+        let outside = serde_json::json!({ "preferences": {
+            "accountShortNames": { "other@example.com": "X" },
+            "hiddenMailAccounts": ["other@example.com"]
+        } });
+        assert!(portable_account_short_names(&outside, &emails).is_err());
+        assert!(portable_hidden_mail_accounts(&outside, &emails).is_err());
+    }
+
+    #[test]
+    fn portable_plain_preferences_are_validated() {
+        let preferences = serde_json::json!({
+            "customHeaders": [{ "name": " X-Team ", "value": " Support " }],
+            "customTheme": { "lightPrimary": "#123456" },
+            "spellcheckLanguages": ["nl", " en_US ", "nl"],
+        });
+        let headers = portable_custom_headers(&preferences).unwrap();
+        assert_eq!(headers[0].name, "X-Team");
+        assert_eq!(headers[0].value, "Support");
+        let theme = portable_custom_theme(&preferences).unwrap();
+        assert_eq!(theme.light_primary, "#123456");
+        assert_eq!(
+            portable_string_list(&preferences, "spellcheckLanguages", 50, 32).unwrap(),
+            ["nl", "en_US"]
+        );
+
+        let invalid = serde_json::json!({
+            "customHeaders": [{ "name": "Subject", "value": "spoofed" }],
+            "customTheme": { "lightPrimary": "red" },
+            "spellcheckLanguages": ["n\nl"],
+        });
+        assert!(portable_custom_headers(&invalid).is_none());
+        assert!(portable_custom_theme(&invalid).is_none());
+        assert!(portable_string_list(&invalid, "spellcheckLanguages", 50, 32).is_none());
+    }
+
+    #[test]
+    fn account_backup_carries_headers_signatures_and_client_ids() {
+        let settings = Settings {
+            custom_headers: vec![CustomHeader {
+                name: "X-Team".into(),
+                value: "Support".into(),
+            }],
+            google_client_id: "id.apps.googleusercontent.com".into(),
+            google_client_secret: "secret".into(),
+            ms_client_secret: "secret".into(),
+            ..Settings::default()
+        };
+        let backup = account_backup_value(Some(&settings), &[]);
+        let preferences = &backup["preferences"];
+        assert_eq!(preferences["customHeaders"][0]["name"], "X-Team");
+        assert_eq!(
+            preferences["googleClientId"],
+            "id.apps.googleusercontent.com"
+        );
+        assert!(preferences.get("signatures").is_some());
+        assert!(preferences["activeMailProfile"].is_null());
+        assert!(!backup.to_string().contains("secret"));
     }
 
     #[test]
