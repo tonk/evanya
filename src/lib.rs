@@ -521,6 +521,8 @@ struct AccountPresentationSettings {
     /// Folders and labels the sidebar leaves out.
     unsubscribed_folders: HashSet<i64>,
     unsubscribed_labels: HashSet<i64>,
+    /// Folders or labels from a restored setup still wait to be synchronized.
+    pending_unsubscribed: bool,
 }
 
 impl AccountPresentationSettings {
@@ -535,6 +537,7 @@ impl AccountPresentationSettings {
             account_short_names: settings.account_short_names.clone(),
             unsubscribed_folders: settings.unsubscribed_folders.iter().copied().collect(),
             unsubscribed_labels: settings.unsubscribed_labels.iter().copied().collect(),
+            pending_unsubscribed: !settings.pending_unsubscribed.is_empty(),
         }
     }
 
@@ -4489,6 +4492,12 @@ pub fn run(platform: PlatformContext) -> Result<(), Box<dyn std::error::Error>> 
                         refresh_local_mail(&app, &mail_metadata_state, &mail_metadata_runtime);
                     }
                     refresh_list_metadata(&app, &mail_metadata_state);
+                    // Folders a restored setup leaves out may have arrived.
+                    settings_controller::resolve_pending_unsubscribed(
+                        &app,
+                        &mail_metadata_state,
+                        &mail_metadata_runtime,
+                    );
                 }
                 Err(error) => {
                     eprintln!("mailbox badge refresh failed: {error}");
@@ -5189,6 +5198,11 @@ pub fn run(platform: PlatformContext) -> Result<(), Box<dyn std::error::Error>> 
                             state.inbox_count = metadata.inbox_count;
                         }
                         refresh_list_metadata(&app, &startup_state);
+                        settings_controller::resolve_pending_unsubscribed(
+                            &app,
+                            &startup_state,
+                            &startup_runtime,
+                        );
                     }
                     Err(error) => {
                         eprintln!("mailbox totals unavailable: {error}");

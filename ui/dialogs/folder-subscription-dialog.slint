@@ -1,0 +1,100 @@
+import { ScrollView, VerticalBox } from "std-widgets.slint";
+import { Button } from "../components/button.slint";
+import { Switch } from "../components/controls.slint";
+import { SubscriptionRow } from "../models.slint";
+import { TypeScale } from "../typography.slint";
+
+// Which of an account's folders and labels the sidebar shows. Opened from
+// Settings → Accounts and from an account's context menu in the sidebar.
+export component FolderSubscriptionDialog inherits Rectangle {
+    in property <[SubscriptionRow]> rows;
+    in property <string> account-name;
+    in property <color> surface;
+    in property <color> border-subtle;
+    in property <color> title-color;
+    in property <color> body-text;
+    in property <color> secondary-text;
+    in property <color> faint-text;
+    callback set-subscribed(string, int, bool);
+    callback close;
+
+    background: #00000066;
+    accessible-role: groupbox;
+    accessible-label: @tr("Folders in the sidebar");
+    TouchArea { clicked => { root.close(); } }
+
+    Rectangle {
+        x: (parent.width - self.width) / 2;
+        y: (parent.height - self.height) / 2;
+        width: min(460px, parent.width - 32px);
+        height: min(600px, parent.height - 48px);
+        border-radius: 12px;
+        border-width: 1px;
+        border-color: root.border-subtle;
+        background: root.surface;
+        clip: true;
+        TouchArea { }
+
+        VerticalBox {
+            padding: 20px;
+            spacing: 10px;
+            Text { text: @tr("Folders in the sidebar"); color: root.title-color; font-size: TypeScale.subtitle; font-weight: 700; }
+            if root.account-name != "" : Text {
+                text: root.account-name;
+                color: root.body-text;
+                font-size: TypeScale.body;
+                overflow: elide;
+            }
+            Text {
+                text: @tr("Switch off the folders and labels you don't want to see. They keep synchronizing and stay searchable. Inbox, Sent and the other standard mailboxes always show.");
+                color: root.secondary-text;
+                font-size: TypeScale.caption;
+                wrap: word-wrap;
+            }
+            if root.rows.length == 0 : Text {
+                text: @tr("This account has no folders or labels of its own.");
+                color: root.faint-text;
+                font-size: TypeScale.body;
+            }
+            ScrollView {
+                vertical-stretch: 1;
+                VerticalLayout {
+                    for entry[index] in root.rows : Rectangle {
+                        height: 36px;
+                        Rectangle {
+                            visible: index > 0 && entry.kind != root.rows[index - 1].kind;
+                            y: 0px;
+                            height: 1px;
+                            background: root.border-subtle;
+                        }
+                        Text {
+                            x: 4px + entry.depth * 18px;
+                            width: parent.width - self.x - 56px;
+                            height: parent.height;
+                            text: entry.name;
+                            color: entry.subscribed ? root.body-text : root.faint-text;
+                            font-size: TypeScale.body;
+                            overflow: elide;
+                            vertical-alignment: center;
+                        }
+                        Switch {
+                            x: parent.width - self.width - 8px;
+                            y: (parent.height - self.height) / 2;
+                            checked: entry.subscribed;
+                            control-label: entry.name;
+                            toggled => { root.set-subscribed(entry.kind, entry.id, self.checked); }
+                        }
+                    }
+                }
+            }
+            HorizontalLayout {
+                alignment: end;
+                Button {
+                    text: @tr("Done");
+                    primary: true;
+                    clicked => { root.close(); }
+                }
+            }
+        }
+    }
+}

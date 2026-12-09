@@ -9,11 +9,13 @@ use super::*;
 use chrono::Utc;
 use evanya_core::accounts::{backup as account_backup, mailbox_key};
 use evanya_core::models::{
-    CustomHeader, CustomTheme, MIN_WORKSPACE_LIST_PANE_WIDTH, MailExport, PortableAccountConfig,
-    Settings, Signature, SignatureDefaults, custom_header_problem,
+    CustomHeader, CustomTheme, MIN_WORKSPACE_LIST_PANE_WIDTH, MailExport, PendingUnsubscribed,
+    PortableAccountConfig, Settings, Signature, SignatureDefaults, custom_header_problem,
     normalized_workspace_list_pane_width,
 };
+use evanya_core::unsubscribed;
 use serde::{Deserialize, Serialize};
+use std::collections::BTreeMap;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 
 const MAX_ACCOUNT_BACKUP_BYTES: u64 = 1024 * 1024;
@@ -253,6 +255,40 @@ fn portable_hidden_mail_accounts(
         .map(|email| backup_account_email(email, imported_emails, "hidden account"))
         .collect::<Result<HashSet<_>, _>>()
         .map(Some)
+}
+
+/// The folder paths or label names left out of the sidebar per account
+/// address, under `key` ("hiddenFolders" or "hiddenLabels").
+fn portable_hidden_mailboxes(
+    backup: &serde_json::Value,
+    key: &str,
+    imported_emails: &HashSet<String>,
+) -> Result<Option<HashMap<String, Vec<String>>>, String> {
+    let Some(value) = backup
+        .get("preferences")
+        .and_then(|preferences| preferences.get(key))
+    else {
+        return Ok(None);
+    };
+    let hidden = serde_json::from_value::<HashMap<String, Vec<String>>>(value.clone())
+        .map_err(|error| format!("invalid {key} data: {error}"))?;
+    let mut normalized = HashMap::new();
+    for (email, names) in hidden {
+        let email = backup_account_email(&email, imported_emails, key)?;
+        if names.len() > 5000 {
+            return Err(format!("{key} lists more than 5000 entries for {email:?}"));
+        }
+        if names
+            .iter()
+            .any(|name| name.is_empty() || name.len() > 1024 || name.chars().any(char::is_control))
+        {
+            return Err(format!("{key} has an invalid name for {email:?}"));
+        }
+        if normalized.insert(email.clone(), names).is_some() {
+            return Err(format!("{key} lists {email:?} more than once"));
+        }
+    }
+    Ok(Some(normalized))
 }
 
 /// Header fields for every account, when all of them can be sent.
@@ -536,6 +572,7 @@ pub(super) struct BackupRestore {
 pub(super) fn account_backup_value(
     settings: Option<&Settings>,
     configs: &[AccountConfig],
+    unsubscribed: &[PendingUnsubscribed],
 ) -> serde_json::Value {
     let preferences = settings
         .map(|settings| {
@@ -609,8 +646,32 @@ pub(super) fn account_backup_value(
                         .map(|defaults| (account.email.clone(), defaults.clone()))
                 })
                 .collect::<HashMap<_, _>>();
+            // Folder paths and label names per account address: local ids
+            // differ between computers.
+            let mut hidden_folders = BTreeMap::<String, Vec<String>>::new();
+            let mut hidden_labels = BTreeMap::<String, Vec<String>>::new();
+            for hidden in unsubscribed {
+                let Some(email) = email_for(hidden.account_id) else {
+                    continue;
+                };
+                let names = if hidden.kind == unsubscribed::KIND_FOLDER {
+                    hidden_folders.entry(email).or_default()
+                } else {
+                    hidden_labels.entry(email).or_default()
+                };
+                names.push(hidden.name.clone());
+            }
+            for names in hidden_folders
+                .values_mut()
+                .chain(hidden_labels.values_mut())
+            {
+                names.sort();
+                names.dedup();
+            }
             serde_json::json!({
                 "theme": settings.theme,
+                "hiddenFolders": hidden_folders,
+                "hiddenLabels": hidden_labels,
                 "themePreset": settings.theme_preset,
                 "customTheme": settings.custom_theme,
                 "groupMailByDate": settings.group_mail_by_date,
@@ -744,6 +805,10 @@ pub(super) fn restore_account_backup(
         let portable_signatures = portable_signatures(&backup, &imported_emails)?;
         let portable_short_names = portable_account_short_names(&backup, &imported_emails)?;
         let portable_hidden = portable_hidden_mail_accounts(&backup, &imported_emails)?;
+        let portable_hidden_folders =
+            portable_hidden_mailboxes(&backup, "hiddenFolders", &imported_emails)?;
+        let portable_hidden_labels =
+            portable_hidden_mailboxes(&backup, "hiddenLabels", &imported_emails)?;
         // `Some(None)` shows every account; `None` leaves the choice alone.
         let portable_active_profile = backup
             .get("preferences")
@@ -1168,6 +1233,19 @@ pub(super) fn restore_account_backup(
                     account_signatures,
                     defaults.remove(email).unwrap_or_default(),
                 ))?;
+            }
+        }
+        if portable_hidden_folders.is_some() || portable_hidden_labels.is_some() {
+            let mut folders = portable_hidden_folders.unwrap_or_default();
+            let mut labels = portable_hidden_labels.unwrap_or_default();
+            for email in &imported_emails {
+                if let Some(account_id) = account_for(email) {
+                    runtime.block_on(core.replace_unsubscribed_mailboxes(
+                        account_id,
+                        folders.remove(email).unwrap_or_default(),
+                        labels.remove(email).unwrap_or_default(),
+                    ))?;
+                }
             }
         }
         if portable_short_names.is_some() || portable_hidden.is_some() {
@@ -1863,7 +1941,15 @@ pub(super) fn register_data_management_callbacks(
         let settings = core
             .as_ref()
             .and_then(|core| runtime_for_backup.block_on(core.load_settings()).ok());
-        let backup = account_backup_value(settings.as_ref(), &configs);
+        let unsubscribed = core
+            .as_ref()
+            .and_then(|core| {
+                runtime_for_backup
+                    .block_on(core.unsubscribed_mailbox_names())
+                    .ok()
+            })
+            .unwrap_or_default();
+        let backup = account_backup_value(settings.as_ref(), &configs, &unsubscribed);
         let bytes = match serde_json::to_vec_pretty(&backup) {
             Ok(bytes) => bytes,
             Err(error) => {
@@ -2548,7 +2634,7 @@ mod tests {
             ms_client_secret: "secret".into(),
             ..Settings::default()
         };
-        let backup = account_backup_value(Some(&settings), &[]);
+        let backup = account_backup_value(Some(&settings), &[], &[]);
         let preferences = &backup["preferences"];
         assert_eq!(preferences["customHeaders"][0]["name"], "X-Team");
         assert_eq!(
@@ -2558,6 +2644,79 @@ mod tests {
         assert!(preferences.get("signatures").is_some());
         assert!(preferences["activeMailProfile"].is_null());
         assert!(!backup.to_string().contains("secret"));
+    }
+
+    #[test]
+    fn hidden_folders_and_labels_travel_by_address_and_name() {
+        use evanya_core::models::{
+            AccountSettings, AuthKind, ConnectionSecurity, MailConnectionSettings, MailProtocol,
+            Provider,
+        };
+        let config = AccountConfig {
+            id: 7,
+            email: "work@example.com".into(),
+            display_name: None,
+            avatar_url: None,
+            provider: Provider::Generic,
+            auth_kind: AuthKind::Password,
+            mail_protocol: MailProtocol::Imap,
+            username: "work@example.com".into(),
+            jmap_url: String::new(),
+            jmap_account_id: None,
+            incoming_host: "imap.example.com".into(),
+            incoming_port: 993,
+            smtp_host: "smtp.example.com".into(),
+            smtp_port: 465,
+            settings: AccountSettings::new(MailConnectionSettings::new(
+                ConnectionSecurity::Tls,
+                ConnectionSecurity::Tls,
+            )),
+        };
+        let hidden = |account_id, kind: &str, name: &str| PendingUnsubscribed {
+            account_id,
+            kind: kind.into(),
+            name: name.into(),
+        };
+        let backup = account_backup_value(
+            Some(&Settings::default()),
+            &[config],
+            &[
+                hidden(7, "folder", "Zeta"),
+                hidden(7, "folder", "Alpha/Beta"),
+                hidden(7, "label", "News"),
+                // An account outside the backup is left out.
+                hidden(8, "folder", "Other"),
+            ],
+        );
+        let preferences = &backup["preferences"];
+        assert_eq!(
+            preferences["hiddenFolders"],
+            serde_json::json!({ "work@example.com": ["Alpha/Beta", "Zeta"] })
+        );
+        assert_eq!(
+            preferences["hiddenLabels"],
+            serde_json::json!({ "work@example.com": ["News"] })
+        );
+
+        let emails = HashSet::from(["work@example.com".to_owned()]);
+        let folders = portable_hidden_mailboxes(&backup, "hiddenFolders", &emails)
+            .unwrap()
+            .unwrap();
+        assert_eq!(folders["work@example.com"], ["Alpha/Beta", "Zeta"]);
+        let legacy = serde_json::json!({ "preferences": {} });
+        assert!(
+            portable_hidden_mailboxes(&legacy, "hiddenFolders", &emails)
+                .unwrap()
+                .is_none()
+        );
+        let outside = serde_json::json!({ "preferences": {
+            "hiddenFolders": { "other@example.com": ["X"] }
+        } });
+        assert!(portable_hidden_mailboxes(&outside, "hiddenFolders", &emails).is_err());
+        let invalid = serde_json::json!({ "preferences": {
+            "hiddenLabels": { "work@example.com": ["a\nb"] }
+        } });
+        assert!(portable_hidden_mailboxes(&invalid, "hiddenLabels", &emails).is_err());
     }
 
     #[test]

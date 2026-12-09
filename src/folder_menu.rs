@@ -231,6 +231,7 @@ pub(crate) fn register(
                 app.set_settings_tab("Accounts".into());
                 app.set_settings_open(true);
             }
+            "subscribe" => app.invoke_open_folder_subscriptions(account_id as i32),
             "remove-account" => {
                 let email = state
                     .borrow()

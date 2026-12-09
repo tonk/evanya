@@ -223,3 +223,66 @@ async fn replacing_account_signatures_keeps_ids_and_cleans_input() {
             .is_err()
     );
 }
+
+#[tokio::test]
+async fn unsubscribed_mailboxes_travel_by_name_and_wait_for_their_folder() {
+    let temp = tempfile::tempdir().unwrap();
+    let core = Core::start(Paths::for_tests(temp.path())).await.unwrap();
+    let (work, news) = core.db.write(|conn| {
+        conn.execute_batch("INSERT INTO accounts(id,email,provider,auth_kind,username,incoming_host,incoming_port,smtp_host,smtp_port,created_at,mail_protocol,settings_json) VALUES (1,'alice@example.org','generic','password','alice','imap.example.org',993,'smtp.example.org',465,0,'imap','{\"connection\":{\"incomingSecurity\":\"tls\",\"smtpSecurity\":\"tls\"}}')")?;
+        let work = repo::folders::upsert(conn, 1, "Work", Some("/"), None)?;
+        conn.execute(
+            "INSERT INTO labels (name, color, keyword, position, scope, owner_account_id, origin)
+             VALUES ('News', '#666666', 'news', 0, 'account', 1, 'provider')",
+            [],
+        )?;
+        Ok((work, conn.last_insert_rowid()))
+    }).await.unwrap();
+
+    let settings = core
+        .replace_unsubscribed_mailboxes(
+            1,
+            vec!["Work".into(), "Later/Archive".into()],
+            vec!["News".into()],
+        )
+        .await
+        .unwrap();
+    assert_eq!(settings.unsubscribed_folders, vec![work]);
+    assert_eq!(settings.unsubscribed_labels, vec![news]);
+    assert_eq!(settings.pending_unsubscribed.len(), 1);
+    assert_eq!(settings.pending_unsubscribed[0].name, "Later/Archive");
+
+    let mut names = core.unsubscribed_mailbox_names().await.unwrap();
+    names.sort_by(|a, b| (&a.kind, &a.name).cmp(&(&b.kind, &b.name)));
+    let names = names
+        .iter()
+        .map(|name| (name.kind.as_str(), name.name.as_str()))
+        .collect::<Vec<_>>();
+    assert_eq!(
+        names,
+        [
+            ("folder", "Later/Archive"),
+            ("folder", "Work"),
+            ("label", "News")
+        ]
+    );
+
+    // Nothing has appeared yet.
+    assert!(core.resolve_pending_unsubscribed().await.unwrap().is_none());
+    let later = core
+        .db
+        .write(|conn| repo::folders::upsert(conn, 1, "Later/Archive", Some("/"), None))
+        .await
+        .unwrap();
+    let settings = core.resolve_pending_unsubscribed().await.unwrap().unwrap();
+    assert_eq!(settings.unsubscribed_folders, vec![work, later]);
+    assert!(settings.pending_unsubscribed.is_empty());
+
+    // Replacing starts the account over.
+    let settings = core
+        .replace_unsubscribed_mailboxes(1, Vec::new(), Vec::new())
+        .await
+        .unwrap();
+    assert!(settings.unsubscribed_folders.is_empty());
+    assert!(settings.unsubscribed_labels.is_empty());
+}

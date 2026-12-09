@@ -1786,6 +1786,34 @@ impl CoreMailSource {
         self.load_settings().await
     }
 
+    pub async fn unsubscribed_mailbox_names(
+        &self,
+    ) -> Result<Vec<evanya_core::models::PendingUnsubscribed>, String> {
+        self.core
+            .unsubscribed_mailbox_names()
+            .await
+            .map_err(|error| error.to_string())
+    }
+
+    pub async fn replace_unsubscribed_mailboxes(
+        &self,
+        account_id: i64,
+        folders: Vec<String>,
+        labels: Vec<String>,
+    ) -> Result<Settings, String> {
+        self.core
+            .replace_unsubscribed_mailboxes(account_id, folders, labels)
+            .await
+            .map_err(|error| error.to_string())
+    }
+
+    pub async fn resolve_pending_unsubscribed(&self) -> Result<Option<Settings>, String> {
+        self.core
+            .resolve_pending_unsubscribed()
+            .await
+            .map_err(|error| error.to_string())
+    }
+
     pub async fn replace_account_signatures(
         &self,
         account_id: i64,

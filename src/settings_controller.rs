@@ -159,6 +159,33 @@ fn apply_account_presentation_settings(
     app.invoke_mail_profile_changed();
 }
 
+/// Leave out the folders and labels a restored setup named as soon as they
+/// have been synchronized. Does nothing while none are waiting.
+pub(crate) fn resolve_pending_unsubscribed(
+    app: &AppWindow,
+    state: &Rc<RefCell<InboxState>>,
+    runtime: &tokio::runtime::Runtime,
+) {
+    let core = {
+        let state = state.borrow();
+        if !state.account_presentation.pending_unsubscribed {
+            return;
+        }
+        state.core.clone()
+    };
+    let Some(core) = core else {
+        return;
+    };
+    match runtime.block_on(core.resolve_pending_unsubscribed()) {
+        Ok(Some(settings)) => {
+            apply_account_presentation_settings(app, state, runtime, &settings);
+            crate::sidebar_model::refresh_sidebar(state);
+        }
+        Ok(None) => {}
+        Err(error) => tracing::warn!(%error, "could not apply waiting folder choices"),
+    }
+}
+
 /// Persists the download location and only then reflects it in the UI, so a
 /// failed write never leaves Settings showing a directory that was not saved.
 #[cfg(desktop)]
@@ -1012,11 +1039,21 @@ pub(super) fn register_settings_preference_callbacks(
         let Some(app) = app_weak.upgrade() else {
             return;
         };
-        let rows = crate::sidebar_model::subscription_rows(
-            &state_for_subscriptions.borrow(),
-            i64::from(account_id),
-        );
+        let (rows, name) = {
+            let state = state_for_subscriptions.borrow();
+            let name = state
+                .connected_accounts
+                .iter()
+                .find(|account| account.id == i64::from(account_id))
+                .map(|account| account.email.clone())
+                .unwrap_or_default();
+            (
+                crate::sidebar_model::subscription_rows(&state, i64::from(account_id)),
+                name,
+            )
+        };
         app.set_folder_subscription_rows(ModelRc::new(VecModel::from(rows)));
+        app.set_folder_subscription_account_name(name.into());
         app.set_folder_subscription_account(account_id);
     });
 

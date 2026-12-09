@@ -2346,6 +2346,24 @@ pub struct Settings {
     /// account. Never names a deleted or empty profile.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub active_mail_profile: Option<String>,
+    /// Folders and labels a restored backup or setup sync leaves out of the
+    /// sidebar that this computer has not synchronized yet. Each becomes an
+    /// entry of `unsubscribed_folders` or `unsubscribed_labels` once its
+    /// folder or label appears.
+    #[serde(default)]
+    pub pending_unsubscribed: Vec<PendingUnsubscribed>,
+}
+
+/// A folder (by path) or account label (by name) to leave out of the sidebar
+/// once it exists.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct PendingUnsubscribed {
+    pub account_id: i64,
+    /// "folder" or "label".
+    pub kind: String,
+    /// The folder's path or the label's full name.
+    pub name: String,
 }
 
 /// A named, rich-HTML signature belonging to one account.
@@ -2611,6 +2629,7 @@ impl Default for Settings {
             account_short_names: std::collections::HashMap::new(),
             mail_profiles: Vec::new(),
             active_mail_profile: None,
+            pending_unsubscribed: Vec::new(),
         }
     }
 }

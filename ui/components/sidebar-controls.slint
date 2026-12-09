@@ -529,6 +529,12 @@ export component SidebarSectionHeader inherits SidebarRowSurface {
 
             MenuSeparator {}
 
+            // Which of its folders and labels the sidebar shows.
+            MenuItem {
+                title: @tr("Subscribe…");
+                activated => { FolderMenuUi.command("subscribe", root.search-account-id, -1, root.label); }
+            }
+
             // At the top of the account.
             MenuItem {
                 title: @tr("New folder…");

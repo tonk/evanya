@@ -40,6 +40,7 @@ import { CursorStyle, MoveTarget } from "models.slint";
 import { ComposeDialog } from "dialogs/compose-dialog.slint";
 import { ComposeTitle } from "components/compose-title.slint";
 import { FolderDialog } from "dialogs/folder-dialog.slint";
+import { FolderSubscriptionDialog } from "dialogs/folder-subscription-dialog.slint";
 import { MailSearchDialog } from "dialogs/search-dialog.slint";
 import { MailSearchUi } from "mail-search.slint";
 import { ConfirmationDialog } from "components/confirmation-dialog.slint";
@@ -867,6 +868,7 @@ export component AppWindow inherits Window {
     // The account whose folders are being chosen (-1 when closed), and them.
     in-out property <int> folder_subscription_account: -1;
     in property <[SubscriptionRow]> folder_subscription_rows: [];
+    in property <string> folder_subscription_account_name;
     callback open_folder_subscriptions(int);
     callback set_mailbox_subscribed(string, int, bool);
     callback save_account_mail_history(int, string);
@@ -2579,10 +2581,7 @@ export component AppWindow inherits Window {
             reorder_account(source, target, after) => { root.reorder_account(source, target, after); }
             rename_account(id, name) => { root.rename_account(id, name); }
             set_account_shown_in_mail(id, shown) => { root.set_account_shown_in_mail(id, shown); }
-            folder_subscription_account <=> root.folder_subscription_account;
-            folder_subscription_rows: root.folder_subscription_rows;
             open_folder_subscriptions(id) => { root.open_folder_subscriptions(id); }
-            set_mailbox_subscribed(kind, id, subscribed) => { root.set_mailbox_subscribed(kind, id, subscribed); }
             save_account_mail_history(account-id, value) => { root.save_account_mail_history(account-id, value); }
             save_account_sent_copy_policy(account-id, value) => { root.save_account_sent_copy_policy(account-id, value); }
             save_account_keep_on_server(account-id, value) => { root.save_account_keep_on_server(account-id, value); }
@@ -2835,6 +2834,24 @@ export component AppWindow inherits Window {
             root.active_view = "mail";
             root.settings_open = false;
         }
+    }
+
+    if root.folder_subscription_account >= 0 : FolderSubscriptionDialog {
+        x: root.content-x;
+        y: root.content-y;
+        width: root.content-width;
+        height: root.content-height;
+        z: 15200;
+        rows: root.folder_subscription_rows;
+        account-name: root.folder_subscription_account_name;
+        surface: root.surface;
+        border-subtle: root.border-subtle;
+        title-color: root.title-color;
+        body-text: root.body-text;
+        secondary-text: root.secondary-text;
+        faint-text: root.faint-text;
+        set-subscribed(kind, id, subscribed) => { root.set_mailbox_subscribed(kind, id, subscribed); }
+        close => { root.folder_subscription_account = -1; }
     }
 
     if root.folder-dialog-open : FolderDialog {

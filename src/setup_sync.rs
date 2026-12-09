@@ -58,8 +58,18 @@ fn write_atomically(path: &Path, bytes: &[u8]) -> std::io::Result<()> {
     })
 }
 
-fn local_backup(state: &Rc<RefCell<InboxState>>, settings: &Settings) -> serde_json::Value {
-    data_controller::account_backup_value(Some(settings), &state.borrow().account_configs)
+fn local_backup(
+    state: &Rc<RefCell<InboxState>>,
+    core: &crate::mail::CoreMailSource,
+    runtime: &tokio::runtime::Runtime,
+    settings: &Settings,
+) -> Result<serde_json::Value, String> {
+    let unsubscribed = runtime.block_on(core.unsubscribed_mailbox_names())?;
+    Ok(data_controller::account_backup_value(
+        Some(settings),
+        &state.borrow().account_configs,
+        &unsubscribed,
+    ))
 }
 
 /// Run setup sync once.
@@ -83,7 +93,7 @@ pub(crate) fn run(
         return Err(format!("{} is not available", directory.display()));
     }
     let path = directory.join(FILE_NAME);
-    let local_hash = content_hash(&local_backup(state, &settings));
+    let local_hash = content_hash(&local_backup(state, &core, runtime, &settings)?);
 
     let shared = match std::fs::read(&path) {
         Ok(bytes) => Some(bytes),
@@ -111,7 +121,7 @@ pub(crate) fn run(
 
     // This computer's setup, now including whatever it took over.
     let settings = runtime.block_on(core.load_settings())?;
-    let backup = local_backup(state, &settings);
+    let backup = local_backup(state, &core, runtime, &settings)?;
     let hash = content_hash(&backup);
     if shared_hash.as_ref() != Some(&hash) {
         let bytes = serde_json::to_vec_pretty(&backup).map_err(|error| error.to_string())?;

@@ -39,6 +39,7 @@ pub mod signatures;
 pub mod smtp;
 pub mod sync;
 pub mod unsubscribe;
+pub mod unsubscribed;
 pub mod verification_code;
 
 use crate::accounts::credentials::{self, CredentialStoreHandle, Slot};
@@ -2461,6 +2462,9 @@ impl Core {
                 settings.account_colors.remove(&account_key);
                 settings.account_short_names.remove(&account_key);
                 settings.hidden_mail_accounts.retain(|id| *id != account_id);
+                settings
+                    .pending_unsubscribed
+                    .retain(|pending| pending.account_id != account_id);
                 settings.account_themes.remove(&account_key);
                 settings.signature_defaults.remove(&account_key);
                 settings
