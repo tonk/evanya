@@ -6,10 +6,10 @@
 use std::{cell::RefCell, rc::Rc};
 
 use evanya_core::models::AuthKind;
-use slint::{ComponentHandle, ModelRc, VecModel};
+use slint::{ComponentHandle, DataTransfer, ModelRc, VecModel};
 
 use crate::{
-    AppWindow, FolderMenuUi, FolderMoveTarget, FolderMutationUpdate, InboxState,
+    AppWindow, FolderMenuUi, FolderMoveTarget, FolderMutationUpdate, InboxState, MailDragApi,
     mail::MailboxEntry,
     mail_scope::{Scope, StandardMailbox},
     mail_work, sidebar_model,
@@ -103,6 +103,36 @@ fn move_targets(mailboxes: &[MailboxEntry], folder: &MailboxEntry) -> Vec<Folder
             }),
     );
     targets
+}
+
+/// A folder dragged in the sidebar.
+struct FolderDrag {
+    folder_id: i64,
+}
+
+fn folder_drag(data: &DataTransfer) -> Option<Rc<FolderDrag>> {
+    data.user_data()?.downcast::<FolderDrag>().ok()
+}
+
+/// Whether the dragged folder may go into `target_folder_id` of
+/// `target_account_id`, where -1 is the top of the account: the places
+/// Move folder… offers.
+fn folder_drop_allowed(
+    mailboxes: &[MailboxEntry],
+    drag: &FolderDrag,
+    target_account_id: i64,
+    target_folder_id: i64,
+) -> bool {
+    let Some(folder) = mailboxes
+        .iter()
+        .find(|mailbox| !mailbox.is_account && mailbox.folder_id == drag.folder_id)
+    else {
+        return false;
+    };
+    folder.account_id == target_account_id
+        && move_targets(mailboxes, folder)
+            .iter()
+            .any(|target| i64::from(target.folder_id) == target_folder_id)
 }
 
 /// Save the Favorites and folder order, then show them.
@@ -200,6 +230,55 @@ pub(crate) fn register(
     updates: UiSender<FolderMutationUpdate>,
 ) {
     let ui = app.global::<FolderMenuUi>();
+
+    // Dragging a folder onto another one, or onto its account, moves it as
+    // Move folder… does.
+    let drag = app.global::<MailDragApi>();
+    drag.on_make_folder_transfer(|_account_id, folder_id| {
+        let mut transfer = DataTransfer::default();
+        transfer.set_user_data(Rc::new(FolderDrag {
+            folder_id: i64::from(folder_id),
+        }));
+        transfer
+    });
+    drag.on_is_folder_transfer(|data| folder_drag(&data).is_some());
+    let drop_check_state = Rc::clone(state);
+    drag.on_can_drop_folder(move |data, account_id, folder_id| {
+        folder_drag(&data).is_some_and(|drag| {
+            folder_drop_allowed(
+                &drop_check_state.borrow().mailboxes,
+                &drag,
+                i64::from(account_id),
+                i64::from(folder_id),
+            )
+        })
+    });
+    let drop_state = Rc::clone(state);
+    let drop_app = app.as_weak();
+    drag.on_drop_folder(move |data, account_id, folder_id| {
+        let Some(drag) = folder_drag(&data) else {
+            return false;
+        };
+        let allowed = folder_drop_allowed(
+            &drop_state.borrow().mailboxes,
+            &drag,
+            i64::from(account_id),
+            i64::from(folder_id),
+        );
+        let Some(app) = drop_app.upgrade() else {
+            return false;
+        };
+        if allowed {
+            tracing::info!(
+                folder = drag.folder_id,
+                parent = folder_id,
+                "folder dropped to move"
+            );
+            app.global::<FolderMenuUi>()
+                .invoke_move_to(i32::try_from(drag.folder_id).unwrap_or(-1), folder_id);
+        }
+        allowed
+    });
 
     let app_weak = app.as_weak();
     let command_state = Rc::clone(state);
@@ -411,6 +490,54 @@ pub(crate) fn register(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn mailbox(account_id: i64, folder_id: i64, parent: i64, label: &str) -> MailboxEntry {
+        MailboxEntry {
+            account_id,
+            folder_id,
+            parent_folder_id: parent,
+            depth: 0,
+            has_children: false,
+            is_standard: false,
+            is_selectable: true,
+            can_create_children: true,
+            can_rename: true,
+            can_delete: true,
+            label: label.to_owned(),
+            scope: (folder_id >= 0).then_some(Scope::Folder(folder_id)),
+            context: String::new(),
+            detail: String::new(),
+            avatar: String::new(),
+            is_account: folder_id < 0,
+            count: String::new(),
+        }
+    }
+
+    #[test]
+    fn a_dragged_folder_drops_only_where_move_folder_offers() {
+        let mailboxes = [
+            mailbox(1, -1, -1, "Work account"),
+            mailbox(1, 10, -1, "Projects"),
+            mailbox(1, 11, 10, "Evanya"),
+            mailbox(1, 12, 11, "Releases"),
+            mailbox(1, 13, -1, "Archive"),
+            mailbox(2, -1, -1, "Home account"),
+            mailbox(2, 20, -1, "Family"),
+        ];
+        let drag = |folder_id| FolderDrag { folder_id };
+        // Into another folder of the account, or to its top.
+        assert!(folder_drop_allowed(&mailboxes, &drag(11), 1, 13));
+        assert!(folder_drop_allowed(&mailboxes, &drag(11), 1, -1));
+        // Not where it already is, into itself or a folder inside it.
+        assert!(!folder_drop_allowed(&mailboxes, &drag(11), 1, 10));
+        assert!(!folder_drop_allowed(&mailboxes, &drag(11), 1, 11));
+        assert!(!folder_drop_allowed(&mailboxes, &drag(11), 1, 12));
+        // A top-level folder is already at the top.
+        assert!(!folder_drop_allowed(&mailboxes, &drag(10), 1, -1));
+        // Never into another account.
+        assert!(!folder_drop_allowed(&mailboxes, &drag(11), 2, 20));
+        assert!(!folder_drop_allowed(&mailboxes, &drag(11), 2, -1));
+    }
 
     #[test]
     fn sizes_read_as_people_say_them() {

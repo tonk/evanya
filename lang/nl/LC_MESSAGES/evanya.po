@@ -2,7 +2,7 @@
 msgid ""
 msgstr ""
 "Project-Id-Version: evanya 0.1.0\n"
-"POT-Creation-Date: 2026-12-10 09:58+0000\n"
+"POT-Creation-Date: 2026-12-10 11:37+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: Automatically generated\n"
 "Language-Team: none\n"
@@ -2241,7 +2241,7 @@ msgstr "Alles verwijderen?"
 msgid "Permanently delete all messages in this folder?"
 msgstr "Alle berichten in deze directory definitief verwijderen?"
 
-#: ui/app.slint:2960 ui/components/sidebar-controls.slint:226
+#: ui/app.slint:2960 ui/components/sidebar-controls.slint:234
 msgid "Delete all"
 msgstr "Alles verwijderen"
 
@@ -3770,127 +3770,127 @@ msgstr "of"
 msgid "{}, {}"
 msgstr "{}, {}"
 
-#: ui/components/sidebar-controls.slint:183
+#: ui/components/sidebar-controls.slint:191
 msgid "Collapse label"
 msgstr "Label samenvouwen"
 
-#: ui/components/sidebar-controls.slint:183
+#: ui/components/sidebar-controls.slint:191
 msgid "Expand label"
 msgstr "Label uitvouwen"
 
-#: ui/components/sidebar-controls.slint:184
+#: ui/components/sidebar-controls.slint:192
 msgid "Collapse folder"
 msgstr "Directory samenvouwen"
 
-#: ui/components/sidebar-controls.slint:184
+#: ui/components/sidebar-controls.slint:192
 msgid "Expand folder"
 msgstr "Directory uitvouwen"
 
-#: ui/components/sidebar-controls.slint:199
+#: ui/components/sidebar-controls.slint:207
 msgid "Open"
 msgstr "Openen"
 
-#: ui/components/sidebar-controls.slint:204
+#: ui/components/sidebar-controls.slint:212
 msgid "Update folder"
 msgstr "Directory bijwerken"
 
-#: ui/components/sidebar-controls.slint:212
+#: ui/components/sidebar-controls.slint:220
 msgid "Mark all as read"
 msgstr "Alles als gelezen markeren"
 
-#: ui/components/sidebar-controls.slint:217
+#: ui/components/sidebar-controls.slint:225
 msgid "Search messages…"
 msgstr "Berichten zoeken…"
 
-#: ui/components/sidebar-controls.slint:224
+#: ui/components/sidebar-controls.slint:232
 msgid "Empty Trash…"
 msgstr "Prullenbak legen…"
 
-#: ui/components/sidebar-controls.slint:225
+#: ui/components/sidebar-controls.slint:233
 msgid "Delete all…"
 msgstr "Alles verwijderen…"
 
-#: ui/components/sidebar-controls.slint:239
+#: ui/components/sidebar-controls.slint:247
 msgid "New subfolder…"
 msgstr "Nieuwe subdirectory…"
 
-#: ui/components/sidebar-controls.slint:245
+#: ui/components/sidebar-controls.slint:253
 msgid "Rename folder…"
 msgstr "Directory hernoemen…"
 
-#: ui/components/sidebar-controls.slint:251
+#: ui/components/sidebar-controls.slint:259
 msgid "Move folder…"
 msgstr "Directory verplaatsen…"
 
-#: ui/components/sidebar-controls.slint:257
+#: ui/components/sidebar-controls.slint:265
 msgid "Move up"
 msgstr "Omhoog"
 
-#: ui/components/sidebar-controls.slint:263
+#: ui/components/sidebar-controls.slint:271
 msgid "Move down"
 msgstr "Omlaag"
 
-#: ui/components/sidebar-controls.slint:269
+#: ui/components/sidebar-controls.slint:277
 msgid "Delete folder…"
 msgstr "Directory verwijderen…"
 
-#: ui/components/sidebar-controls.slint:277
+#: ui/components/sidebar-controls.slint:285
 msgid "Remove from Favorites"
 msgstr "Uit Favorieten verwijderen"
 
-#: ui/components/sidebar-controls.slint:277
+#: ui/components/sidebar-controls.slint:285
 msgid "Show in Favorites"
 msgstr "In Favorieten tonen"
 
-#: ui/components/sidebar-controls.slint:286 ui/views/files-view.slint:615
+#: ui/components/sidebar-controls.slint:294 ui/views/files-view.slint:615
 msgid "Properties…"
 msgstr "Eigenschappen…"
 
-#: ui/components/sidebar-controls.slint:324
+#: ui/components/sidebar-controls.slint:332
 msgid "New nested label"
 msgstr "Nieuw sublabel"
 
-#: ui/components/sidebar-controls.slint:330
+#: ui/components/sidebar-controls.slint:338
 msgid "Edit global label…"
 msgstr "Globaal label bewerken…"
 
-#: ui/components/sidebar-controls.slint:330
+#: ui/components/sidebar-controls.slint:338
 msgid "Edit label in {}…"
 msgstr "Label bewerken in {}…"
 
-#: ui/components/sidebar-controls.slint:335
+#: ui/components/sidebar-controls.slint:343
 msgid "Delete global label"
 msgstr "Globaal label verwijderen"
 
-#: ui/components/sidebar-controls.slint:335
+#: ui/components/sidebar-controls.slint:343
 msgid "Delete label from {}"
 msgstr "Label verwijderen uit {}"
 
-#: ui/components/sidebar-controls.slint:508
+#: ui/components/sidebar-controls.slint:535
 msgid "Send / Receive"
 msgstr "Verzenden / ontvangen"
 
-#: ui/components/sidebar-controls.slint:514
+#: ui/components/sidebar-controls.slint:541
 msgid "Sign in again…"
 msgstr "Opnieuw aanmelden…"
 
-#: ui/components/sidebar-controls.slint:520
+#: ui/components/sidebar-controls.slint:547
 msgid "Account settings…"
 msgstr "Accountinstellingen…"
 
-#: ui/components/sidebar-controls.slint:534
+#: ui/components/sidebar-controls.slint:561
 msgid "Subscribe…"
 msgstr "Abonneren…"
 
-#: ui/components/sidebar-controls.slint:540
+#: ui/components/sidebar-controls.slint:567
 msgid "New folder…"
 msgstr "Nieuwe directory…"
 
-#: ui/components/sidebar-controls.slint:548
+#: ui/components/sidebar-controls.slint:575
 msgid "Sort folders A to Z"
 msgstr "Directories sorteren van A tot Z"
 
-#: ui/components/sidebar-controls.slint:570
+#: ui/components/sidebar-controls.slint:597
 msgid "Remove account…"
 msgstr "Account verwijderen…"
 
@@ -3939,7 +3939,7 @@ msgstr "Belangrijk"
 msgid "Other"
 msgstr "Overig"
 
-#: ui/components/sidebar.slint:456 ui/components/sidebar.slint:640
+#: ui/components/sidebar.slint:456 ui/components/sidebar.slint:643
 #: ui/views/mail-reading-pane.slint:1000
 msgid "Labels"
 msgstr "Labels"
@@ -3952,24 +3952,24 @@ msgstr "Globaal label {}"
 msgid "ACCOUNTS"
 msgstr "ACCOUNTS"
 
-#: ui/components/sidebar.slint:548 ui/views/contacts-view.slint:254
+#: ui/components/sidebar.slint:549 ui/views/contacts-view.slint:254
 msgid "Favorites"
 msgstr "Favorieten"
 
-#: ui/components/sidebar.slint:660
+#: ui/components/sidebar.slint:663
 msgid "{} label, {} account"
 msgstr "Label {}, account {}"
 
-#: ui/components/sidebar.slint:702 ui/dialogs/folder-dialog.slint:30
+#: ui/components/sidebar.slint:705 ui/dialogs/folder-dialog.slint:30
 #: ui/views/files-view.slint:373 ui/views/files-view.slint:597
 msgid "New folder"
 msgstr "Nieuwe directory"
 
-#: ui/components/sidebar.slint:719 ui/dialogs/folder-dialog.slint:29
+#: ui/components/sidebar.slint:722 ui/dialogs/folder-dialog.slint:29
 msgid "New label"
 msgstr "Nieuw label"
 
-#: ui/components/sidebar.slint:739
+#: ui/components/sidebar.slint:742
 msgid "No folders found"
 msgstr "Geen directories gevonden"
 

@@ -27,6 +27,12 @@ export global MailDragApi {
     pure callback make-transfer(int, int) -> data-transfer;
     pure callback can-drop-on-mailbox(data-transfer, string, int, int) -> bool;
     callback drop-on-mailbox(data-transfer, string, int, int) -> bool;
+    // A folder dragged in the sidebar: (account, folder). Dropped on another
+    // folder of its account it moves inside it; on the account, to the top.
+    pure callback make-folder-transfer(int, int) -> data-transfer;
+    pure callback is-folder-transfer(data-transfer) -> bool;
+    pure callback can-drop-folder(data-transfer, int, int) -> bool;
+    callback drop-folder(data-transfer, int, int) -> bool;
 }
 
 // A folder "Move to folder…" offers, or an account heading above its folders.

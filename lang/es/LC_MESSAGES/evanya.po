@@ -2,7 +2,7 @@
 msgid ""
 msgstr ""
 "Project-Id-Version: evanya 0.1.0\n"
-"POT-Creation-Date: 2026-12-10 09:58+0000\n"
+"POT-Creation-Date: 2026-12-10 11:37+0000\n"
 "PO-Revision-Date: 2026-09-20 23:21+0000\n"
 "Last-Translator: Admin <admin@flectar.com>\n"
 "Language-Team: Spanish <https://translate.flectar.com/projects/flectar-mail/"
@@ -2261,7 +2261,7 @@ msgstr "¿Eliminar todo?"
 msgid "Permanently delete all messages in this folder?"
 msgstr "¿Eliminar permanentemente todos los mensajes de esta carpeta?"
 
-#: ui/app.slint:2960 ui/components/sidebar-controls.slint:226
+#: ui/app.slint:2960 ui/components/sidebar-controls.slint:234
 msgid "Delete all"
 msgstr "Eliminar todo"
 
@@ -3794,127 +3794,127 @@ msgstr "o"
 msgid "{}, {}"
 msgstr "{}, {}"
 
-#: ui/components/sidebar-controls.slint:183
+#: ui/components/sidebar-controls.slint:191
 msgid "Collapse label"
 msgstr "Contraer etiqueta"
 
-#: ui/components/sidebar-controls.slint:183
+#: ui/components/sidebar-controls.slint:191
 msgid "Expand label"
 msgstr "Expandir etiqueta"
 
-#: ui/components/sidebar-controls.slint:184
+#: ui/components/sidebar-controls.slint:192
 msgid "Collapse folder"
 msgstr "Contraer carpeta"
 
-#: ui/components/sidebar-controls.slint:184
+#: ui/components/sidebar-controls.slint:192
 msgid "Expand folder"
 msgstr "Expandir carpeta"
 
-#: ui/components/sidebar-controls.slint:199
+#: ui/components/sidebar-controls.slint:207
 msgid "Open"
 msgstr "Abrir"
 
-#: ui/components/sidebar-controls.slint:204
+#: ui/components/sidebar-controls.slint:212
 msgid "Update folder"
 msgstr "Actualizar carpeta"
 
-#: ui/components/sidebar-controls.slint:212
+#: ui/components/sidebar-controls.slint:220
 msgid "Mark all as read"
 msgstr "Marcar todo como leído"
 
-#: ui/components/sidebar-controls.slint:217
+#: ui/components/sidebar-controls.slint:225
 msgid "Search messages…"
 msgstr "Buscar mensajes…"
 
-#: ui/components/sidebar-controls.slint:224
+#: ui/components/sidebar-controls.slint:232
 msgid "Empty Trash…"
 msgstr "Vaciar la papelera…"
 
-#: ui/components/sidebar-controls.slint:225
+#: ui/components/sidebar-controls.slint:233
 msgid "Delete all…"
 msgstr "Eliminar todo…"
 
-#: ui/components/sidebar-controls.slint:239
+#: ui/components/sidebar-controls.slint:247
 msgid "New subfolder…"
 msgstr "Nueva subcarpeta…"
 
-#: ui/components/sidebar-controls.slint:245
+#: ui/components/sidebar-controls.slint:253
 msgid "Rename folder…"
 msgstr "Cambiar nombre de carpeta…"
 
-#: ui/components/sidebar-controls.slint:251
+#: ui/components/sidebar-controls.slint:259
 msgid "Move folder…"
 msgstr "Mover carpeta…"
 
-#: ui/components/sidebar-controls.slint:257
+#: ui/components/sidebar-controls.slint:265
 msgid "Move up"
 msgstr "Subir"
 
-#: ui/components/sidebar-controls.slint:263
+#: ui/components/sidebar-controls.slint:271
 msgid "Move down"
 msgstr "Bajar"
 
-#: ui/components/sidebar-controls.slint:269
+#: ui/components/sidebar-controls.slint:277
 msgid "Delete folder…"
 msgstr "Eliminar carpeta…"
 
-#: ui/components/sidebar-controls.slint:277
+#: ui/components/sidebar-controls.slint:285
 msgid "Remove from Favorites"
 msgstr "Quitar de Favoritos"
 
-#: ui/components/sidebar-controls.slint:277
+#: ui/components/sidebar-controls.slint:285
 msgid "Show in Favorites"
 msgstr "Mostrar en Favoritos"
 
-#: ui/components/sidebar-controls.slint:286 ui/views/files-view.slint:615
+#: ui/components/sidebar-controls.slint:294 ui/views/files-view.slint:615
 msgid "Properties…"
 msgstr "Propiedades…"
 
-#: ui/components/sidebar-controls.slint:324
+#: ui/components/sidebar-controls.slint:332
 msgid "New nested label"
 msgstr "Nueva etiqueta anidada"
 
-#: ui/components/sidebar-controls.slint:330
+#: ui/components/sidebar-controls.slint:338
 msgid "Edit global label…"
 msgstr "Editar etiqueta global…"
 
-#: ui/components/sidebar-controls.slint:330
+#: ui/components/sidebar-controls.slint:338
 msgid "Edit label in {}…"
 msgstr "Editar etiqueta en {}…"
 
-#: ui/components/sidebar-controls.slint:335
+#: ui/components/sidebar-controls.slint:343
 msgid "Delete global label"
 msgstr "Eliminar etiqueta global"
 
-#: ui/components/sidebar-controls.slint:335
+#: ui/components/sidebar-controls.slint:343
 msgid "Delete label from {}"
 msgstr "Eliminar etiqueta de {}"
 
-#: ui/components/sidebar-controls.slint:508
+#: ui/components/sidebar-controls.slint:535
 msgid "Send / Receive"
 msgstr "Enviar / Recibir"
 
-#: ui/components/sidebar-controls.slint:514
+#: ui/components/sidebar-controls.slint:541
 msgid "Sign in again…"
 msgstr "Volver a iniciar sesión…"
 
-#: ui/components/sidebar-controls.slint:520
+#: ui/components/sidebar-controls.slint:547
 msgid "Account settings…"
 msgstr "Configuración de la cuenta…"
 
-#: ui/components/sidebar-controls.slint:534
+#: ui/components/sidebar-controls.slint:561
 msgid "Subscribe…"
 msgstr "Suscribirse…"
 
-#: ui/components/sidebar-controls.slint:540
+#: ui/components/sidebar-controls.slint:567
 msgid "New folder…"
 msgstr "Nueva carpeta…"
 
-#: ui/components/sidebar-controls.slint:548
+#: ui/components/sidebar-controls.slint:575
 msgid "Sort folders A to Z"
 msgstr "Ordenar carpetas de la A a la Z"
 
-#: ui/components/sidebar-controls.slint:570
+#: ui/components/sidebar-controls.slint:597
 msgid "Remove account…"
 msgstr "Quitar cuenta…"
 
@@ -3963,7 +3963,7 @@ msgstr "Importante"
 msgid "Other"
 msgstr "Otros"
 
-#: ui/components/sidebar.slint:456 ui/components/sidebar.slint:640
+#: ui/components/sidebar.slint:456 ui/components/sidebar.slint:643
 #: ui/views/mail-reading-pane.slint:1000
 msgid "Labels"
 msgstr "Etiquetas"
@@ -3976,24 +3976,24 @@ msgstr "Etiqueta global {}"
 msgid "ACCOUNTS"
 msgstr "CUENTAS"
 
-#: ui/components/sidebar.slint:548 ui/views/contacts-view.slint:254
+#: ui/components/sidebar.slint:549 ui/views/contacts-view.slint:254
 msgid "Favorites"
 msgstr "Favoritos"
 
-#: ui/components/sidebar.slint:660
+#: ui/components/sidebar.slint:663
 msgid "{} label, {} account"
 msgstr "Etiqueta {}, cuenta {}"
 
-#: ui/components/sidebar.slint:702 ui/dialogs/folder-dialog.slint:30
+#: ui/components/sidebar.slint:705 ui/dialogs/folder-dialog.slint:30
 #: ui/views/files-view.slint:373 ui/views/files-view.slint:597
 msgid "New folder"
 msgstr "Nueva carpeta"
 
-#: ui/components/sidebar.slint:719 ui/dialogs/folder-dialog.slint:29
+#: ui/components/sidebar.slint:722 ui/dialogs/folder-dialog.slint:29
 msgid "New label"
 msgstr "Nueva etiqueta"
 
-#: ui/components/sidebar.slint:739
+#: ui/components/sidebar.slint:742
 msgid "No folders found"
 msgstr "No se encontraron carpetas"
 

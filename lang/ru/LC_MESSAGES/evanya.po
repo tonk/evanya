@@ -5,7 +5,7 @@
 msgid ""
 msgstr ""
 "Project-Id-Version: evanya 0.1.0\n"
-"POT-Creation-Date: 2026-12-10 09:58+0000\n"
+"POT-Creation-Date: 2026-12-10 11:37+0000\n"
 "PO-Revision-Date: 2026-10-08 15:11+0000\n"
 "Last-Translator: Flectar contributors\n"
 "Language-Team: Russian <ru@li.org>\n"
@@ -2245,7 +2245,7 @@ msgstr "Удалить всё?"
 msgid "Permanently delete all messages in this folder?"
 msgstr "Безвозвратно удалить все сообщения в этой папке?"
 
-#: ui/app.slint:2960 ui/components/sidebar-controls.slint:226
+#: ui/app.slint:2960 ui/components/sidebar-controls.slint:234
 msgid "Delete all"
 msgstr "Удалить всё"
 
@@ -3774,127 +3774,127 @@ msgstr "или"
 msgid "{}, {}"
 msgstr "{}, {}"
 
-#: ui/components/sidebar-controls.slint:183
+#: ui/components/sidebar-controls.slint:191
 msgid "Collapse label"
 msgstr "Свернуть метку"
 
-#: ui/components/sidebar-controls.slint:183
+#: ui/components/sidebar-controls.slint:191
 msgid "Expand label"
 msgstr "Развернуть метку"
 
-#: ui/components/sidebar-controls.slint:184
+#: ui/components/sidebar-controls.slint:192
 msgid "Collapse folder"
 msgstr "Свернуть папку"
 
-#: ui/components/sidebar-controls.slint:184
+#: ui/components/sidebar-controls.slint:192
 msgid "Expand folder"
 msgstr "Развернуть папку"
 
-#: ui/components/sidebar-controls.slint:199
+#: ui/components/sidebar-controls.slint:207
 msgid "Open"
 msgstr "Открыть"
 
-#: ui/components/sidebar-controls.slint:204
+#: ui/components/sidebar-controls.slint:212
 msgid "Update folder"
 msgstr "Обновить папку"
 
-#: ui/components/sidebar-controls.slint:212
+#: ui/components/sidebar-controls.slint:220
 msgid "Mark all as read"
 msgstr "Отметить всё как прочитанное"
 
-#: ui/components/sidebar-controls.slint:217
+#: ui/components/sidebar-controls.slint:225
 msgid "Search messages…"
 msgstr "Поиск сообщений…"
 
-#: ui/components/sidebar-controls.slint:224
+#: ui/components/sidebar-controls.slint:232
 msgid "Empty Trash…"
 msgstr "Очистить корзину…"
 
-#: ui/components/sidebar-controls.slint:225
+#: ui/components/sidebar-controls.slint:233
 msgid "Delete all…"
 msgstr "Удалить всё…"
 
-#: ui/components/sidebar-controls.slint:239
+#: ui/components/sidebar-controls.slint:247
 msgid "New subfolder…"
 msgstr "Новая вложенная папка…"
 
-#: ui/components/sidebar-controls.slint:245
+#: ui/components/sidebar-controls.slint:253
 msgid "Rename folder…"
 msgstr "Переименовать папку…"
 
-#: ui/components/sidebar-controls.slint:251
+#: ui/components/sidebar-controls.slint:259
 msgid "Move folder…"
 msgstr "Переместить папку…"
 
-#: ui/components/sidebar-controls.slint:257
+#: ui/components/sidebar-controls.slint:265
 msgid "Move up"
 msgstr "Вверх"
 
-#: ui/components/sidebar-controls.slint:263
+#: ui/components/sidebar-controls.slint:271
 msgid "Move down"
 msgstr "Вниз"
 
-#: ui/components/sidebar-controls.slint:269
+#: ui/components/sidebar-controls.slint:277
 msgid "Delete folder…"
 msgstr "Удалить папку…"
 
-#: ui/components/sidebar-controls.slint:277
+#: ui/components/sidebar-controls.slint:285
 msgid "Remove from Favorites"
 msgstr "Убрать из избранного"
 
-#: ui/components/sidebar-controls.slint:277
+#: ui/components/sidebar-controls.slint:285
 msgid "Show in Favorites"
 msgstr "Показать в избранном"
 
-#: ui/components/sidebar-controls.slint:286 ui/views/files-view.slint:615
+#: ui/components/sidebar-controls.slint:294 ui/views/files-view.slint:615
 msgid "Properties…"
 msgstr "Свойства…"
 
-#: ui/components/sidebar-controls.slint:324
+#: ui/components/sidebar-controls.slint:332
 msgid "New nested label"
 msgstr "Новая вложенная метка"
 
-#: ui/components/sidebar-controls.slint:330
+#: ui/components/sidebar-controls.slint:338
 msgid "Edit global label…"
 msgstr "Изменить глобальную метку…"
 
-#: ui/components/sidebar-controls.slint:330
+#: ui/components/sidebar-controls.slint:338
 msgid "Edit label in {}…"
 msgstr "Изменить метку в {}…"
 
-#: ui/components/sidebar-controls.slint:335
+#: ui/components/sidebar-controls.slint:343
 msgid "Delete global label"
 msgstr "Удалить глобальную метку"
 
-#: ui/components/sidebar-controls.slint:335
+#: ui/components/sidebar-controls.slint:343
 msgid "Delete label from {}"
 msgstr "Удалить метку из {}"
 
-#: ui/components/sidebar-controls.slint:508
+#: ui/components/sidebar-controls.slint:535
 msgid "Send / Receive"
 msgstr "Отправить / получить"
 
-#: ui/components/sidebar-controls.slint:514
+#: ui/components/sidebar-controls.slint:541
 msgid "Sign in again…"
 msgstr "Войти снова…"
 
-#: ui/components/sidebar-controls.slint:520
+#: ui/components/sidebar-controls.slint:547
 msgid "Account settings…"
 msgstr "Настройки учётной записи…"
 
-#: ui/components/sidebar-controls.slint:534
+#: ui/components/sidebar-controls.slint:561
 msgid "Subscribe…"
 msgstr "Подписаться…"
 
-#: ui/components/sidebar-controls.slint:540
+#: ui/components/sidebar-controls.slint:567
 msgid "New folder…"
 msgstr "Новая папка…"
 
-#: ui/components/sidebar-controls.slint:548
+#: ui/components/sidebar-controls.slint:575
 msgid "Sort folders A to Z"
 msgstr "Сортировать папки от А до Я"
 
-#: ui/components/sidebar-controls.slint:570
+#: ui/components/sidebar-controls.slint:597
 msgid "Remove account…"
 msgstr "Удалить учётную запись…"
 
@@ -3943,7 +3943,7 @@ msgstr "Важное"
 msgid "Other"
 msgstr "Прочее"
 
-#: ui/components/sidebar.slint:456 ui/components/sidebar.slint:640
+#: ui/components/sidebar.slint:456 ui/components/sidebar.slint:643
 #: ui/views/mail-reading-pane.slint:1000
 msgid "Labels"
 msgstr "Метки"
@@ -3956,24 +3956,24 @@ msgstr "Глобальная метка {}"
 msgid "ACCOUNTS"
 msgstr "УЧЁТНЫЕ ЗАПИСИ"
 
-#: ui/components/sidebar.slint:548 ui/views/contacts-view.slint:254
+#: ui/components/sidebar.slint:549 ui/views/contacts-view.slint:254
 msgid "Favorites"
 msgstr "Избранное"
 
-#: ui/components/sidebar.slint:660
+#: ui/components/sidebar.slint:663
 msgid "{} label, {} account"
 msgstr "Меток: {}, учётных записей: {}"
 
-#: ui/components/sidebar.slint:702 ui/dialogs/folder-dialog.slint:30
+#: ui/components/sidebar.slint:705 ui/dialogs/folder-dialog.slint:30
 #: ui/views/files-view.slint:373 ui/views/files-view.slint:597
 msgid "New folder"
 msgstr "Новая папка"
 
-#: ui/components/sidebar.slint:719 ui/dialogs/folder-dialog.slint:29
+#: ui/components/sidebar.slint:722 ui/dialogs/folder-dialog.slint:29
 msgid "New label"
 msgstr "Новая метка"
 
-#: ui/components/sidebar.slint:739
+#: ui/components/sidebar.slint:742
 msgid "No folders found"
 msgstr "Папки не найдены"
 

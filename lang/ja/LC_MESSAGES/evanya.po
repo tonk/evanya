@@ -2,7 +2,7 @@
 msgid ""
 msgstr ""
 "Project-Id-Version: evanya 0.1.0\n"
-"POT-Creation-Date: 2026-12-10 09:58+0000\n"
+"POT-Creation-Date: 2026-12-10 11:37+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: Automatically generated\n"
 "Language-Team: none\n"
@@ -2194,7 +2194,7 @@ msgstr ""
 msgid "Permanently delete all messages in this folder?"
 msgstr ""
 
-#: ui/app.slint:2960 ui/components/sidebar-controls.slint:226
+#: ui/app.slint:2960 ui/components/sidebar-controls.slint:234
 msgid "Delete all"
 msgstr ""
 
@@ -3659,127 +3659,127 @@ msgstr ""
 msgid "{}, {}"
 msgstr ""
 
-#: ui/components/sidebar-controls.slint:183
+#: ui/components/sidebar-controls.slint:191
 msgid "Collapse label"
 msgstr ""
 
-#: ui/components/sidebar-controls.slint:183
+#: ui/components/sidebar-controls.slint:191
 msgid "Expand label"
 msgstr ""
 
-#: ui/components/sidebar-controls.slint:184
+#: ui/components/sidebar-controls.slint:192
 msgid "Collapse folder"
 msgstr ""
 
-#: ui/components/sidebar-controls.slint:184
+#: ui/components/sidebar-controls.slint:192
 msgid "Expand folder"
 msgstr ""
 
-#: ui/components/sidebar-controls.slint:199
+#: ui/components/sidebar-controls.slint:207
 msgid "Open"
 msgstr ""
 
-#: ui/components/sidebar-controls.slint:204
+#: ui/components/sidebar-controls.slint:212
 msgid "Update folder"
 msgstr ""
 
-#: ui/components/sidebar-controls.slint:212
+#: ui/components/sidebar-controls.slint:220
 msgid "Mark all as read"
 msgstr ""
 
-#: ui/components/sidebar-controls.slint:217
+#: ui/components/sidebar-controls.slint:225
 msgid "Search messages…"
 msgstr ""
 
-#: ui/components/sidebar-controls.slint:224
+#: ui/components/sidebar-controls.slint:232
 msgid "Empty Trash…"
 msgstr ""
 
-#: ui/components/sidebar-controls.slint:225
+#: ui/components/sidebar-controls.slint:233
 msgid "Delete all…"
 msgstr ""
 
-#: ui/components/sidebar-controls.slint:239
+#: ui/components/sidebar-controls.slint:247
 msgid "New subfolder…"
 msgstr ""
 
-#: ui/components/sidebar-controls.slint:245
+#: ui/components/sidebar-controls.slint:253
 msgid "Rename folder…"
 msgstr ""
 
-#: ui/components/sidebar-controls.slint:251
+#: ui/components/sidebar-controls.slint:259
 msgid "Move folder…"
 msgstr ""
 
-#: ui/components/sidebar-controls.slint:257
+#: ui/components/sidebar-controls.slint:265
 msgid "Move up"
 msgstr ""
 
-#: ui/components/sidebar-controls.slint:263
+#: ui/components/sidebar-controls.slint:271
 msgid "Move down"
 msgstr ""
 
-#: ui/components/sidebar-controls.slint:269
+#: ui/components/sidebar-controls.slint:277
 msgid "Delete folder…"
 msgstr ""
 
-#: ui/components/sidebar-controls.slint:277
+#: ui/components/sidebar-controls.slint:285
 msgid "Remove from Favorites"
 msgstr ""
 
-#: ui/components/sidebar-controls.slint:277
+#: ui/components/sidebar-controls.slint:285
 msgid "Show in Favorites"
 msgstr ""
 
-#: ui/components/sidebar-controls.slint:286 ui/views/files-view.slint:615
+#: ui/components/sidebar-controls.slint:294 ui/views/files-view.slint:615
 msgid "Properties…"
 msgstr ""
 
-#: ui/components/sidebar-controls.slint:324
+#: ui/components/sidebar-controls.slint:332
 msgid "New nested label"
 msgstr ""
 
-#: ui/components/sidebar-controls.slint:330
+#: ui/components/sidebar-controls.slint:338
 msgid "Edit global label…"
 msgstr "グローバルラベルを編集…"
 
-#: ui/components/sidebar-controls.slint:330
+#: ui/components/sidebar-controls.slint:338
 msgid "Edit label in {}…"
 msgstr "{} のラベルを編集…"
 
-#: ui/components/sidebar-controls.slint:335
+#: ui/components/sidebar-controls.slint:343
 msgid "Delete global label"
 msgstr ""
 
-#: ui/components/sidebar-controls.slint:335
+#: ui/components/sidebar-controls.slint:343
 msgid "Delete label from {}"
 msgstr ""
 
-#: ui/components/sidebar-controls.slint:508
+#: ui/components/sidebar-controls.slint:535
 msgid "Send / Receive"
 msgstr ""
 
-#: ui/components/sidebar-controls.slint:514
+#: ui/components/sidebar-controls.slint:541
 msgid "Sign in again…"
 msgstr ""
 
-#: ui/components/sidebar-controls.slint:520
+#: ui/components/sidebar-controls.slint:547
 msgid "Account settings…"
 msgstr ""
 
-#: ui/components/sidebar-controls.slint:534
+#: ui/components/sidebar-controls.slint:561
 msgid "Subscribe…"
 msgstr "購読…"
 
-#: ui/components/sidebar-controls.slint:540
+#: ui/components/sidebar-controls.slint:567
 msgid "New folder…"
 msgstr ""
 
-#: ui/components/sidebar-controls.slint:548
+#: ui/components/sidebar-controls.slint:575
 msgid "Sort folders A to Z"
 msgstr ""
 
-#: ui/components/sidebar-controls.slint:570
+#: ui/components/sidebar-controls.slint:597
 msgid "Remove account…"
 msgstr ""
 
@@ -3828,7 +3828,7 @@ msgstr ""
 msgid "Other"
 msgstr ""
 
-#: ui/components/sidebar.slint:456 ui/components/sidebar.slint:640
+#: ui/components/sidebar.slint:456 ui/components/sidebar.slint:643
 #: ui/views/mail-reading-pane.slint:1000
 msgid "Labels"
 msgstr ""
@@ -3841,24 +3841,24 @@ msgstr ""
 msgid "ACCOUNTS"
 msgstr ""
 
-#: ui/components/sidebar.slint:548 ui/views/contacts-view.slint:254
+#: ui/components/sidebar.slint:549 ui/views/contacts-view.slint:254
 msgid "Favorites"
 msgstr ""
 
-#: ui/components/sidebar.slint:660
+#: ui/components/sidebar.slint:663
 msgid "{} label, {} account"
 msgstr ""
 
-#: ui/components/sidebar.slint:702 ui/dialogs/folder-dialog.slint:30
+#: ui/components/sidebar.slint:705 ui/dialogs/folder-dialog.slint:30
 #: ui/views/files-view.slint:373 ui/views/files-view.slint:597
 msgid "New folder"
 msgstr ""
 
-#: ui/components/sidebar.slint:719 ui/dialogs/folder-dialog.slint:29
+#: ui/components/sidebar.slint:722 ui/dialogs/folder-dialog.slint:29
 msgid "New label"
 msgstr ""
 
-#: ui/components/sidebar.slint:739
+#: ui/components/sidebar.slint:742
 msgid "No folders found"
 msgstr ""
 

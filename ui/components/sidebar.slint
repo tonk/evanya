@@ -536,6 +536,7 @@ export component MailSidebar inherits CollapsibleWorkspaceSidebar {
                         account-can-create-folder: entry.mailbox.can_create_children;
                         account-can-move-up: entry.mailbox.can_move_up;
                         account-can-move-down: entry.mailbox.can_move_down;
+                        folder-drop-enabled: true;
                         toggled(open) => { root.toggle-section(entry.key, open); }
                         new-folder(account-id) => { root.request-create-folder(account-id, -1, ""); }
                     }
@@ -582,6 +583,8 @@ export component MailSidebar inherits CollapsibleWorkspaceSidebar {
                         can-create-child: entry.mailbox.can_create_children;
                         can-rename: !entry.mailbox.is_standard && entry.mailbox.can_rename;
                         can-delete: !entry.mailbox.is_standard && entry.mailbox.can_delete;
+                        folder-draggable: entry.kind == SidebarRowKind.folder && !root.touch-mode
+                            && !entry.mailbox.is_standard && entry.mailbox.can_rename;
                         mail-drop-enabled: entry.mailbox.is_selectable
                             && ((entry.mailbox.folder_id >= 0
                             && entry.mailbox.label != "Sent"
