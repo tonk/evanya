@@ -118,7 +118,7 @@ slint = { version = "1.18.1", default-features = false, features = [
     "unstable-fontique-011",
     "compat-1-2",
 ] }
-tokio = { version = "1", features = ["rt-multi-thread", "sync", "time", "net", "io-util", "fs", "process"] }
+tokio = { version = "1", features = ["rt-multi-thread", "sync", "time", "net", "io-util", "fs", "process", "signal"] }
 tracing.workspace = true
 tracing-subscriber = { version = "0.3", features = ["env-filter"] }
 unicode-properties = { version = "0.1", default-features = false, features = ["emoji"] }

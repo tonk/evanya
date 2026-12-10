@@ -80,6 +80,7 @@ mod screenshot_frameless;
 mod screenshot_traffic_lights;
 mod settings_controller;
 mod setup_sync;
+mod shutdown_signals;
 mod sidebar_model;
 mod signature_markup;
 #[cfg(desktop)]
@@ -9388,6 +9389,8 @@ pub fn run(platform: PlatformContext) -> Result<(), Box<dyn std::error::Error>> 
     // documented multi-component pattern; calling AppWindow::run() here would
     // redundantly show the main window a second time. A start in the tray has
     // no visible window, so only an explicit quit may end the loop.
+    // Logout and shutdown end the event loop too, so the databases close.
+    shutdown_signals::quit_on_termination(&runtime);
     startup_metrics.emit("event_loop_entered", serde_json::Value::Null);
     let event_loop_result = if benchmark_tray || start_hidden {
         slint::run_event_loop_until_quit()
