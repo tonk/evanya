@@ -741,6 +741,14 @@ pub struct Core {
 }
 
 impl Core {
+    /// Close every store before the process exits, so the next launch
+    /// opens clean databases instead of checking them for damage.
+    pub async fn close(&self) {
+        self.db.close().await;
+        self.calendar_db.close().await;
+        self.files_db.close().await;
+    }
+
     #[cfg(desktop)]
     pub async fn start(paths: Paths) -> Result<Core> {
         Self::start_with_platform(

@@ -9396,6 +9396,20 @@ pub fn run(platform: PlatformContext) -> Result<(), Box<dyn std::error::Error>> 
     };
     // Timers stop with the event loop, so a pending tab save is written now.
     app.global::<TabsUi>().invoke_flush();
+    // Close the databases, or SQLite leaves its write-ahead log behind and
+    // the next launch spends seconds checking the mail store for damage.
+    // Bounded, so a long sync step cannot keep the process alive.
+    let core = state.borrow().core.clone();
+    if let Some(core) = core {
+        let closed = runtime.block_on(async {
+            tokio::time::timeout(std::time::Duration::from_secs(5), core.close()).await
+        });
+        if closed.is_err() {
+            tracing::warn!("the databases did not close within 5 seconds");
+        } else {
+            tracing::info!("databases closed");
+        }
+    }
     event_loop_result.map_err(|error| {
         renderer_preferences::startup_error(error, use_wgpu && !gpu_startup_completed.get())
     })?;

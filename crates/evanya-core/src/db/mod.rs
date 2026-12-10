@@ -26,6 +26,8 @@ type Job = Box<dyn FnOnce(Result<&mut Connection>) + Send + 'static>;
 enum Command {
     Run(Job),
     Release(oneshot::Sender<()>),
+    /// Close the connection and end the thread: the store is shutting down.
+    Close(oneshot::Sender<()>),
     Inspect(oneshot::Sender<Result<Option<SqliteCacheUsage>>>),
 }
 
@@ -108,6 +110,11 @@ fn spawn_conn_thread(
                         // while a transaction or result is still using it.
                         connection.take();
                         let _ = done.send(());
+                    }
+                    Command::Close(done) => {
+                        drop(connection.take());
+                        let _ = done.send(());
+                        break;
                     }
                     Command::Inspect(reply) => {
                         let _ = reply.send(connection.as_ref().map(sqlite_cache_usage).transpose());
@@ -416,6 +423,35 @@ impl Db {
         }
     }
 
+    /// Close the store's connections and end its threads, so SQLite folds
+    /// the write-ahead log back into the database and removes it. The next
+    /// launch then sees a clean shutdown and skips the integrity scan. Work
+    /// queued before this still runs; later work fails.
+    pub async fn close(&self) {
+        let db = match &self.lazy {
+            Some(store) => match store.opened.get() {
+                Some(db) => db,
+                None => return,
+            },
+            None => self,
+        };
+        let (Some(writer), Some(reader)) = (db.write_tx.as_ref(), db.read_tx.as_ref()) else {
+            return;
+        };
+        for tx in [
+            Some(writer),
+            (!reader.same_channel(writer)).then_some(reader),
+        ]
+        .into_iter()
+        .flatten()
+        {
+            let (done, wait) = oneshot::channel();
+            if tx.send(Command::Close(done)).await.is_ok() {
+                let _ = wait.await;
+            }
+        }
+    }
+
     /// Release resident connections without opening an unused product store.
     /// A subsequent job reopens its connection with the normal profile.
     pub async fn release_idle_connections(&self) -> Result<()> {
@@ -678,6 +714,39 @@ pub(crate) mod testutil {
 mod connection_profile_tests {
     use super::Db;
     use rusqlite::config::DbConfig;
+
+    #[tokio::test]
+    async fn closing_removes_the_write_ahead_log_so_the_next_open_is_clean() {
+        let temp = tempfile::tempdir().unwrap();
+        let path = temp.path().join("mail.db");
+        let wal = temp.path().join("mail.db-wal");
+        let mail = Db::open(&path).unwrap();
+        mail.write(|conn| {
+            conn.execute_batch(
+                "CREATE TABLE closing_probe (x); INSERT INTO closing_probe VALUES (1);",
+            )?;
+            Ok(())
+        })
+        .await
+        .unwrap();
+        mail.read(|_| Ok(())).await.unwrap();
+        assert!(wal.exists(), "a live store keeps its write-ahead log");
+
+        mail.close().await;
+        assert!(!wal.exists(), "a closed store leaves no write-ahead log");
+        assert!(mail.read(|_| Ok(())).await.is_err());
+        // Closing twice is harmless.
+        mail.close().await;
+
+        let reopened = Db::open(&path).unwrap();
+        let count: i64 = reopened
+            .read(
+                |conn| Ok(conn.query_row("SELECT COUNT(*) FROM closing_probe", [], |r| r.get(0))?),
+            )
+            .await
+            .unwrap();
+        assert_eq!(count, 1);
+    }
 
     #[tokio::test]
     async fn cache_diagnostic_tracks_live_connections_without_reopening_them() {

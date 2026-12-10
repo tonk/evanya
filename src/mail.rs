@@ -458,6 +458,11 @@ pub struct AccountSnapshot {
 }
 
 impl CoreMailSource {
+    /// Close the stores before the process exits; see [`Core::close`].
+    pub async fn close(&self) {
+        self.core.close().await;
+    }
+
     pub fn account_revision(&self) -> u64 {
         self.account_revision
             .load(std::sync::atomic::Ordering::Acquire)
