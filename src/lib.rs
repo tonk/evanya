@@ -1804,6 +1804,8 @@ pub fn run(platform: PlatformContext) -> Result<(), Box<dyn std::error::Error>> 
     };
 
     app_log::init(&platform.paths.data_dir);
+    // `{version}` in a mail header is the app's version, not the core's.
+    evanya_core::set_app_version(env!("CARGO_PKG_VERSION"));
     spellcheck::set_data_dir(&platform.paths.data_dir);
     let renderer_preference_path = platform.paths.data_dir.join("renderer.json");
     let tabs_path = platform.paths.data_dir.join("tabs.json");

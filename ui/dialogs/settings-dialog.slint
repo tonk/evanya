@@ -2668,8 +2668,14 @@ export component SettingsDialog inherits Rectangle {
                                     TextEdit {
                                         height: 110px;
                                         text <=> root.custom_headers_text;
-                                        placeholder-text: "Organization: Example Ltd\nX-Mailer: Evanya";
+                                        placeholder-text: "Organization: Example Ltd\nX-Mailer: Evanya {version} ({display}; {distro}; {arch})";
                                         edited => { root.custom_headers_saved = false; }
+                                    }
+                                    Text {
+                                        text: @tr("In a value, {{version}} becomes Evanya's version, {{os}} the operating system, {{distro}} the Linux distribution, {{display}} the display system (Wayland or X11) and {{arch}} the processor type, filled in when the message is sent.");
+                                        color: root.faint-text;
+                                        font-size: TypeScale.caption;
+                                        wrap: word-wrap;
                                     }
                                     if root.custom_headers_error != "" : Text {
                                         text: root.custom_headers_error;

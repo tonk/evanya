@@ -2,7 +2,7 @@
 msgid ""
 msgstr ""
 "Project-Id-Version: evanya 0.1.0\n"
-"POT-Creation-Date: 2026-12-10 07:38+0000\n"
+"POT-Creation-Date: 2026-12-10 09:58+0000\n"
 "PO-Revision-Date: 2026-10-14 08:37+0000\n"
 "Last-Translator: Cyril Hansen <cyril.hansen@gmail.com>\n"
 "Language-Team: French <https://translate.flectar.com/projects/flectar-mail/"
@@ -1684,7 +1684,7 @@ msgstr "Synchronisation terminée, mais échec de l’actualisation : {}"
 msgid "Sync complete."
 msgstr "Synchronisation terminée."
 
-#: ui/app.slint:541 ui/dialogs/settings-dialog.slint:2941
+#: ui/app.slint:541 ui/dialogs/settings-dialog.slint:2947
 #, fuzzy
 msgid "Sync failed: {}"
 msgstr "Échec de la synchronisation : {}"
@@ -2423,8 +2423,8 @@ msgstr ""
 #: ui/app.slint:2246 ui/components/account-mail-preferences.slint:210
 #: ui/dialogs/folder-menu-dialogs.slint:77 ui/dialogs/move-dialog.slint:86
 #: ui/dialogs/search-dialog.slint:253 ui/dialogs/settings-dialog.slint:2374
-#: ui/dialogs/settings-dialog.slint:3332 ui/dialogs/settings-dialog.slint:3655
-#: ui/views/files-view.slint:491 ui/views/mail-reading-pane.slint:2262
+#: ui/dialogs/settings-dialog.slint:3338 ui/dialogs/settings-dialog.slint:3661
+#: ui/views/files-view.slint:491 ui/views/mail-reading-pane.slint:2264
 #, fuzzy
 msgid "Cancel"
 msgstr "Annuler"
@@ -2507,27 +2507,27 @@ msgstr ""
 msgid "Delete all"
 msgstr ""
 
-#: ui/app.slint:2979 ui/dialogs/settings-dialog.slint:3763
+#: ui/app.slint:2979 ui/dialogs/settings-dialog.slint:3769
 #, fuzzy
 msgid "Remove account?"
 msgstr "Supprimer le compte ?"
 
-#: ui/app.slint:2981 ui/dialogs/settings-dialog.slint:3765
+#: ui/app.slint:2981 ui/dialogs/settings-dialog.slint:3771
 #, fuzzy
 msgid "Remove this account and its downloaded mail from this device."
 msgstr "Supprimer ce compte et ses messages téléchargés de cet appareil."
 
-#: ui/app.slint:2982 ui/dialogs/settings-dialog.slint:3768
+#: ui/app.slint:2982 ui/dialogs/settings-dialog.slint:3774
 #, fuzzy
 msgid "Messages on the mail server will not be deleted."
 msgstr "Les messages sur le serveur de messagerie ne seront pas supprimés."
 
-#: ui/app.slint:2983 ui/dialogs/settings-dialog.slint:3773
+#: ui/app.slint:2983 ui/dialogs/settings-dialog.slint:3779
 #, fuzzy
 msgid "Remove account"
 msgstr "Supprimer le compte"
 
-#: ui/app.slint:2984 ui/dialogs/settings-dialog.slint:3774
+#: ui/app.slint:2984 ui/dialogs/settings-dialog.slint:3780
 #, fuzzy
 msgid "Keep account"
 msgstr "Conserver le compte"
@@ -2637,7 +2637,7 @@ msgid "Invitations for events you create here are sent from {}."
 msgstr ""
 
 #: ui/components/account-calendars.slint:264
-#: ui/dialogs/settings-dialog.slint:3260
+#: ui/dialogs/settings-dialog.slint:3266
 msgid "Add CalDAV calendar"
 msgstr ""
 
@@ -2820,7 +2820,7 @@ msgstr ""
 "message."
 
 #: ui/components/account-mail-preferences.slint:203
-#: ui/dialogs/settings-dialog.slint:3430 ui/views/onboarding-view.slint:276
+#: ui/dialogs/settings-dialog.slint:3436 ui/views/onboarding-view.slint:276
 #, fuzzy
 msgid "Email address"
 msgstr "Adresse e-mail"
@@ -3151,7 +3151,7 @@ msgid "Export decrypted message"
 msgstr "Exporter le message déchiffré"
 
 #: ui/components/account-mail-preferences.slint:358
-#: ui/dialogs/import-dialog.slint:317 ui/dialogs/settings-dialog.slint:3406
+#: ui/dialogs/import-dialog.slint:317 ui/dialogs/settings-dialog.slint:3412
 #: ui/views/files-view.slint:524 ui/views/files-view.slint:714
 #: ui/window-chrome.slint:201
 #, fuzzy
@@ -3426,7 +3426,7 @@ msgstr "Masquer les calendriers"
 msgid "Zoom out"
 msgstr "Réduire le zoom"
 
-#: ui/components/calendar.slint:689 ui/dialogs/settings-dialog.slint:2871
+#: ui/components/calendar.slint:689 ui/dialogs/settings-dialog.slint:2877
 msgid "Reset zoom"
 msgstr ""
 
@@ -3729,34 +3729,34 @@ msgstr "Quel est l’objet de cet e-mail ?"
 msgid "Confirm"
 msgstr "Confirmer"
 
-#: ui/components/controls.slint:94 ui/components/controls.slint:193
+#: ui/components/controls.slint:94 ui/components/controls.slint:197
 msgid "Cut"
 msgstr ""
 
-#: ui/components/controls.slint:96 ui/components/controls.slint:195
+#: ui/components/controls.slint:96 ui/components/controls.slint:199
 msgid "Paste"
 msgstr ""
 
-#: ui/components/controls.slint:98 ui/components/controls.slint:197
+#: ui/components/controls.slint:98 ui/components/controls.slint:201
 msgid "Select all"
 msgstr ""
 
-#: ui/components/controls.slint:237
+#: ui/components/controls.slint:241
 #, fuzzy
 msgid "On"
 msgstr "Activé"
 
-#: ui/components/controls.slint:237 ui/dialogs/settings-dialog.slint:638
+#: ui/components/controls.slint:241 ui/dialogs/settings-dialog.slint:638
 #, fuzzy
 msgid "Off"
 msgstr "Désactivé"
 
-#: ui/components/controls.slint:285 ui/views/mail-list-pane.slint:780
+#: ui/components/controls.slint:289 ui/views/mail-list-pane.slint:780
 #, fuzzy
 msgid "Clear selection"
 msgstr "Effacer la sélection"
 
-#: ui/components/controls.slint:285
+#: ui/components/controls.slint:289
 #, fuzzy
 msgid "Select"
 msgstr "Sélectionner"
@@ -4566,7 +4566,7 @@ msgid "Files"
 msgstr "Fichiers"
 
 #: ui/components/tab-overview.slint:69 ui/dialogs/settings-dialog.slint:1032
-#: ui/dialogs/settings-dialog.slint:2430 ui/dialogs/settings-dialog.slint:3193
+#: ui/dialogs/settings-dialog.slint:2430 ui/dialogs/settings-dialog.slint:3199
 #, fuzzy
 msgid "Contacts"
 msgstr "Contacts"
@@ -4587,7 +4587,7 @@ msgid "Close tab"
 msgstr "Fermer l’onglet"
 
 #: ui/components/tab-overview.slint:198 ui/components/tab-overview.slint:222
-#: ui/dialogs/settings-dialog.slint:2874
+#: ui/dialogs/settings-dialog.slint:2880
 #, fuzzy
 msgid "Tabs"
 msgstr "Onglets"
@@ -4790,7 +4790,7 @@ msgid "Revert"
 msgstr "Annuler les modifications"
 
 #: ui/components/theme-editor.slint:785 ui/dialogs/settings-dialog.slint:2366
-#: ui/views/mail-reading-pane.slint:2267
+#: ui/views/mail-reading-pane.slint:2269
 #, fuzzy
 msgid "Save"
 msgstr "Enregistrer"
@@ -5058,13 +5058,13 @@ msgstr[0] ""
 msgstr[1] ""
 
 #: ui/dialogs/calendar-event-dialog.slint:216
-#: ui/dialogs/settings-dialog.slint:2778
+#: ui/dialogs/settings-dialog.slint:2784
 #, fuzzy
 msgid "Import"
 msgstr "Importer"
 
 #: ui/dialogs/folder-dialog.slint:31 ui/dialogs/folder-dialog.slint:62
-#: ui/views/mail-reading-pane.slint:2225
+#: ui/views/mail-reading-pane.slint:2227
 #, fuzzy
 msgid "Edit label"
 msgstr "Modifier l’étiquette"
@@ -5126,12 +5126,12 @@ msgstr "Créer à la racine"
 msgid "Inside “{}”"
 msgstr "Dans « {} »"
 
-#: ui/dialogs/folder-dialog.slint:141 ui/dialogs/settings-dialog.slint:3607
+#: ui/dialogs/folder-dialog.slint:141 ui/dialogs/settings-dialog.slint:3613
 #, fuzzy
 msgid "Color"
 msgstr "Couleur"
 
-#: ui/dialogs/folder-dialog.slint:168 ui/views/mail-reading-pane.slint:2225
+#: ui/dialogs/folder-dialog.slint:168 ui/views/mail-reading-pane.slint:2227
 #, fuzzy
 msgid "Create label"
 msgstr "Créer une étiquette"
@@ -5854,7 +5854,7 @@ msgstr "Enregistrer les paramètres"
 
 #: ui/dialogs/rendering-info-dialog.slint:25
 #: ui/views/mail-reading-pane.slint:419 ui/views/mail-reading-pane.slint:457
-#: ui/views/mail-reading-pane.slint:2144
+#: ui/views/mail-reading-pane.slint:2146
 #, fuzzy
 msgid "About email rendering"
 msgstr "À propos du rendu des e-mails"
@@ -6378,52 +6378,52 @@ msgstr ""
 msgid "about version credits contributors license flectar"
 msgstr "à propos version crédits contributeurs licence flectar"
 
-#: ui/dialogs/settings-dialog.slint:1026 ui/dialogs/settings-dialog.slint:3188
+#: ui/dialogs/settings-dialog.slint:1026 ui/dialogs/settings-dialog.slint:3194
 #, fuzzy
 msgid "SETTINGS"
 msgstr "PARAMÈTRES"
 
-#: ui/dialogs/settings-dialog.slint:1029 ui/dialogs/settings-dialog.slint:3190
+#: ui/dialogs/settings-dialog.slint:1029 ui/dialogs/settings-dialog.slint:3196
 #, fuzzy
 msgid "No settings found"
 msgstr "Aucun paramètre trouvé"
 
 #: ui/dialogs/settings-dialog.slint:1030 ui/dialogs/settings-dialog.slint:1070
-#: ui/dialogs/settings-dialog.slint:3191
+#: ui/dialogs/settings-dialog.slint:3197
 #, fuzzy
 msgid "General"
 msgstr "Général"
 
 #: ui/dialogs/settings-dialog.slint:1031 ui/dialogs/settings-dialog.slint:2020
-#: ui/dialogs/settings-dialog.slint:3192 ui/dialogs/settings-dialog.slint:3641
+#: ui/dialogs/settings-dialog.slint:3198 ui/dialogs/settings-dialog.slint:3647
 #, fuzzy
 msgid "Accounts"
 msgstr "Comptes"
 
-#: ui/dialogs/settings-dialog.slint:1033 ui/dialogs/settings-dialog.slint:2802
-#: ui/dialogs/settings-dialog.slint:3194
+#: ui/dialogs/settings-dialog.slint:1033 ui/dialogs/settings-dialog.slint:2808
+#: ui/dialogs/settings-dialog.slint:3200
 #, fuzzy
 msgid "Notifications"
 msgstr "Notifications"
 
-#: ui/dialogs/settings-dialog.slint:1034 ui/dialogs/settings-dialog.slint:3124
+#: ui/dialogs/settings-dialog.slint:1034 ui/dialogs/settings-dialog.slint:3130
 #, fuzzy
 msgid "Shortcuts"
 msgstr "Raccourcis"
 
-#: ui/dialogs/settings-dialog.slint:1035 ui/dialogs/settings-dialog.slint:2710
-#: ui/dialogs/settings-dialog.slint:3196
+#: ui/dialogs/settings-dialog.slint:1035 ui/dialogs/settings-dialog.slint:2716
+#: ui/dialogs/settings-dialog.slint:3202
 #, fuzzy
 msgid "Storage"
 msgstr "Stockage"
 
-#: ui/dialogs/settings-dialog.slint:1036 ui/dialogs/settings-dialog.slint:2900
-#: ui/dialogs/settings-dialog.slint:3197
+#: ui/dialogs/settings-dialog.slint:1036 ui/dialogs/settings-dialog.slint:2906
+#: ui/dialogs/settings-dialog.slint:3203
 msgid "Services"
 msgstr "Services"
 
-#: ui/dialogs/settings-dialog.slint:1037 ui/dialogs/settings-dialog.slint:2990
-#: ui/dialogs/settings-dialog.slint:3198
+#: ui/dialogs/settings-dialog.slint:1037 ui/dialogs/settings-dialog.slint:2996
+#: ui/dialogs/settings-dialog.slint:3204
 #, fuzzy
 msgid "About"
 msgstr "À propos"
@@ -6823,12 +6823,12 @@ msgstr ""
 "Fréquence d’actualisation lorsqu’un fournisseur ne propose pas de mises à "
 "jour instantanées."
 
-#: ui/dialogs/settings-dialog.slint:1703 ui/dialogs/settings-dialog.slint:2819
+#: ui/dialogs/settings-dialog.slint:1703 ui/dialogs/settings-dialog.slint:2825
 #, fuzzy
 msgid "Desktop notifications"
 msgstr "Notifications sur le bureau"
 
-#: ui/dialogs/settings-dialog.slint:1704 ui/dialogs/settings-dialog.slint:2820
+#: ui/dialogs/settings-dialog.slint:1704 ui/dialogs/settings-dialog.slint:2826
 #, fuzzy
 msgid "Choose which incoming messages can alert you."
 msgstr "Choisissez quels messages entrants peuvent déclencher une alerte."
@@ -6843,7 +6843,7 @@ msgstr "La synchronisation avec le fournisseur est prête."
 msgid "Syncing…"
 msgstr "Synchronisation…"
 
-#: ui/dialogs/settings-dialog.slint:1725 ui/dialogs/settings-dialog.slint:2961
+#: ui/dialogs/settings-dialog.slint:1725 ui/dialogs/settings-dialog.slint:2967
 #, fuzzy
 msgid "Sync now"
 msgstr "Synchroniser maintenant"
@@ -7029,12 +7029,12 @@ msgstr ""
 "Aucun profil pour le moment. Les comptes conservent leur couleur propre ou "
 "générée jusqu’à la création d’un profil."
 
-#: ui/dialogs/settings-dialog.slint:2146 ui/dialogs/settings-dialog.slint:3537
+#: ui/dialogs/settings-dialog.slint:2146 ui/dialogs/settings-dialog.slint:3543
 #, fuzzy
 msgid "Edit profile"
 msgstr "Modifier le profil"
 
-#: ui/dialogs/settings-dialog.slint:2156 ui/dialogs/settings-dialog.slint:3792
+#: ui/dialogs/settings-dialog.slint:2156 ui/dialogs/settings-dialog.slint:3798
 #, fuzzy
 msgid "Delete profile"
 msgstr "Supprimer le profil"
@@ -7316,13 +7316,13 @@ msgstr ""
 msgid "https://contacts.example.com/"
 msgstr "https://contacts.example.com/"
 
-#: ui/dialogs/settings-dialog.slint:2635 ui/dialogs/settings-dialog.slint:3301
-#: ui/dialogs/settings-dialog.slint:3431
+#: ui/dialogs/settings-dialog.slint:2635 ui/dialogs/settings-dialog.slint:3307
+#: ui/dialogs/settings-dialog.slint:3437
 #, fuzzy
 msgid "Username"
 msgstr "Nom d’utilisateur"
 
-#: ui/dialogs/settings-dialog.slint:2635 ui/dialogs/settings-dialog.slint:3309
+#: ui/dialogs/settings-dialog.slint:2635 ui/dialogs/settings-dialog.slint:3315
 #, fuzzy
 msgid "App password"
 msgstr "Mot de passe d’application"
@@ -7332,12 +7332,12 @@ msgstr "Mot de passe d’application"
 msgid "Disconnect"
 msgstr "Déconnecter"
 
-#: ui/dialogs/settings-dialog.slint:2636 ui/dialogs/settings-dialog.slint:3336
+#: ui/dialogs/settings-dialog.slint:2636 ui/dialogs/settings-dialog.slint:3342
 #, fuzzy
 msgid "Reconnect"
 msgstr "Reconnecter"
 
-#: ui/dialogs/settings-dialog.slint:2636 ui/dialogs/settings-dialog.slint:3336
+#: ui/dialogs/settings-dialog.slint:2636 ui/dialogs/settings-dialog.slint:3342
 #, fuzzy
 msgid "Connect"
 msgstr "Connecter"
@@ -7357,49 +7357,61 @@ msgstr ""
 msgid "Applies to"
 msgstr ""
 
-#: ui/dialogs/settings-dialog.slint:2687
+#: ui/dialogs/settings-dialog.slint:2675
+msgid ""
+"In a value, {{version}} becomes Evanya's version, {{os}} the operating "
+"system, {{distro}} the Linux distribution, {{display}} the display system "
+"(Wayland or X11) and {{arch}} the processor type, filled in when the message "
+"is sent."
+msgstr ""
+"Dans une valeur, {{version}} devient la version d’Evanya, {{os}} le système "
+"d’exploitation, {{distro}} la distribution Linux, {{display}} le système "
+"d’affichage (Wayland ou X11) et {{arch}} le type de processeur, remplis à "
+"l’envoi du message."
+
+#: ui/dialogs/settings-dialog.slint:2693
 msgid "Save headers"
 msgstr ""
 
-#: ui/dialogs/settings-dialog.slint:2713
+#: ui/dialogs/settings-dialog.slint:2719
 #, fuzzy
 msgid "See what Evanya stores locally and manage the data on this device."
 msgstr ""
 "Découvrez les données stockées localement par Evanya et gérez-les sur cet "
 "appareil."
 
-#: ui/dialogs/settings-dialog.slint:2739
+#: ui/dialogs/settings-dialog.slint:2745
 msgid "Mail on this device"
 msgstr ""
 
-#: ui/dialogs/settings-dialog.slint:2739
+#: ui/dialogs/settings-dialog.slint:2745
 msgid ""
 "Mail you imported. It is kept only here, so export it to keep a copy "
 "elsewhere."
 msgstr ""
 
-#: ui/dialogs/settings-dialog.slint:2741 ui/dialogs/settings-dialog.slint:3741
+#: ui/dialogs/settings-dialog.slint:2747 ui/dialogs/settings-dialog.slint:3747
 msgid "One message"
 msgid_plural "{} messages"
 msgstr[0] ""
 msgstr[1] ""
 
-#: ui/dialogs/settings-dialog.slint:2749 ui/dialogs/settings-dialog.slint:3721
-#: ui/dialogs/settings-dialog.slint:3769
+#: ui/dialogs/settings-dialog.slint:2755 ui/dialogs/settings-dialog.slint:3727
+#: ui/dialogs/settings-dialog.slint:3775
 msgid "Export mail…"
 msgstr ""
 
-#: ui/dialogs/settings-dialog.slint:2750 ui/views/files-view.slint:619
+#: ui/dialogs/settings-dialog.slint:2756 ui/views/files-view.slint:619
 #, fuzzy
 msgid "Delete…"
 msgstr "Supprimer…"
 
-#: ui/dialogs/settings-dialog.slint:2758
+#: ui/dialogs/settings-dialog.slint:2764
 #, fuzzy
 msgid "Database snapshot"
 msgstr "Instantané de la base de données"
 
-#: ui/dialogs/settings-dialog.slint:2758
+#: ui/dialogs/settings-dialog.slint:2764
 #, fuzzy
 msgid ""
 "Export verified copies of the mail and calendar databases with their schema "
@@ -7408,7 +7420,7 @@ msgstr ""
 "Exporter des copies vérifiées des bases de données de messagerie et de "
 "calendrier avec leurs versions de schéma."
 
-#: ui/dialogs/settings-dialog.slint:2760
+#: ui/dialogs/settings-dialog.slint:2766
 #, fuzzy
 msgid ""
 "The snapshot contains private local mail and settings, but not passwords or "
@@ -7417,17 +7429,17 @@ msgstr ""
 "L’instantané contient des messages locaux privés et des paramètres, mais "
 "aucun mot de passe ni jeton OAuth. Conservez-le en lieu sûr."
 
-#: ui/dialogs/settings-dialog.slint:2761
+#: ui/dialogs/settings-dialog.slint:2767
 #, fuzzy
 msgid "Export snapshot"
 msgstr "Exporter l’instantané"
 
-#: ui/dialogs/settings-dialog.slint:2768
+#: ui/dialogs/settings-dialog.slint:2774
 #, fuzzy
 msgid "Transfer account setup"
 msgstr "Transférer la configuration des comptes"
 
-#: ui/dialogs/settings-dialog.slint:2768
+#: ui/dialogs/settings-dialog.slint:2774
 msgid ""
 "Import accounts and mail from Thunderbird, K-9 Mail, mail files, or a "
 "backup, or export one connected account and your preferences."
@@ -7437,7 +7449,7 @@ msgid_plural ""
 msgstr[0] ""
 msgstr[1] ""
 
-#: ui/dialogs/settings-dialog.slint:2770
+#: ui/dialogs/settings-dialog.slint:2776
 #, fuzzy
 msgid ""
 "Passwords and OAuth tokens stay in the system keyring. A restored device "
@@ -7446,17 +7458,17 @@ msgstr ""
 "Les mots de passe et jetons OAuth restent dans le trousseau du système. Un "
 "appareil restauré vous demandera de vous reconnecter en toute sécurité."
 
-#: ui/dialogs/settings-dialog.slint:2779
+#: ui/dialogs/settings-dialog.slint:2785
 #, fuzzy
 msgid "Export"
 msgstr "Exporter"
 
-#: ui/dialogs/settings-dialog.slint:2786
+#: ui/dialogs/settings-dialog.slint:2792
 #, fuzzy
 msgid "Delete all local data"
 msgstr "Supprimer toutes les données locales"
 
-#: ui/dialogs/settings-dialog.slint:2786
+#: ui/dialogs/settings-dialog.slint:2792
 #, fuzzy
 msgid ""
 "Remove accounts, downloaded mail, calendars, contacts, preferences, and "
@@ -7465,147 +7477,147 @@ msgstr ""
 "Supprimer les comptes, messages téléchargés, calendriers, contacts, "
 "préférences et identifiants de cet appareil."
 
-#: ui/dialogs/settings-dialog.slint:2788
+#: ui/dialogs/settings-dialog.slint:2794
 msgid ""
 "Imported mail and the mail of any POP3 account are stored only on this "
 "device. Nothing is deleted from Gmail, Outlook, or IMAP servers."
 msgstr ""
 
-#: ui/dialogs/settings-dialog.slint:2788
+#: ui/dialogs/settings-dialog.slint:2794
 msgid ""
 "POP3 mail is stored only on this device. Nothing is deleted from Gmail, "
 "Outlook, or IMAP servers."
 msgstr ""
 
-#: ui/dialogs/settings-dialog.slint:2788
+#: ui/dialogs/settings-dialog.slint:2794
 #, fuzzy
 msgid "This does not delete anything from Gmail, Outlook, or your IMAP server."
 msgstr "Cela ne supprime rien de Gmail, d’Outlook ou de votre serveur IMAP."
 
-#: ui/dialogs/settings-dialog.slint:2789 ui/dialogs/settings-dialog.slint:3725
+#: ui/dialogs/settings-dialog.slint:2795 ui/dialogs/settings-dialog.slint:3731
 #, fuzzy
 msgid "Delete everything"
 msgstr "Tout supprimer"
 
-#: ui/dialogs/settings-dialog.slint:2803
+#: ui/dialogs/settings-dialog.slint:2809
 #, fuzzy
 msgid "Choose how Evanya gets your attention."
 msgstr "Choisissez comment Evanya attire votre attention."
 
-#: ui/dialogs/settings-dialog.slint:2830
+#: ui/dialogs/settings-dialog.slint:2836
 #, fuzzy
 msgid "Notification sounds"
 msgstr "Sons de notification"
 
-#: ui/dialogs/settings-dialog.slint:2831
+#: ui/dialogs/settings-dialog.slint:2837
 #, fuzzy
 msgid "Play a sound for new mail and sent messages."
 msgstr "Émettre un son pour les nouveaux messages et les messages envoyés."
 
-#: ui/dialogs/settings-dialog.slint:2851
+#: ui/dialogs/settings-dialog.slint:2857
 #, fuzzy
 msgid "Keyboard shortcuts"
 msgstr "Raccourcis clavier"
 
-#: ui/dialogs/settings-dialog.slint:2852
+#: ui/dialogs/settings-dialog.slint:2858
 #, fuzzy
 msgid "Move through mail without leaving the keyboard."
 msgstr "Parcourez vos messages sans quitter le clavier."
 
-#: ui/dialogs/settings-dialog.slint:2854
+#: ui/dialogs/settings-dialog.slint:2860
 #, fuzzy
 msgid "Compose a new message"
 msgstr "Rédiger un nouveau message"
 
-#: ui/dialogs/settings-dialog.slint:2855 ui/views/mail-list-pane.slint:729
+#: ui/dialogs/settings-dialog.slint:2861 ui/views/mail-list-pane.slint:729
 #, fuzzy
 msgid "Search mail"
 msgstr "Rechercher des messages"
 
 #. Local mail has no archive or spam.
-#: ui/dialogs/settings-dialog.slint:2856 ui/views/mail-list-pane.slint:1710
+#: ui/dialogs/settings-dialog.slint:2862 ui/views/mail-list-pane.slint:1710
 #: ui/views/mail-reading-pane.slint:443
 #, fuzzy
 msgid "Archive"
 msgstr "Archiver"
 
-#: ui/dialogs/settings-dialog.slint:2857 ui/views/mail-list-pane.slint:811
+#: ui/dialogs/settings-dialog.slint:2863 ui/views/mail-list-pane.slint:811
 #: ui/views/mail-reading-pane.slint:426 ui/views/mail-reading-pane.slint:937
 #, fuzzy
 msgid "Move to spam"
 msgstr "Déplacer vers les indésirables"
 
-#: ui/dialogs/settings-dialog.slint:2858 ui/views/mail-list-pane.slint:820
+#: ui/dialogs/settings-dialog.slint:2864 ui/views/mail-list-pane.slint:820
 #: ui/views/mail-reading-pane.slint:408 ui/views/mail-reading-pane.slint:445
 #: ui/views/mail-reading-pane.slint:479
 #, fuzzy
 msgid "Move to trash"
 msgstr "Déplacer vers la corbeille"
 
-#: ui/dialogs/settings-dialog.slint:2860
+#: ui/dialogs/settings-dialog.slint:2866
 msgid "Navigation"
 msgstr ""
 
-#: ui/dialogs/settings-dialog.slint:2861
+#: ui/dialogs/settings-dialog.slint:2867
 msgid "Move between messages"
 msgstr ""
 
-#: ui/dialogs/settings-dialog.slint:2862
+#: ui/dialogs/settings-dialog.slint:2868
 msgid "Open message"
 msgstr ""
 
-#: ui/dialogs/settings-dialog.slint:2863
+#: ui/dialogs/settings-dialog.slint:2869
 msgid "Select message"
 msgstr ""
 
-#: ui/dialogs/settings-dialog.slint:2864
+#: ui/dialogs/settings-dialog.slint:2870
 msgid "Select messages while moving"
 msgstr "Sélectionner les messages en se déplaçant"
 
-#: ui/dialogs/settings-dialog.slint:2865
+#: ui/dialogs/settings-dialog.slint:2871
 msgid "Switch between list and message"
 msgstr ""
 
-#: ui/dialogs/settings-dialog.slint:2867
+#: ui/dialogs/settings-dialog.slint:2873
 msgid "Reading"
 msgstr ""
 
-#: ui/dialogs/settings-dialog.slint:2868 ui/views/mail-reading-pane.slint:1417
+#: ui/dialogs/settings-dialog.slint:2874 ui/views/mail-reading-pane.slint:1417
 #, fuzzy
 msgid "Find in message"
 msgstr "Rechercher dans le message"
 
-#: ui/dialogs/settings-dialog.slint:2872 ui/views/mail-reading-pane.slint:1821
+#: ui/dialogs/settings-dialog.slint:2878 ui/views/mail-reading-pane.slint:1823
 #, fuzzy
 msgid "Caret browsing"
 msgstr "Navigation au curseur"
 
-#: ui/dialogs/settings-dialog.slint:2878
+#: ui/dialogs/settings-dialog.slint:2884
 msgid "Next tab"
 msgstr ""
 
-#: ui/dialogs/settings-dialog.slint:2879
+#: ui/dialogs/settings-dialog.slint:2885
 msgid "Previous tab"
 msgstr ""
 
-#: ui/dialogs/settings-dialog.slint:2880
+#: ui/dialogs/settings-dialog.slint:2886
 msgid "Go to tab 1–8"
 msgstr ""
 
-#: ui/dialogs/settings-dialog.slint:2881
+#: ui/dialogs/settings-dialog.slint:2887
 msgid "Go to last tab"
 msgstr ""
 
-#: ui/dialogs/settings-dialog.slint:2901
+#: ui/dialogs/settings-dialog.slint:2907
 msgid "Keep Evanya the same on all your computers."
 msgstr ""
 
-#: ui/dialogs/settings-dialog.slint:2918
+#: ui/dialogs/settings-dialog.slint:2924
 #, fuzzy
 msgid "Sync"
 msgstr "Synchronisation"
 
-#: ui/dialogs/settings-dialog.slint:2921
+#: ui/dialogs/settings-dialog.slint:2927
 msgid ""
 "Your accounts, profiles, account colors and preferences are kept in one file "
 "in a directory that Nextcloud, Syncthing, Dropbox or a similar tool keeps in "
@@ -7613,112 +7625,112 @@ msgid ""
 "computer and adds its accounts."
 msgstr ""
 
-#: ui/dialogs/settings-dialog.slint:2927
+#: ui/dialogs/settings-dialog.slint:2933
 msgid ""
 "Passwords stay on each computer: sign in once to an account that arrives "
 "this way. Mail comes from your mail servers, as always."
 msgstr ""
 
-#: ui/dialogs/settings-dialog.slint:2933
+#: ui/dialogs/settings-dialog.slint:2939
 msgid "No directory chosen."
 msgstr ""
 
-#: ui/dialogs/settings-dialog.slint:2940
+#: ui/dialogs/settings-dialog.slint:2946
 msgid "Synchronizing…"
 msgstr ""
 
-#: ui/dialogs/settings-dialog.slint:2942
+#: ui/dialogs/settings-dialog.slint:2948
 msgid "Not synchronized yet."
 msgstr ""
 
-#: ui/dialogs/settings-dialog.slint:2943
+#: ui/dialogs/settings-dialog.slint:2949
 msgid "Synchronized at {}; added one account."
 msgid_plural "Synchronized at {}; added {n} accounts."
 msgstr[0] ""
 msgstr[1] ""
 
-#: ui/dialogs/settings-dialog.slint:2944
+#: ui/dialogs/settings-dialog.slint:2950
 msgid "Synchronized at {}."
 msgstr ""
 
-#: ui/dialogs/settings-dialog.slint:2955
+#: ui/dialogs/settings-dialog.slint:2961
 msgid "Choose directory…"
 msgstr ""
 
-#: ui/dialogs/settings-dialog.slint:2955
+#: ui/dialogs/settings-dialog.slint:2961
 msgid "Change directory…"
 msgstr ""
 
-#: ui/dialogs/settings-dialog.slint:2967
+#: ui/dialogs/settings-dialog.slint:2973
 msgid "Stop syncing"
 msgstr ""
 
-#: ui/dialogs/settings-dialog.slint:2991
+#: ui/dialogs/settings-dialog.slint:2997
 #, fuzzy
 msgid "Evanya is based on Flectar Mail, by Flectar and its community."
 msgstr "Evanya est basé sur Flectar Mail, de Flectar et sa communauté."
 
-#: ui/dialogs/settings-dialog.slint:3007 ui/views/onboarding-view.slint:130
+#: ui/dialogs/settings-dialog.slint:3013 ui/views/onboarding-view.slint:130
 #, fuzzy
 msgid "Evanya logo"
 msgstr "Logo de Evanya"
 
-#: ui/dialogs/settings-dialog.slint:3027
+#: ui/dialogs/settings-dialog.slint:3033
 #, fuzzy
 msgid "A native mail client for a calm, private inbox."
 msgstr ""
 "Un client de messagerie natif pour une boîte de réception sereine et privée."
 
-#: ui/dialogs/settings-dialog.slint:3039
+#: ui/dialogs/settings-dialog.slint:3045
 #, fuzzy
 msgid "Version {}"
 msgstr "Version {}"
 
-#: ui/dialogs/settings-dialog.slint:3050
+#: ui/dialogs/settings-dialog.slint:3056
 #, fuzzy
 msgid "Credits"
 msgstr "Crédits"
 
-#: ui/dialogs/settings-dialog.slint:3050
+#: ui/dialogs/settings-dialog.slint:3056
 #, fuzzy
 msgid "Built by Flectar with help from the open-source community."
 msgstr "Développé par Flectar avec l’aide de la communauté du logiciel libre."
 
-#: ui/dialogs/settings-dialog.slint:3060
+#: ui/dialogs/settings-dialog.slint:3066
 #, fuzzy
 msgid "Flectar"
 msgstr "Flectar"
 
-#: ui/dialogs/settings-dialog.slint:3061
+#: ui/dialogs/settings-dialog.slint:3067
 #, fuzzy
 msgid "Company website"
 msgstr "Site web de l’entreprise"
 
-#: ui/dialogs/settings-dialog.slint:3073
+#: ui/dialogs/settings-dialog.slint:3079
 msgid "Evanya developer"
 msgstr ""
 
-#: ui/dialogs/settings-dialog.slint:3082
+#: ui/dialogs/settings-dialog.slint:3088
 #, fuzzy
 msgid "Open-source contributors"
 msgstr "Contributeurs au logiciel libre"
 
-#: ui/dialogs/settings-dialog.slint:3083
+#: ui/dialogs/settings-dialog.slint:3089
 #, fuzzy
 msgid "Meet the people who have contributed on GitHub"
 msgstr "Découvrez les personnes qui ont contribué sur GitHub"
 
-#: ui/dialogs/settings-dialog.slint:3096
+#: ui/dialogs/settings-dialog.slint:3102
 #, fuzzy
 msgid "License"
 msgstr "Licence"
 
-#: ui/dialogs/settings-dialog.slint:3096
+#: ui/dialogs/settings-dialog.slint:3102
 #, fuzzy
 msgid "AGPL-3.0-only."
 msgstr "AGPL-3.0-only."
 
-#: ui/dialogs/settings-dialog.slint:3096
+#: ui/dialogs/settings-dialog.slint:3102
 #, fuzzy
 msgid ""
 "Evanya is released under the GNU Affero General Public License v3.0 only."
@@ -7726,38 +7738,38 @@ msgstr ""
 "Evanya est distribué exclusivement sous licence GNU Affero General Public "
 "License v3.0."
 
-#: ui/dialogs/settings-dialog.slint:3102
+#: ui/dialogs/settings-dialog.slint:3108
 #, fuzzy
 msgid "Third-party components retain their own licenses and notices."
 msgstr ""
 "Les composants tiers conservent leurs propres licences et mentions légales."
 
-#: ui/dialogs/settings-dialog.slint:3129
+#: ui/dialogs/settings-dialog.slint:3135
 #, fuzzy
 msgid "Settings sections"
 msgstr "Sections des paramètres"
 
-#: ui/dialogs/settings-dialog.slint:3141
+#: ui/dialogs/settings-dialog.slint:3147
 #, fuzzy
 msgid "Close settings"
 msgstr "Fermer les paramètres"
 
-#: ui/dialogs/settings-dialog.slint:3163
+#: ui/dialogs/settings-dialog.slint:3169
 #, fuzzy
 msgid "Close settings sections"
 msgstr "Fermer les sections des paramètres"
 
-#: ui/dialogs/settings-dialog.slint:3211 ui/dialogs/settings-dialog.slint:3260
+#: ui/dialogs/settings-dialog.slint:3217 ui/dialogs/settings-dialog.slint:3266
 #, fuzzy
 msgid "CalDAV settings"
 msgstr "Paramètres CalDAV"
 
-#: ui/dialogs/settings-dialog.slint:3261
+#: ui/dialogs/settings-dialog.slint:3267
 #, fuzzy
 msgid "Discover new calendars."
 msgstr "Découvrir de nouveaux calendriers."
 
-#: ui/dialogs/settings-dialog.slint:3261
+#: ui/dialogs/settings-dialog.slint:3267
 #, fuzzy
 msgid ""
 "Works with iCloud, Fastmail, Nextcloud, and standards-compliant CalDAV "
@@ -7766,195 +7778,195 @@ msgstr ""
 "Compatible avec iCloud, Fastmail, Nextcloud et les serveurs CalDAV conformes "
 "aux standards."
 
-#: ui/dialogs/settings-dialog.slint:3286
+#: ui/dialogs/settings-dialog.slint:3292
 #, fuzzy
 msgid "Server address"
 msgstr "Adresse du serveur"
 
-#: ui/dialogs/settings-dialog.slint:3288
+#: ui/dialogs/settings-dialog.slint:3294
 #, fuzzy
 msgid "https://calendar.example.com/"
 msgstr "https://calendar.example.com/"
 
-#: ui/dialogs/settings-dialog.slint:3293
+#: ui/dialogs/settings-dialog.slint:3299
 msgid ""
 "To sync one calendar, such as a shared mailbox's, enter that calendar's own "
 "address."
 msgstr ""
 
-#: ui/dialogs/settings-dialog.slint:3303
+#: ui/dialogs/settings-dialog.slint:3309
 #, fuzzy
 msgid "Usually your email address"
 msgstr "Généralement votre adresse e-mail"
 
-#: ui/dialogs/settings-dialog.slint:3309
+#: ui/dialogs/settings-dialog.slint:3315
 #, fuzzy
 msgid "New app password · Optional"
 msgstr "Nouveau mot de passe d’application · Facultatif"
 
-#: ui/dialogs/settings-dialog.slint:3311
+#: ui/dialogs/settings-dialog.slint:3317
 #, fuzzy
 msgid "Leave blank to keep the current password"
 msgstr "Laisser vide pour conserver le mot de passe actuel"
 
-#: ui/dialogs/settings-dialog.slint:3311 ui/dialogs/settings-dialog.slint:3433
+#: ui/dialogs/settings-dialog.slint:3317 ui/dialogs/settings-dialog.slint:3439
 #, fuzzy
 msgid "Stored securely in your system keyring"
 msgstr "Conservé en sécurité dans le trousseau du système"
 
-#: ui/dialogs/settings-dialog.slint:3336 ui/dialogs/settings-dialog.slint:3516
+#: ui/dialogs/settings-dialog.slint:3342 ui/dialogs/settings-dialog.slint:3522
 #, fuzzy
 msgid "Connecting…"
 msgstr "Connexion…"
 
-#: ui/dialogs/settings-dialog.slint:3354
+#: ui/dialogs/settings-dialog.slint:3360
 #, fuzzy
 msgid "Edit mail account"
 msgstr "Modifier le compte de messagerie"
 
-#: ui/dialogs/settings-dialog.slint:3354 ui/dialogs/settings-dialog.slint:3402
+#: ui/dialogs/settings-dialog.slint:3360 ui/dialogs/settings-dialog.slint:3408
 #, fuzzy
 msgid "Connect a mail account"
 msgstr "Connecter un compte de messagerie"
 
-#: ui/dialogs/settings-dialog.slint:3402
+#: ui/dialogs/settings-dialog.slint:3408
 #, fuzzy
 msgid "Edit {}"
 msgstr "Modifier {}"
 
-#: ui/dialogs/settings-dialog.slint:3403
+#: ui/dialogs/settings-dialog.slint:3409
 #, fuzzy
 msgid "Uses JMAP for mail sync and sending, with automatic discovery."
 msgstr ""
 "Utilise JMAP pour synchroniser et envoyer les messages, avec découverte "
 "automatique du serveur."
 
-#: ui/dialogs/settings-dialog.slint:3403
+#: ui/dialogs/settings-dialog.slint:3409
 msgid ""
 "Downloads mail from a POP3 server to this device and sends through SMTP."
 msgstr ""
 
-#: ui/dialogs/settings-dialog.slint:3403
+#: ui/dialogs/settings-dialog.slint:3409
 #, fuzzy
 msgid "Uses separate IMAP and SMTP servers for mail sync and sending."
 msgstr ""
 "Utilise des serveurs IMAP et SMTP distincts pour la synchronisation et "
 "l’envoi."
 
-#: ui/dialogs/settings-dialog.slint:3423 ui/dialogs/settings-dialog.slint:3430
+#: ui/dialogs/settings-dialog.slint:3429 ui/dialogs/settings-dialog.slint:3436
 #, fuzzy
 msgid "name@example.com"
 msgstr "nom@example.com"
 
-#: ui/dialogs/settings-dialog.slint:3424 ui/dialogs/settings-dialog.slint:3431
+#: ui/dialogs/settings-dialog.slint:3430 ui/dialogs/settings-dialog.slint:3437
 msgid "POP3 username"
 msgstr ""
 
-#: ui/dialogs/settings-dialog.slint:3424 ui/dialogs/settings-dialog.slint:3431
+#: ui/dialogs/settings-dialog.slint:3430 ui/dialogs/settings-dialog.slint:3437
 msgid "IMAP username"
 msgstr ""
 
-#: ui/dialogs/settings-dialog.slint:3424 ui/dialogs/settings-dialog.slint:3431
+#: ui/dialogs/settings-dialog.slint:3430 ui/dialogs/settings-dialog.slint:3437
 #: ui/views/onboarding-view.slint:296
 msgid "A name or an email address"
 msgstr ""
 
-#: ui/dialogs/settings-dialog.slint:3433 ui/views/onboarding-view.slint:309
+#: ui/dialogs/settings-dialog.slint:3439 ui/views/onboarding-view.slint:309
 #, fuzzy
 msgid "Password, app password, or API token"
 msgstr "Mot de passe, mot de passe d’application ou jeton API"
 
-#: ui/dialogs/settings-dialog.slint:3433 ui/views/onboarding-view.slint:309
+#: ui/dialogs/settings-dialog.slint:3439 ui/views/onboarding-view.slint:309
 #, fuzzy
 msgid "Password or app password"
 msgstr "Mot de passe ou mot de passe d’application"
 
-#: ui/dialogs/settings-dialog.slint:3434
+#: ui/dialogs/settings-dialog.slint:3440
 msgid "SMTP username · Optional"
 msgstr ""
 
-#: ui/dialogs/settings-dialog.slint:3434
+#: ui/dialogs/settings-dialog.slint:3440
 msgid "Same as the incoming username"
 msgstr ""
 
-#: ui/dialogs/settings-dialog.slint:3435
+#: ui/dialogs/settings-dialog.slint:3441
 msgid "SMTP password · Optional"
 msgstr ""
 
-#: ui/dialogs/settings-dialog.slint:3435
+#: ui/dialogs/settings-dialog.slint:3441
 msgid "Leave empty to keep the current one"
 msgstr ""
 
-#: ui/dialogs/settings-dialog.slint:3435 ui/views/onboarding-view.slint:321
+#: ui/dialogs/settings-dialog.slint:3441 ui/views/onboarding-view.slint:321
 msgid "Only when sending needs another password"
 msgstr ""
 
-#: ui/dialogs/settings-dialog.slint:3436 ui/views/onboarding-view.slint:301
+#: ui/dialogs/settings-dialog.slint:3442 ui/views/onboarding-view.slint:301
 msgid "Account name · Optional"
 msgstr ""
 
-#: ui/dialogs/settings-dialog.slint:3436 ui/views/onboarding-view.slint:304
+#: ui/dialogs/settings-dialog.slint:3442 ui/views/onboarding-view.slint:304
 msgid "Shown in the sidebar instead of the email address"
 msgstr ""
 
-#: ui/dialogs/settings-dialog.slint:3443 ui/views/onboarding-view.slint:331
+#: ui/dialogs/settings-dialog.slint:3449 ui/views/onboarding-view.slint:331
 msgid "IMAP"
 msgstr ""
 
-#: ui/dialogs/settings-dialog.slint:3444 ui/views/onboarding-view.slint:339
+#: ui/dialogs/settings-dialog.slint:3450 ui/views/onboarding-view.slint:339
 msgid "POP3"
 msgstr ""
 
-#: ui/dialogs/settings-dialog.slint:3445 ui/views/onboarding-view.slint:347
+#: ui/dialogs/settings-dialog.slint:3451 ui/views/onboarding-view.slint:347
 #, fuzzy
 msgid "JMAP"
 msgstr "JMAP"
 
-#: ui/dialogs/settings-dialog.slint:3449
+#: ui/dialogs/settings-dialog.slint:3455
 #, fuzzy
 msgid "Server address · Optional"
 msgstr "Adresse du serveur · Facultatif"
 
-#: ui/dialogs/settings-dialog.slint:3451
+#: ui/dialogs/settings-dialog.slint:3457
 #, fuzzy
 msgid "Discovered from your email domain"
 msgstr "Détectée à partir de votre domaine de messagerie"
 
-#: ui/dialogs/settings-dialog.slint:3458 ui/views/onboarding-view.slint:371
+#: ui/dialogs/settings-dialog.slint:3464 ui/views/onboarding-view.slint:371
 msgid "POP3 server"
 msgstr ""
 
-#: ui/dialogs/settings-dialog.slint:3458 ui/views/onboarding-view.slint:371
+#: ui/dialogs/settings-dialog.slint:3464 ui/views/onboarding-view.slint:371
 #, fuzzy
 msgid "IMAP server"
 msgstr "Serveur IMAP"
 
-#: ui/dialogs/settings-dialog.slint:3458
+#: ui/dialogs/settings-dialog.slint:3464
 msgid "pop.example.com"
 msgstr ""
 
-#: ui/dialogs/settings-dialog.slint:3458
+#: ui/dialogs/settings-dialog.slint:3464
 #, fuzzy
 msgid "imap.example.com"
 msgstr "imap.example.com"
 
-#: ui/dialogs/settings-dialog.slint:3459 ui/dialogs/settings-dialog.slint:3466
+#: ui/dialogs/settings-dialog.slint:3465 ui/dialogs/settings-dialog.slint:3472
 #: ui/views/onboarding-view.slint:401
 #, fuzzy
 msgid "Port"
 msgstr "Port"
 
-#: ui/dialogs/settings-dialog.slint:3465 ui/views/onboarding-view.slint:393
+#: ui/dialogs/settings-dialog.slint:3471 ui/views/onboarding-view.slint:393
 #, fuzzy
 msgid "SMTP server"
 msgstr "Serveur SMTP"
 
-#: ui/dialogs/settings-dialog.slint:3465
+#: ui/dialogs/settings-dialog.slint:3471
 #, fuzzy
 msgid "smtp.example.com"
 msgstr "smtp.example.com"
 
-#: ui/dialogs/settings-dialog.slint:3469 ui/views/onboarding-view.slint:409
+#: ui/dialogs/settings-dialog.slint:3475 ui/views/onboarding-view.slint:409
 #, fuzzy
 msgid ""
 "Proton Bridge: use the local servers, ports and password shown in Bridge, "
@@ -7963,62 +7975,62 @@ msgstr ""
 "Proton Bridge : utilisez les serveurs locaux, ports et mot de passe affichés "
 "dans Bridge, avec les paramètres de chiffrement correspondants."
 
-#: ui/dialogs/settings-dialog.slint:3516
+#: ui/dialogs/settings-dialog.slint:3522
 #, fuzzy
 msgid "Save account"
 msgstr "Enregistrer le compte"
 
-#: ui/dialogs/settings-dialog.slint:3516 ui/views/onboarding-view.slint:442
+#: ui/dialogs/settings-dialog.slint:3522 ui/views/onboarding-view.slint:442
 #, fuzzy
 msgid "Connect account"
 msgstr "Connecter le compte"
 
-#: ui/dialogs/settings-dialog.slint:3537 ui/dialogs/settings-dialog.slint:3593
+#: ui/dialogs/settings-dialog.slint:3543 ui/dialogs/settings-dialog.slint:3599
 #, fuzzy
 msgid "Create profile"
 msgstr "Créer un profil"
 
-#: ui/dialogs/settings-dialog.slint:3594
+#: ui/dialogs/settings-dialog.slint:3600
 msgid ""
 "Its color marks its accounts' mail, and choosing it shows only their mail."
 msgstr ""
 
-#: ui/dialogs/settings-dialog.slint:3599
+#: ui/dialogs/settings-dialog.slint:3605
 #, fuzzy
 msgid "Profile name"
 msgstr "Nom du profil"
 
-#: ui/dialogs/settings-dialog.slint:3601
+#: ui/dialogs/settings-dialog.slint:3607
 #, fuzzy
 msgid "Personal or Work"
 msgstr "Personnel ou Professionnel"
 
-#: ui/dialogs/settings-dialog.slint:3616
+#: ui/dialogs/settings-dialog.slint:3622
 #, fuzzy
 msgid "Profile color {}"
 msgstr "Couleur du profil {}"
 
-#: ui/dialogs/settings-dialog.slint:3658
+#: ui/dialogs/settings-dialog.slint:3664
 #, fuzzy
 msgid "Save profile"
 msgstr "Enregistrer le profil"
 
-#: ui/dialogs/settings-dialog.slint:3666
+#: ui/dialogs/settings-dialog.slint:3672
 #, fuzzy
 msgid "Could not save this profile. Check the name and try again."
 msgstr "Impossible d’enregistrer ce profil. Vérifiez son nom et réessayez."
 
-#: ui/dialogs/settings-dialog.slint:3684
+#: ui/dialogs/settings-dialog.slint:3690
 #, fuzzy
 msgid "Choose a profile for {}"
 msgstr "Choisissez un profil pour {}"
 
-#: ui/dialogs/settings-dialog.slint:3714
+#: ui/dialogs/settings-dialog.slint:3720
 #, fuzzy
 msgid "Delete all local data?"
 msgstr "Supprimer toutes les données locales ?"
 
-#: ui/dialogs/settings-dialog.slint:3715
+#: ui/dialogs/settings-dialog.slint:3721
 #, fuzzy
 msgid ""
 "This removes every account, downloaded message, calendar, contact, "
@@ -8027,20 +8039,20 @@ msgstr ""
 "Tous les comptes, messages téléchargés, calendriers, contacts, préférences "
 "et identifiants stockés par Evanya sur cet appareil seront supprimés."
 
-#: ui/dialogs/settings-dialog.slint:3717
+#: ui/dialogs/settings-dialog.slint:3723
 msgid ""
 "Imported mail and the mail of any POP3 account are stored only on this "
 "device and will be deleted. Mail and events on Gmail, Outlook, and IMAP "
 "servers will not be deleted."
 msgstr ""
 
-#: ui/dialogs/settings-dialog.slint:3719
+#: ui/dialogs/settings-dialog.slint:3725
 msgid ""
 "POP3 mail is stored only on this device and will be deleted. Mail and events "
 "on Gmail, Outlook, and IMAP servers will not be deleted."
 msgstr ""
 
-#: ui/dialogs/settings-dialog.slint:3720
+#: ui/dialogs/settings-dialog.slint:3726
 #, fuzzy
 msgid ""
 "Mail and events on Gmail, Outlook, and IMAP servers will not be deleted."
@@ -8048,47 +8060,47 @@ msgstr ""
 "Les messages et événements sur les serveurs Gmail, Outlook et IMAP ne seront "
 "pas supprimés."
 
-#: ui/dialogs/settings-dialog.slint:3721
+#: ui/dialogs/settings-dialog.slint:3727
 msgid "Export POP3 mail…"
 msgstr ""
 
-#: ui/dialogs/settings-dialog.slint:3726
+#: ui/dialogs/settings-dialog.slint:3732
 #, fuzzy
 msgid "Keep my data"
 msgstr "Conserver mes données"
 
-#: ui/dialogs/settings-dialog.slint:3740
+#: ui/dialogs/settings-dialog.slint:3746
 msgid "Delete mail on this device?"
 msgstr ""
 
-#: ui/dialogs/settings-dialog.slint:3742
+#: ui/dialogs/settings-dialog.slint:3748
 msgid "Delete the mail you imported and its folders from this device."
 msgstr ""
 
-#: ui/dialogs/settings-dialog.slint:3743
+#: ui/dialogs/settings-dialog.slint:3749
 msgid "It exists only here. Export it first to keep a copy."
 msgstr ""
 
-#: ui/dialogs/settings-dialog.slint:3748
+#: ui/dialogs/settings-dialog.slint:3754
 msgid "Delete mail"
 msgstr ""
 
-#: ui/dialogs/settings-dialog.slint:3749
+#: ui/dialogs/settings-dialog.slint:3755
 msgid "Keep mail"
 msgstr ""
 
-#: ui/dialogs/settings-dialog.slint:3767
+#: ui/dialogs/settings-dialog.slint:3773
 msgid ""
 "This account's mail is stored only on this device. Export it first to keep a "
 "copy."
 msgstr ""
 
-#: ui/dialogs/settings-dialog.slint:3788
+#: ui/dialogs/settings-dialog.slint:3794
 #, fuzzy
 msgid "Delete profile?"
 msgstr "Supprimer le profil ?"
 
-#: ui/dialogs/settings-dialog.slint:3790
+#: ui/dialogs/settings-dialog.slint:3796
 #, fuzzy
 msgid ""
 "Accounts assigned to this profile will return to their individual or "
@@ -8097,29 +8109,29 @@ msgstr ""
 "Les comptes associés à ce profil retrouveront leur couleur individuelle ou "
 "générée."
 
-#: ui/dialogs/settings-dialog.slint:3791
+#: ui/dialogs/settings-dialog.slint:3797
 #, fuzzy
 msgid "Accounts and provider data are not changed."
 msgstr "Les comptes et les données des fournisseurs ne seront pas modifiés."
 
-#: ui/dialogs/settings-dialog.slint:3793
+#: ui/dialogs/settings-dialog.slint:3799
 #, fuzzy
 msgid "Keep profile"
 msgstr "Conserver le profil"
 
-#: ui/dialogs/settings-dialog.slint:3807
+#: ui/dialogs/settings-dialog.slint:3813
 msgid "Remove calendar?"
 msgstr ""
 
-#: ui/dialogs/settings-dialog.slint:3809
+#: ui/dialogs/settings-dialog.slint:3815
 msgid "Stop syncing it and remove its events from this device."
 msgstr ""
 
-#: ui/dialogs/settings-dialog.slint:3810
+#: ui/dialogs/settings-dialog.slint:3816
 msgid "Events on the server will not be deleted."
 msgstr ""
 
-#: ui/dialogs/settings-dialog.slint:3812
+#: ui/dialogs/settings-dialog.slint:3818
 msgid "Keep calendar"
 msgstr ""
 
@@ -9194,7 +9206,7 @@ msgstr "Expéditeur authentifié par Microsoft"
 msgid "Sender domain authenticated with DMARC and DKIM"
 msgstr "Domaine de l’expéditeur authentifié par DMARC et DKIM"
 
-#: ui/views/mail-reading-pane.slint:403 ui/views/mail-reading-pane.slint:2128
+#: ui/views/mail-reading-pane.slint:403 ui/views/mail-reading-pane.slint:2130
 #, fuzzy
 msgid "Continue editing"
 msgstr "Continuer la modification"
@@ -9342,7 +9354,7 @@ msgstr "Fermer la recherche"
 msgid "Some images could not be loaded."
 msgstr "Certaines images n’ont pas pu être chargées."
 
-#: ui/views/mail-reading-pane.slint:1434 ui/views/mail-reading-pane.slint:1819
+#: ui/views/mail-reading-pane.slint:1434 ui/views/mail-reading-pane.slint:1821
 #, fuzzy
 msgid "Retry images"
 msgstr "Réessayer de charger les images"
@@ -9451,87 +9463,87 @@ msgstr ""
 msgid "Could not load the full message: {}"
 msgstr ""
 
-#: ui/views/mail-reading-pane.slint:1786
+#: ui/views/mail-reading-pane.slint:1788
 msgid "Only the start, with headers."
 msgstr ""
 
-#: ui/views/mail-reading-pane.slint:1786
+#: ui/views/mail-reading-pane.slint:1788
 msgid "The whole message, with headers."
 msgstr ""
 
-#: ui/views/mail-reading-pane.slint:1787
+#: ui/views/mail-reading-pane.slint:1789
 #, fuzzy
 msgid "Copy this HTML into your GitHub rendering issue."
 msgstr "Copiez ce code HTML dans votre ticket GitHub concernant le rendu."
 
-#: ui/views/mail-reading-pane.slint:1797
+#: ui/views/mail-reading-pane.slint:1799
 msgid "Copy message"
 msgstr ""
 
-#: ui/views/mail-reading-pane.slint:1808
+#: ui/views/mail-reading-pane.slint:1810
 #, fuzzy
 msgid "Show email"
 msgstr "Afficher l’e-mail"
 
-#: ui/views/mail-reading-pane.slint:1818
+#: ui/views/mail-reading-pane.slint:1820
 #, fuzzy
 msgid "View original plain text"
 msgstr "Afficher le texte brut d’origine"
 
-#: ui/views/mail-reading-pane.slint:1820
+#: ui/views/mail-reading-pane.slint:1822
 #, fuzzy
 msgid "Copy formatted selection"
 msgstr "Copier la sélection mise en forme"
 
-#: ui/views/mail-reading-pane.slint:1824
+#: ui/views/mail-reading-pane.slint:1826
 #, fuzzy
 msgid "Copy selected text"
 msgstr "Copier le texte sélectionné"
 
-#: ui/views/mail-reading-pane.slint:1834
+#: ui/views/mail-reading-pane.slint:1836
 #, fuzzy
 msgid "Copy all email text"
 msgstr "Copier tout le texte du message"
 
-#: ui/views/mail-reading-pane.slint:1844
+#: ui/views/mail-reading-pane.slint:1846
 #, fuzzy
 msgid "Select all email text"
 msgstr "Sélectionner tout le texte du message"
 
-#: ui/views/mail-reading-pane.slint:1862
+#: ui/views/mail-reading-pane.slint:1864
 #, fuzzy
 msgid "Link: {}"
 msgstr "Lien : {}"
 
-#: ui/views/mail-reading-pane.slint:1917
+#: ui/views/mail-reading-pane.slint:1919
 msgid "Save all"
 msgstr ""
 
-#: ui/views/mail-reading-pane.slint:1918
+#: ui/views/mail-reading-pane.slint:1920
 msgid "Save all attachments to a directory"
 msgstr ""
 
-#: ui/views/mail-reading-pane.slint:2067
+#: ui/views/mail-reading-pane.slint:2069
 #, fuzzy
 msgid "Heading: {}"
 msgstr "Titre : {}"
 
-#: ui/views/mail-reading-pane.slint:2189
+#: ui/views/mail-reading-pane.slint:2191
 #, fuzzy
 msgid "No message selected"
 msgstr "Aucun message sélectionné"
 
-#: ui/views/mail-reading-pane.slint:2190
+#: ui/views/mail-reading-pane.slint:2192
 #, fuzzy
 msgid "Choose an email to read it here."
 msgstr "Choisissez un e-mail pour le lire ici."
 
-#: ui/views/mail-reading-pane.slint:2232
+#: ui/views/mail-reading-pane.slint:2234
 #, fuzzy
 msgid "Label name"
 msgstr "Nom de l’étiquette"
 
-#: ui/views/mail-reading-pane.slint:2253
+#: ui/views/mail-reading-pane.slint:2255
 #, fuzzy
 msgid "Use across all accounts (local only)"
 msgstr "Utiliser pour tous les comptes (local uniquement)"
@@ -9646,6 +9658,15 @@ msgstr "Restaurer"
 #, fuzzy
 msgid "Maximize"
 msgstr "Agrandir"
+
+#~ msgid ""
+#~ "In a value, {{version}} becomes Evanya's version, {{os}} the operating "
+#~ "system and {{arch}} the processor type, filled in when the message is "
+#~ "sent."
+#~ msgstr ""
+#~ "Dans une valeur, {{version}} devient la version d’Evanya, {{os}} le "
+#~ "système d’exploitation et {{arch}} le type de processeur, remplis à "
+#~ "l’envoi du message."
 
 #, fuzzy
 #~ msgid ""

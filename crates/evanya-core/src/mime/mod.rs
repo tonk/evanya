@@ -2862,6 +2862,42 @@ mod tests {
     }
 
     #[test]
+    fn header_macros_fill_in_the_version_and_platform() {
+        use crate::models::expand_header_macros;
+        assert_eq!(
+            expand_header_macros("Evanya {version}", "0.18.0"),
+            "Evanya 0.18.0"
+        );
+        let full = expand_header_macros("Evanya {version} ({os}; {arch})", "1.0.0");
+        assert!(full.starts_with("Evanya 1.0.0 ("), "{full}");
+        assert!(!full.contains('{'), "{full}");
+        assert!(full.contains(std::env::consts::ARCH), "{full}");
+        // Unknown macros and plain braces stay as written.
+        assert_eq!(expand_header_macros("{name} {}", "1"), "{name} {}");
+        let distro = expand_header_macros("{distro}", "1");
+        assert!(!distro.is_empty() && !distro.contains('{'), "{distro}");
+        let display = expand_header_macros("{display}", "1");
+        assert!(!display.is_empty() && !display.contains('{'), "{display}");
+    }
+
+    #[test]
+    fn the_distribution_name_comes_from_os_release() {
+        use crate::models::os_release_name;
+        let debian =
+            "PRETTY_NAME=\"Debian GNU/Linux 13 (trixie)\"\nNAME=\"Debian GNU/Linux\"\nID=debian\n";
+        assert_eq!(
+            os_release_name(debian).as_deref(),
+            Some("Debian GNU/Linux 13 (trixie)")
+        );
+        assert_eq!(
+            os_release_name("NAME=Fedora\nVERSION_ID=41\n").as_deref(),
+            Some("Fedora")
+        );
+        assert_eq!(os_release_name("PRETTY_NAME=\"\"\nID=x\n"), None);
+        assert_eq!(os_release_name("ID=x\n"), None);
+    }
+
+    #[test]
     fn html_body_builds_multipart_alternative() {
         let (_, raw) = build_message(&outgoing("plain", Some("<b>rich</b>"))).unwrap();
         let s = String::from_utf8_lossy(&raw);

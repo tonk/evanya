@@ -177,8 +177,22 @@ pub fn startup_presentation(paths: &Paths) -> models::StartupPresentation {
     db::startup_presentation(&paths.db_file())
 }
 
+static APP_VERSION: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+
+/// Records the application's version, which `{version}` in a custom header
+/// stands for. Without it the core library's own version is used.
+pub fn set_app_version(version: &str) {
+    let _ = APP_VERSION.set(version.to_owned());
+}
+
+fn app_version() -> &'static str {
+    APP_VERSION
+        .get()
+        .map_or(env!("CARGO_PKG_VERSION"), String::as_str)
+}
+
 /// The header fields the user configured for mail sent from this account:
-/// the global ones, then the account's own.
+/// the global ones, then the account's own, with their macros filled in.
 pub(crate) async fn outgoing_headers(
     db: &db::Db,
     config: &models::AccountConfig,
@@ -186,10 +200,15 @@ pub(crate) async fn outgoing_headers(
     let global = db
         .read(|conn| repo::settings::get(conn).map(|settings| settings.custom_headers))
         .await?;
-    Ok(models::merged_custom_headers(
-        &global,
-        &config.settings.custom_headers,
-    ))
+    Ok(
+        models::merged_custom_headers(&global, &config.settings.custom_headers)
+            .into_iter()
+            .map(|(name, value)| {
+                let value = models::expand_header_macros(&value, app_version());
+                (name, value)
+            })
+            .collect(),
+    )
 }
 
 /// The saved settings for the first application frame, read without waiting

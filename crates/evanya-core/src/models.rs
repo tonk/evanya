@@ -525,6 +525,101 @@ pub fn merged_custom_headers(
     merged
 }
 
+/// Fills in the macros a custom header value may hold: `{version}` (the
+/// application's version), `{os}`, `{distro}`, `{display}` and `{arch}`.
+/// Anything else in braces stays as written.
+pub fn expand_header_macros(value: &str, version: &str) -> String {
+    let value = value
+        .replace("{version}", version)
+        .replace("{os}", os_name())
+        .replace("{arch}", std::env::consts::ARCH);
+    let value = if value.contains("{display}") {
+        value.replace("{display}", display_name())
+    } else {
+        value
+    };
+    if value.contains("{distro}") {
+        value.replace("{distro}", distro_name())
+    } else {
+        value
+    }
+}
+
+/// The display system on Linux, `Wayland` or `X11`, or the operating
+/// system's family elsewhere.
+fn display_name() -> &'static str {
+    if std::env::consts::OS != "linux" {
+        return os_name();
+    }
+    let set = |name: &str| std::env::var_os(name).is_some_and(|value| !value.is_empty());
+    if set("WAYLAND_DISPLAY")
+        || std::env::var("XDG_SESSION_TYPE").is_ok_and(|kind| kind == "wayland")
+    {
+        "Wayland"
+    } else if set("DISPLAY") {
+        "X11"
+    } else {
+        os_name()
+    }
+}
+
+/// The operating system's family, such as `Linux` or `macOS`.
+fn os_name() -> &'static str {
+    match std::env::consts::OS {
+        "linux" => "Linux",
+        "macos" => "macOS",
+        "windows" => "Windows",
+        "android" => "Android",
+        "ios" => "iOS",
+        other => other,
+    }
+}
+
+/// The Linux distribution's name, such as `Debian GNU/Linux 13 (trixie)`, or
+/// the operating system's family elsewhere. Inside Flatpak the host's
+/// release file is read, not the runtime's.
+fn distro_name() -> &'static str {
+    static NAME: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+    NAME.get_or_init(|| {
+        if std::env::consts::OS == "linux" {
+            for path in [
+                "/run/host/os-release",
+                "/etc/os-release",
+                "/usr/lib/os-release",
+            ] {
+                if let Some(name) = std::fs::read_to_string(path)
+                    .ok()
+                    .and_then(|text| os_release_name(&text))
+                {
+                    return name;
+                }
+            }
+        }
+        os_name().to_owned()
+    })
+}
+
+/// The name an os-release file gives: `PRETTY_NAME`, or else `NAME`, on one
+/// line without quotes.
+pub fn os_release_name(text: &str) -> Option<String> {
+    let field = |key: &str| {
+        text.lines().find_map(|line| {
+            let value = line.trim().strip_prefix(key)?.strip_prefix('=')?;
+            let value = value
+                .trim()
+                .trim_matches(|c| c == '"' || c == '\'')
+                .replace("\\\"", "\"")
+                .chars()
+                .filter(|c| !c.is_control())
+                .take(100)
+                .collect::<String>();
+            let value = value.trim().to_owned();
+            (!value.is_empty()).then_some(value)
+        })
+    };
+    field("PRETTY_NAME").or_else(|| field("NAME"))
+}
+
 impl AccountSettings {
     /// Settings of a newly created account. Connection security has no
     /// default: every account records the modes it was configured with.
