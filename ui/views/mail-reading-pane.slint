@@ -1771,6 +1771,8 @@ export component MailReadingPane inherits FocusScope {
                                                 : EmailReader.raw-text)
                                             : root.selected_source;
                                         read-only: true;
+                                        // Headers and sources line up in a fixed-width font.
+                                        font-family: "SauceCodePro Nerd Font";
                                         font-size: TypeScale.secondary * AreaFonts.reader-scale;
                                     }
 

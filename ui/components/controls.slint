@@ -111,6 +111,8 @@ export component TextEdit inherits Rectangle {
     in property <color> text-color: AppTheme.heading;
     in property <color> background-color: AppTheme.input-bg;
     in property <length> font-size: TypeScale.body;
+    // Empty uses the window's font.
+    in property <string> font-family;
     // The selection, as byte offsets into `text`.
     out property <int> selection-anchor: editor.anchor-position-byte-offset;
     out property <int> selection-cursor: editor.cursor-position-byte-offset;
@@ -140,6 +142,7 @@ export component TextEdit inherits Rectangle {
         text: root.placeholder-text;
         color: AppTheme.placeholder;
         font-size: root.font-size;
+        font-family: root.font-family;
         wrap: word-wrap;
     }
 
@@ -160,6 +163,7 @@ export component TextEdit inherits Rectangle {
             selection-background-color: AppTheme.accent;
             selection-foreground-color: white;
             font-size: root.font-size;
+            font-family: root.font-family;
             single-line: false;
             wrap: word-wrap;
             enabled: root.enabled;
