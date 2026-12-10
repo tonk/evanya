@@ -49,6 +49,7 @@ fn args(attachment: Option<DraftAttachmentIn>) -> SaveDraftArgs {
         mode: "new".into(),
         in_reply_to_message_id: None,
         attachments: attachment.into_iter().collect(),
+        importance: 0,
     }
 }
 

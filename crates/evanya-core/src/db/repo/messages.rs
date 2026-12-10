@@ -37,6 +37,8 @@ pub struct NewMessage {
     /// transmitting domain aligns with From:.
     pub sender_addr: Option<String>,
     pub sender_verification: SenderVerification,
+    /// 1 high, 0 normal, -1 low; None when the headers were not read.
+    pub importance: Option<i64>,
 }
 
 #[derive(Debug, Clone)]
@@ -299,8 +301,8 @@ pub fn insert(conn: &Connection, m: &NewMessage, thread_id: i64) -> Result<i64> 
             subject, from_name, from_addr, to_json, cc_json, bcc_json, date, internal_date,
             is_read, is_starred, is_draft, is_outgoing, is_automated, has_attachments, size, snippet,
             list_unsubscribe, list_unsubscribe_post, sender_addr, sender_verification,
-            verification_code)
-         VALUES (?1,?2,?3,?4,?5,?6,?7,?8,?9,?10,?11,?12,?13,?14,?15,?16,?17,?18,?19,?20,?21,?22,?23,?24,?25,?26,?27,?28)",
+            verification_code, importance)
+         VALUES (?1,?2,?3,?4,?5,?6,?7,?8,?9,?10,?11,?12,?13,?14,?15,?16,?17,?18,?19,?20,?21,?22,?23,?24,?25,?26,?27,?28,?29)",
         params![
             m.account_id,
             thread_id,
@@ -330,6 +332,7 @@ pub fn insert(conn: &Connection, m: &NewMessage, thread_id: i64) -> Result<i64> 
             m.sender_addr,
             m.sender_verification.as_str(),
             verification_code,
+            m.importance,
         ],
     )?;
     let id = conn.last_insert_rowid();
@@ -774,6 +777,51 @@ pub fn thread_unsubscribe_candidates(
     )?;
     let rows = stmt.query_map(params![thread_id], |r| Ok((r.get(0)?, r.get(1)?)))?;
     Ok(rows.collect::<std::result::Result<Vec<_>, _>>()?)
+}
+
+/// UIDs in `folder_id` of messages whose importance was never read, newest
+/// first.
+pub fn uids_without_importance(conn: &Connection, folder_id: i64, limit: i64) -> Result<Vec<u32>> {
+    let mut stmt = conn.prepare(
+        "SELECT uid FROM messages
+         WHERE folder_id = ?1 AND uid IS NOT NULL AND importance IS NULL AND is_draft = 0
+         ORDER BY uid DESC LIMIT ?2",
+    )?;
+    let rows = stmt.query_map(params![folder_id, limit], |row| row.get::<_, i64>(0))?;
+    let mut uids = Vec::new();
+    for uid in rows {
+        if let Ok(uid) = u32::try_from(uid?) {
+            uids.push(uid);
+        }
+    }
+    Ok(uids)
+}
+
+/// Store the importance read for the UIDs `asked` of `folder_id`. A UID
+/// the server no longer has counts as normal, so it is not asked again.
+pub fn set_importance_by_uid(
+    conn: &mut Connection,
+    folder_id: i64,
+    asked: &[u32],
+    found: &[(u32, i64)],
+) -> Result<()> {
+    let found = found
+        .iter()
+        .copied()
+        .collect::<std::collections::HashMap<_, _>>();
+    let tx = conn.transaction()?;
+    {
+        let mut stmt = tx.prepare(
+            "UPDATE messages SET importance = ?3
+             WHERE folder_id = ?1 AND uid = ?2 AND importance IS NULL",
+        )?;
+        for uid in asked {
+            let importance = found.get(uid).copied().unwrap_or_default();
+            stmt.execute(params![folder_id, i64::from(*uid), importance])?;
+        }
+    }
+    tx.commit()?;
+    Ok(())
 }
 
 /// Persist a List-Unsubscribe pair recovered from a cached raw message.
@@ -1583,7 +1631,45 @@ mod tests {
             list_unsubscribe_post: None,
             sender_addr: None,
             sender_verification: SenderVerification::None,
+            importance: Some(0),
         }
+    }
+
+    #[test]
+    fn importance_of_older_mail_is_read_once_newest_first() {
+        let mut conn = testutil::conn();
+        testutil::seed_account(&conn);
+        conn.execute(
+            "INSERT INTO threads (id, account_id, subject_norm) VALUES (10, 1, 'x')",
+            [],
+        )
+        .unwrap();
+        for uid in [5, 6, 7] {
+            let mut message = received("old", "", false);
+            message.uid = Some(uid);
+            message.importance = None;
+            insert(&conn, &message, 10).unwrap();
+        }
+        let mut known = received("new", "", false);
+        known.uid = Some(8);
+        known.importance = Some(1);
+        insert(&conn, &known, 10).unwrap();
+
+        assert_eq!(uids_without_importance(&conn, 1, 2).unwrap(), [7, 6]);
+        // 7 is high; 6 is gone from the server and counts as normal.
+        set_importance_by_uid(&mut conn, 1, &[7, 6], &[(7, 1)]).unwrap();
+        assert_eq!(uids_without_importance(&conn, 1, 10).unwrap(), [5]);
+        let importance = |uid: i64| -> Option<i64> {
+            conn.query_row(
+                "SELECT importance FROM messages WHERE uid = ?1",
+                [uid],
+                |row| row.get(0),
+            )
+            .unwrap()
+        };
+        assert_eq!(importance(7), Some(1));
+        assert_eq!(importance(6), Some(0));
+        assert_eq!(importance(8), Some(1));
     }
 
     #[test]

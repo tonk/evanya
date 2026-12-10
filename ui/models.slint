@@ -167,6 +167,8 @@ export struct EmailRow {
     // and its size as people read it.
     recipients: string,
     size: string,
+    // The importance its sender gave: 1 high, 0 normal, -1 low.
+    importance: int,
     selected: bool,
     checked: bool,
 }

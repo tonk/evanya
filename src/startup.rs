@@ -79,6 +79,8 @@ pub(crate) struct WarmStartMessage {
     pub(crate) list_recipients: String,
     #[serde(default)]
     pub(crate) size: i64,
+    #[serde(default)]
+    pub(crate) importance: i64,
     // Verification codes come from message bodies, which stay out of this
     // file, and file chips act on attachment ids that a stored body can
     // replace; the list shows both once the mail store answers.
@@ -111,6 +113,7 @@ impl From<&mail::MailMessage> for WarmStartMessage {
             account_uses_labels: message.account_uses_labels,
             list_recipients: message.list_recipients.clone(),
             size: message.size,
+            importance: message.importance,
         }
     }
 }
@@ -152,6 +155,7 @@ impl From<WarmStartMessage> for mail::MailMessage {
             attachment_total: 0,
             list_recipients: message.list_recipients,
             size: message.size,
+            importance: message.importance,
         }
     }
 }
@@ -1341,6 +1345,7 @@ mod warm_start_tests {
             attachment_total: 1,
             list_recipients: String::new(),
             size: 0,
+            importance: 0,
         }
     }
 

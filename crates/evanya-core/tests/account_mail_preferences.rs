@@ -105,6 +105,7 @@ async fn protected_drafts_stay_local_and_queued_policy_cannot_downgrade() {
             mode: "new".into(),
             in_reply_to_message_id: None,
             attachments: vec![],
+            importance: 0,
         })
         .await
         .unwrap();

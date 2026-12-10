@@ -23,6 +23,7 @@ export component ComposeDialog inherits Rectangle {
     in-out property <bool> compose_open: false;
     in property <string> compose_mode: "new";
     in property <bool> compose_plain_text: false;
+    in-out property <int> compose_importance: 0;
     // The panel's place and size once the writer moved or resized it. The
     // owner keeps them, so the next composer opens where this one was.
     in-out property <bool> placed: false;
@@ -182,6 +183,7 @@ export component ComposeDialog inherits Rectangle {
         height: root.compact ? parent.height : root.panel-height;
         compact: root.compact;
         plain-text: root.compose_plain_text;
+        importance <=> root.compose_importance;
         switch-format(plain) => { root.switch_compose_format(plain); }
         spell-suggestions: root.compose_spell_suggestions;
         spell-lookup() => root.compose_spell_lookup();

@@ -27,6 +27,8 @@ export component ComposerToolbar inherits Rectangle {
     in property <bool> link-active: false;
     in property <bool> can-link: false;
     in property <bool> plain-text: false;
+    in property <bool> high-importance: false;
+    callback toggle-importance();
     callback apply-format(string);
     callback switch-format(bool);
     callback open-templates();
@@ -74,6 +76,17 @@ export component ComposerToolbar inherits Rectangle {
 
             emoji-button := IconButton { icon: @image-url("../icons/lucide/outline/smile.svg"); icon-color: root.secondary-color; hover-background: root.control-hover-color; tooltip-text: @tr("Insert emoji"); clicked => { emoji-picker.show(); } }
             IconButton { icon: @image-url("../icons/lucide/outline/book.svg"); icon-color: root.secondary-color; hover-background: root.control-hover-color; tooltip-text: @tr("Email templates"); clicked => { root.open-templates(); } }
+            // Sends the message with high importance, as Outlook's red "!".
+            IconButton {
+                icon: @image-url("../icons/lucide/outline/alert.svg");
+                icon-color: root.high-importance ? #d13438 : root.secondary-color;
+                active: root.high-importance;
+                accessible-checked: root.high-importance;
+                hover-background: root.control-hover-color;
+                active-background: root.accent-background;
+                tooltip-text: root.high-importance ? @tr("High importance: on") : @tr("Send with high importance");
+                clicked => { root.toggle-importance(); }
+            }
 
             Rectangle { horizontal-stretch: 1; }
 

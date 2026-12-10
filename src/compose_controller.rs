@@ -569,6 +569,7 @@ pub(super) fn clear_compose(
     app.set_compose_bcc("".into());
     app.set_compose_subject("".into());
     app.set_compose_body("".into());
+    app.set_compose_importance(0);
     app.set_compose_notice(UiMessage::EMPTY);
     app.set_compose_notice_is_error(false);
     apply_rich_compose_state(app, &document.borrow(), ComposeSelection::default());
@@ -824,6 +825,7 @@ struct ParkedCompose {
     sender_email: slint::SharedString,
     account_id: i32,
     plain_text: bool,
+    importance: i32,
     files: Vec<ComposeFile>,
     document: RichComposeDocument,
     contacts: Vec<evanya_core::models::Address>,
@@ -888,6 +890,7 @@ pub(super) fn park_active_compose(
             .get_composer_sender_email(),
         account_id: app.get_compose_account_id(),
         plain_text: app.get_compose_plain_text(),
+        importance: app.get_compose_importance(),
         files: std::mem::take(&mut *cells.files.borrow_mut()),
         document: std::mem::take(&mut *cells.document.borrow_mut()),
         contacts: std::mem::take(&mut *cells.contacts.borrow_mut()),
@@ -934,6 +937,7 @@ pub(super) fn restore_parked_compose(
     app.set_compose_subject(parked.subject);
     app.set_compose_mode(parked.mode);
     app.set_compose_plain_text(parked.plain_text);
+    app.set_compose_importance(parked.importance);
     compose_editor::set_plain_mode(parked.plain_text);
     *cells.files.borrow_mut() = parked.files;
     apply_compose_files(app, &cells.files.borrow());

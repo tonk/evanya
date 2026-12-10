@@ -110,6 +110,7 @@ async fn seed(db: &Db, port: u16) -> (i64, i64) {
             list_unsubscribe_post: None,
             sender_addr: None,
             sender_verification: Default::default(),
+            importance: Some(0),
         };
         repo::messages::insert(conn, &msg, thread_id)?;
         repo::threads::recompute(conn, thread_id)?;
@@ -212,6 +213,7 @@ async fn offline_actions_queue_locally_and_survive_restart() {
             mode: "new".into(),
             in_reply_to_message_id: None,
             attachments: vec![],
+            importance: 0,
         })
         .await
         .expect("save draft offline");
@@ -299,6 +301,7 @@ async fn mark_folder_read_marks_only_that_folder() {
                 list_unsubscribe_post: None,
                 sender_addr: None,
                 sender_verification: Default::default(),
+                importance: Some(0),
             };
             let archived = repo::messages::insert(conn, &message, thread_id)?;
             repo::threads::recompute(conn, thread_id)?;

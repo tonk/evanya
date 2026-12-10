@@ -42,6 +42,7 @@ const MIGRATIONS: &[Migration] = &[
     Migration::TableRebuild(include_str!("migrations/023_local_mail.sql")),
     Migration::Plain(include_str!("migrations/024_message_list_indexes.sql")),
     Migration::Plain(include_str!("migrations/025_evanya_auto_labels.sql")),
+    Migration::Plain(include_str!("migrations/026_message_importance.sql")),
 ];
 pub const LATEST_VERSION: i64 = MIGRATIONS.len() as i64;
 

@@ -1406,7 +1406,9 @@ pub(super) fn register_settings_preference_callbacks(
             evanya_core::models::MailSort {
                 descending: matches!(
                     requested.key,
-                    evanya_core::models::MailSortKey::Date | evanya_core::models::MailSortKey::Size
+                    evanya_core::models::MailSortKey::Date
+                        | evanya_core::models::MailSortKey::Size
+                        | evanya_core::models::MailSortKey::Importance
                 ),
                 ..requested
             }

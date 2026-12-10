@@ -1449,6 +1449,9 @@ async fn run_cycle(
             inbox_baseline,
         )
         .await?;
+        if !foreground_only {
+            read_missing_importance(ctx, session, inbox).await;
+        }
     }
 
     // A manual Sync Now resolves at the foreground Inbox boundary. Finish any
@@ -1474,6 +1477,7 @@ async fn run_cycle(
             tracing::warn!(folder = %folder.path, "folder sync failed: {e}");
             return Err(e); // connection likely broken; reconnect
         }
+        read_missing_importance(ctx, session, folder).await;
     }
 
     // GC old finished actions (keep 7 days).
@@ -1576,6 +1580,59 @@ pub(crate) async fn discover_folders(
             Ok(())
         })
         .await
+}
+
+/// Mail stored before the importance headers were read has none. Ask the
+/// server for those few header fields, a bounded number of messages per
+/// pass and newest first, until every message of the folder has one.
+/// Failures wait for the next pass.
+async fn read_missing_importance(ctx: &SyncCtx, session: &mut Session, folder: &Folder) {
+    const PER_PASS: i64 = 2000;
+    const PER_FETCH: usize = 500;
+    let folder_id = folder.id;
+    let uids = match ctx
+        .db
+        .read(move |conn| repo::messages::uids_without_importance(conn, folder_id, PER_PASS))
+        .await
+    {
+        Ok(uids) if !uids.is_empty() => uids,
+        Ok(_) => return,
+        Err(error) => {
+            tracing::warn!(folder = %folder.path, %error, "could not list mail without importance");
+            return;
+        }
+    };
+    // sync_folder may have moved on; never read UIDs in another folder.
+    if let Err(error) = imap::select(session, &folder.path).await {
+        tracing::warn!(folder = %folder.path, %error, "could not select folder to read importance");
+        return;
+    }
+    for chunk in uids.chunks(PER_FETCH) {
+        let uid_set = chunk
+            .iter()
+            .map(u32::to_string)
+            .collect::<Vec<_>>()
+            .join(",");
+        let found = match imap::fetch_importance(session, &uid_set).await {
+            Ok(found) => found,
+            Err(error) => {
+                tracing::warn!(folder = %folder.path, %error, "could not read importance");
+                return;
+            }
+        };
+        let asked = chunk.to_vec();
+        let stored = ctx
+            .db
+            .write(move |conn| {
+                repo::messages::set_importance_by_uid(conn, folder_id, &asked, &found)
+            })
+            .await;
+        if let Err(error) = stored {
+            tracing::warn!(folder = %folder.path, %error, "could not store importance");
+            return;
+        }
+    }
+    tracing::info!(folder = %folder.path, messages = uids.len(), "read the importance of stored mail");
 }
 
 async fn sync_folder(

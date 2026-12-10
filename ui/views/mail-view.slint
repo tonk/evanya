@@ -47,6 +47,7 @@ export component MailView inherits FocusScope {
     in property <[TableColumnChoice]> table-column-choices;
     in property <bool> table-shows-attachments;
     in property <bool> table-shows-star;
+    in property <bool> table-shows-importance;
     callback sort-mail(string);
     callback column-resized(string, length);
     callback column-moved(string, length, length);
@@ -416,6 +417,7 @@ export component MailView inherits FocusScope {
                 table-column-choices: root.table-column-choices;
                 table-shows-attachments: root.table-shows-attachments;
                 table-shows-star: root.table-shows-star;
+                table-shows-importance: root.table-shows-importance;
                 sort-by(key) => { root.sort-mail(key); }
                 column-resized(key, width) => { root.column-resized(key, width); }
                 column-moved(key, x, flex) => { root.column-moved(key, x, flex); }
@@ -714,6 +716,7 @@ export component MailView inherits FocusScope {
                 table-column-choices: root.table-column-choices;
                 table-shows-attachments: root.table-shows-attachments;
                 table-shows-star: root.table-shows-star;
+                table-shows-importance: root.table-shows-importance;
                 sort-by(key) => { root.sort-mail(key); }
                 column-resized(key, width) => { root.column-resized(key, width); }
                 column-moved(key, x, flex) => { root.column-moved(key, x, flex); }

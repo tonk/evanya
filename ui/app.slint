@@ -1260,6 +1260,7 @@ export component AppWindow inherits Window {
     in property <[TableColumnChoice]> mail_table_column_choices;
     in property <bool> mail_table_shows_attachments;
     in property <bool> mail_table_shows_star;
+    in property <bool> mail_table_shows_importance;
     in property <string> time_format_sample: "13:30";
     in-out property <bool> monochrome_sidebar_icons: false;
     in-out property <bool> notifications_enabled: true;
@@ -1285,6 +1286,8 @@ export component AppWindow inherits Window {
     // Saved format preference, and the format of the open composer.
     in-out property <bool> compose_plain_text_default: false;
     in-out property <bool> compose_plain_text: false;
+    // The importance the open message is sent with: 1 high, 0 normal.
+    in-out property <int> compose_importance: 0;
     // Where the desktop composer was moved and resized to during this
     // session; it opens centered at its default size until then.
     in-out property <bool> compose_placed: false;
@@ -1794,6 +1797,7 @@ export component AppWindow inherits Window {
             table-column-choices: root.mail_table_column_choices;
             table-shows-attachments: root.mail_table_shows_attachments;
             table-shows-star: root.mail_table_shows_star;
+            table-shows-importance: root.mail_table_shows_importance;
             sort-mail(key) => { root.sort_mail_list(key); }
             column-resized(key, width) => { root.mail_column_resized(key, width); }
             column-moved(key, x, flex) => { root.mail_column_moved(key, x, flex); }
@@ -2699,6 +2703,7 @@ export component AppWindow inherits Window {
             compose_open <=> root.compose_open;
             compose_mode: root.compose_mode;
             compose_plain_text: root.compose_plain_text;
+            compose_importance <=> root.compose_importance;
             placed <=> root.compose_placed;
             stored-x <=> root.compose_panel_x;
             stored-y <=> root.compose_panel_y;

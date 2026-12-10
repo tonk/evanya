@@ -140,6 +140,8 @@ pub struct MailMessage {
     pub list_recipients: String,
     /// The row's bytes: its message's, or its conversation's together.
     pub size: i64,
+    /// The importance its sender gave: 1 high, 0 normal, -1 low.
+    pub importance: i64,
 }
 
 impl MailMessage {
@@ -181,6 +183,7 @@ impl MailMessage {
             attachment_total: 0,
             list_recipients: email.to.to_owned(),
             size: 0,
+            importance: 0,
         }
     }
 }
@@ -223,6 +226,8 @@ pub struct ComposeMessage<'a> {
     pub attachments: &'a [DraftAttachmentIn],
     pub mode: &'a str,
     pub in_reply_to_message_id: Option<i64>,
+    /// The importance to send it with: 1 high, 0 normal, -1 low.
+    pub importance: i64,
 }
 
 /// The latest concrete message in a selected thread, with the addressing data
@@ -2668,6 +2673,7 @@ fn compose_args(
         mode: message.mode.to_owned(),
         in_reply_to_message_id: message.in_reply_to_message_id,
         attachments: message.attachments.to_vec(),
+        importance: message.importance,
     })
 }
 
@@ -3336,6 +3342,7 @@ fn summary_to_message(
         attachment_total: thread.attachment_total,
         list_recipients: display_people(&thread.recipients.iter().collect::<Vec<_>>()).0,
         size: thread.size,
+        importance: thread.importance,
     })
 }
 
@@ -3444,6 +3451,7 @@ fn message_summary_to_message(
         attachment_total: message.attachment_total,
         list_recipients: display_people(&message.to.iter().collect::<Vec<_>>()).0,
         size: message.size,
+        importance: message.importance,
     })
 }
 
@@ -3566,6 +3574,7 @@ fn detail_to_message(row: &MailMessage, message: &MessageDetail, body_loaded: bo
         attachment_total: row.attachment_total,
         list_recipients: row.list_recipients.clone(),
         size: row.size,
+        importance: row.importance,
     }
 }
 
@@ -4111,6 +4120,7 @@ mod tests {
             first_attachment: None,
             attachment_total: 0,
             size: 2048,
+            importance: 0,
         }
     }
 
@@ -4203,6 +4213,7 @@ mod tests {
                 email: "person@example.com".into(),
             }],
             size: 4096,
+            importance: 1,
         };
         let row = summary_to_message(thread.clone(), &[test_account()], "Inbox").unwrap();
         assert_eq!(row.list_recipients, "Me");
@@ -4282,6 +4293,7 @@ mod tests {
             attachments: &[],
             mode: "new",
             in_reply_to_message_id: None,
+            importance: 0,
         };
         let draft = compose_args(message(), false).unwrap();
 
@@ -4325,6 +4337,7 @@ mod tests {
                 attachments: &[],
                 mode: "reply",
                 in_reply_to_message_id: Some(99),
+                importance: 0,
             },
             true,
         )
@@ -4350,6 +4363,7 @@ mod tests {
                 attachments: &[],
                 mode: "reply",
                 in_reply_to_message_id: Some(99),
+                importance: 0,
             },
             true,
         )
@@ -5121,6 +5135,7 @@ pub(crate) fn mail_sort() -> evanya_core::models::MailSort {
             2 => MailSortKey::Subject,
             3 => MailSortKey::Recipients,
             4 => MailSortKey::Size,
+            5 => MailSortKey::Importance,
             _ => MailSortKey::Date,
         },
         descending: value & 1 == 1,
@@ -5135,6 +5150,7 @@ pub(crate) fn set_mail_sort(sort: evanya_core::models::MailSort) {
         MailSortKey::Subject => 2,
         MailSortKey::Recipients => 3,
         MailSortKey::Size => 4,
+        MailSortKey::Importance => 5,
     };
     MAIL_SORT.store(
         (key << 1) | u8::from(sort.descending),
@@ -5151,6 +5167,7 @@ pub(crate) fn parse_mail_sort(value: &str) -> evanya_core::models::MailSort {
         "subject" => MailSortKey::Subject,
         "recipients" => MailSortKey::Recipients,
         "size" => MailSortKey::Size,
+        "importance" => MailSortKey::Importance,
         _ => {
             return MailSort {
                 key: MailSortKey::Date,
@@ -5172,6 +5189,7 @@ pub(crate) fn mail_sort_key(sort: evanya_core::models::MailSort) -> String {
         MailSortKey::Subject => "subject",
         MailSortKey::Recipients => "recipients",
         MailSortKey::Size => "size",
+        MailSortKey::Importance => "importance",
     };
     format!("{key}-{}", if sort.descending { "desc" } else { "asc" })
 }

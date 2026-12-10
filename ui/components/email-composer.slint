@@ -19,6 +19,8 @@ export component EmailComposer inherits Rectangle {
     in property <string> mode: "new";
     // Plain text messages have no formatting controls and no HTML part.
     in property <bool> plain-text: false;
+    // 1 sends the message with high importance.
+    in-out property <int> importance: 0;
     in-out property <string> to;
     in-out property <string> cc;
     in-out property <string> bcc;
@@ -346,6 +348,8 @@ export component EmailComposer inherits Rectangle {
             link-active: root.active-link-url != "";
             can-link: root.selection-start != root.selection-end;
             plain-text: root.plain-text;
+            high-importance: root.importance > 0;
+            toggle-importance => { root.importance = root.importance > 0 ? 0 : 1; }
             switch-format(plain) => {
                 root.switch-format(plain);
                 body-input.set-selection-offsets(root.selection-start, root.selection-end);

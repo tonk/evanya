@@ -193,22 +193,66 @@ fn app_version() -> &'static str {
 
 /// The header fields the user configured for mail sent from this account:
 /// the global ones, then the account's own, with their macros filled in.
+/// When the draft `draft_id` was marked important, or unimportant, the
+/// fields that say so follow, as Outlook writes them.
 pub(crate) async fn outgoing_headers(
     db: &db::Db,
     config: &models::AccountConfig,
+    draft_id: i64,
 ) -> Result<Vec<(String, String)>> {
-    let global = db
-        .read(|conn| repo::settings::get(conn).map(|settings| settings.custom_headers))
+    let (global, importance) = db
+        .read(move |conn| {
+            let global = repo::settings::get(conn)?.custom_headers;
+            let importance: Option<i64> = conn
+                .query_row(
+                    "SELECT importance FROM messages WHERE id = ?1",
+                    [draft_id],
+                    |row| row.get(0),
+                )
+                .optional()?
+                .flatten();
+            Ok((global, importance.unwrap_or_default()))
+        })
         .await?;
-    Ok(
+    let headers: Vec<(String, String)> =
         models::merged_custom_headers(&global, &config.settings.custom_headers)
             .into_iter()
             .map(|(name, value)| {
                 let value = models::expand_header_macros(&value, app_version());
                 (name, value)
             })
-            .collect(),
-    )
+            .collect();
+    Ok(with_importance(headers, importance))
+}
+
+/// `headers` with the fields that mark a message's importance, as Outlook
+/// writes them; they replace configured ones of those names. Normal
+/// importance adds nothing.
+fn with_importance(mut headers: Vec<(String, String)>, importance: i64) -> Vec<(String, String)> {
+    let marks: &[(&str, &str)] = match importance {
+        1 => &[
+            ("Importance", "High"),
+            ("X-Priority", "1 (Highest)"),
+            ("X-MSMail-Priority", "High"),
+        ],
+        -1 => &[
+            ("Importance", "Low"),
+            ("X-Priority", "5 (Lowest)"),
+            ("X-MSMail-Priority", "Low"),
+        ],
+        _ => return headers,
+    };
+    headers.retain(|(name, _)| {
+        !mime::IMPORTANCE_HEADERS
+            .iter()
+            .any(|mark| mark.eq_ignore_ascii_case(name))
+    });
+    headers.extend(
+        marks
+            .iter()
+            .map(|(name, value)| ((*name).to_owned(), (*value).to_owned())),
+    );
+    headers
 }
 
 /// The saved settings for the first application frame, read without waiting
@@ -442,6 +486,35 @@ fn normalize_account_password(value: String) -> String {
         .chars()
         .filter(|character| !matches!(character, '\r' | '\n'))
         .collect()
+}
+
+#[cfg(test)]
+mod importance_header_tests {
+    use super::with_importance;
+
+    #[test]
+    fn an_important_message_carries_the_fields_outlook_reads() {
+        let configured = vec![
+            ("X-Mailer".to_owned(), "Evanya".to_owned()),
+            ("x-priority".to_owned(), "3".to_owned()),
+        ];
+        let high = with_importance(configured.clone(), 1);
+        let names = high
+            .iter()
+            .map(|(name, _)| name.as_str())
+            .collect::<Vec<_>>();
+        assert_eq!(
+            names,
+            ["X-Mailer", "Importance", "X-Priority", "X-MSMail-Priority"]
+        );
+        assert!(high.contains(&("Importance".to_owned(), "High".to_owned())));
+        assert!(
+            with_importance(Vec::new(), -1)
+                .contains(&("X-Priority".to_owned(), "5 (Lowest)".to_owned()))
+        );
+        // Normal importance leaves a configured field alone.
+        assert_eq!(with_importance(configured.clone(), 0), configured);
+    }
 }
 
 #[cfg(test)]
@@ -5101,6 +5174,7 @@ impl Core {
                             list_unsubscribe_post: None,
                             sender_addr: None,
                             sender_verification: Default::default(),
+                            importance: Some(args.importance.clamp(-1, 1)),
                         };
                         let id = repo::messages::insert(&tx, &nm, tid)?;
                         tx.execute(
@@ -5119,8 +5193,13 @@ impl Core {
                     rusqlite::params![draft_id, args.body_text, args.body_html],
                 )?;
                 tx.execute(
-                    "UPDATE messages SET body_state = 'cached', snippet = ?2 WHERE id = ?1",
-                    rusqlite::params![draft_id, crate::mime::make_snippet(&args.body_text)],
+                    "UPDATE messages SET body_state = 'cached', snippet = ?2, importance = ?3
+                     WHERE id = ?1",
+                    rusqlite::params![
+                        draft_id,
+                        crate::mime::make_snippet(&args.body_text),
+                        args.importance.clamp(-1, 1)
+                    ],
                 )?;
                 // Staged outgoing attachments: replace on every save.
                 let old_paths = {
@@ -5226,7 +5305,7 @@ impl Core {
                                 m.to_json, m.cc_json, m.bcc_json, m.subject,
                                 COALESCE(b.text_body, ''), b.html_body,
                                 COALESCE(dm.mode, 'new'), dm.in_reply_to_message_id,
-                                m.is_draft
+                                m.is_draft, COALESCE(m.importance, 0)
                          FROM messages m
                          LEFT JOIN message_bodies b ON b.message_id = m.id
                          LEFT JOIN drafts_meta dm ON dm.message_id = m.id
@@ -5253,6 +5332,7 @@ impl Core {
                                     mode: row.get(9)?,
                                     in_reply_to_message_id: row.get(10)?,
                                     attachments: Vec::new(),
+                                    importance: row.get(12)?,
                                 },
                                 is_draft,
                             ))
@@ -7604,6 +7684,7 @@ impl Core {
                     file_path: tmp_path.to_string_lossy().into_owned(),
                     filename: "invite.ics".into(),
                 }],
+                importance: 0,
             })
             .await?;
         // The draft staged its own copy; the temp file can go.
@@ -11281,6 +11362,7 @@ mod draft_staging_tests {
                 file_path: source.to_string_lossy().into_owned(),
                 filename: filename.into(),
             }],
+            importance: 0,
         }
     }
 
@@ -11333,6 +11415,7 @@ mod draft_staging_tests {
             mode: "reply".into(),
             in_reply_to_message_id: Some(parent),
             attachments: Vec::new(),
+            importance: 0,
         };
         let thread_of = |message_id: i64| {
             let core = core.clone();

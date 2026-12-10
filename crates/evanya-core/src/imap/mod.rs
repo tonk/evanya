@@ -493,7 +493,7 @@ fn flags_of(fetch: &async_imap::types::Fetch) -> FetchedFlags {
     f
 }
 
-const HEADER_FIELDS: &str = "BODY.PEEK[HEADER.FIELDS (MESSAGE-ID X-EVANYA-SUBMISSION-ID X-FLECTAR-SUBMISSION-ID IN-REPLY-TO REFERENCES SUBJECT FROM TO CC BCC DATE LIST-ID LIST-UNSUBSCRIBE LIST-UNSUBSCRIBE-POST PRECEDENCE AUTO-SUBMITTED AUTHENTICATION-RESULTS)]";
+const HEADER_FIELDS: &str = "BODY.PEEK[HEADER.FIELDS (MESSAGE-ID X-EVANYA-SUBMISSION-ID X-FLECTAR-SUBMISSION-ID IN-REPLY-TO REFERENCES SUBJECT FROM TO CC BCC DATE LIST-ID LIST-UNSUBSCRIBE LIST-UNSUBSCRIBE-POST PRECEDENCE AUTO-SUBMITTED AUTHENTICATION-RESULTS IMPORTANCE X-PRIORITY X-MSMAIL-PRIORITY PRIORITY)]";
 
 /// Fetch envelope headers + flags for a UID set (e.g. "100:200" or "5,7,9").
 pub async fn fetch_headers(session: &mut Session, uid_set: &str) -> Result<Vec<FetchedHeader>> {
@@ -534,6 +534,33 @@ async fn fetch_headers_inner(session: &mut Session, uid_set: &str) -> Result<Vec
         }
     }
     Ok(out)
+}
+
+/// Only the header fields that say how important a message is.
+const IMPORTANCE_FIELDS: &str =
+    "(UID BODY.PEEK[HEADER.FIELDS (IMPORTANCE X-PRIORITY X-MSMAIL-PRIORITY PRIORITY)])";
+
+/// The importance of the messages in `uid_set` of the selected folder, read
+/// from their headers alone: 1 high, 0 normal, -1 low.
+pub async fn fetch_importance(session: &mut Session, uid_set: &str) -> Result<Vec<(u32, i64)>> {
+    with_deadline("UID FETCH importance", METADATA_TIMEOUT, async {
+        let mut out = Vec::new();
+        let mut stream = session
+            .uid_fetch(uid_set, IMPORTANCE_FIELDS)
+            .await
+            .map_err(|e| CoreError::Imap(e.to_string()))?;
+        while let Some(item) = stream.next().await {
+            let fetch = item.map_err(|e| CoreError::Imap(e.to_string()))?;
+            let Some(uid) = fetch.uid else { continue };
+            let importance = fetch
+                .header()
+                .and_then(|bytes| mime::parse_header_block(bytes).ok())
+                .map_or(0, |headers| headers.importance);
+            out.push((uid, importance));
+        }
+        Ok(out)
+    })
+    .await
 }
 
 /// A BODYSTRUCTURE-derived selective-fetch plan for one remote UID.

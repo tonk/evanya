@@ -1136,6 +1136,7 @@ async fn smtp_sent_policy(provider: Provider, policy: SentCopyPolicy, expected_a
             mode: "new".into(),
             in_reply_to_message_id: None,
             attachments: Vec::new(),
+            importance: 0,
         })
         .await
         .unwrap();

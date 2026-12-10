@@ -758,7 +758,15 @@ fn header_properties() -> Vec<EmailProperty> {
         EmailProperty::Header(Header::as_text("Auto-Submitted", false)),
         EmailProperty::Header(Header::as_text("List-Id", false)),
         EmailProperty::Header(Header::as_text("Precedence", false)),
+        EmailProperty::Header(Header::as_text("Importance", false)),
+        EmailProperty::Header(Header::as_text("X-Priority", false)),
+        EmailProperty::Header(Header::as_text("X-MSMail-Priority", false)),
+        EmailProperty::Header(Header::as_text("Priority", false)),
     ]
+}
+
+fn email_importance(email: &Email) -> i64 {
+    crate::mime::importance_from(|name| header_text(email, name).map(str::to_owned))
 }
 
 fn header_text<'a>(email: &'a Email, name: &str) -> Option<&'a str> {
@@ -1225,6 +1233,7 @@ async fn persist_emails(
                         list_unsubscribe_post: None,
                         sender_addr: None,
                         sender_verification: crate::models::SenderVerification::None,
+                        importance: Some(email_importance(&email)),
                     };
                     local_id = repo::messages::insert(&tx, &new, thread_id)?;
                     repo::messages::set_jmap_remote(
@@ -2089,7 +2098,7 @@ async fn build_draft_message(
         .rsplit_once('@')
         .map(|(_, value)| value)
         .unwrap_or("localhost");
-    let extra_headers = crate::outgoing_headers(&ctx.db, config).await?;
+    let extra_headers = crate::outgoing_headers(&ctx.db, config, detail.id).await?;
     let outgoing = crate::mime::OutgoingMessage {
         extra_headers: &extra_headers,
         from: detail.from.clone(),

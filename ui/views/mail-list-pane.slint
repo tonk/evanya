@@ -320,6 +320,7 @@ export component MailListPane inherits FocusScope {
     // need not show them.
     in property <bool> table-shows-attachments;
     in property <bool> table-shows-star;
+    in property <bool> table-shows-importance;
     callback sort-by(string);
     // A column dragged to a new width, or dropped at this place measured
     // like the columns' offsets, with the subject this wide.
@@ -426,6 +427,7 @@ export component MailListPane inherits FocusScope {
         if key == "subject" { return @tr("Subject"); }
         if key == "date" { return @tr("Date"); }
         if key == "size" { return @tr("Size"); }
+        if key == "importance" { return @tr("Importance"); }
         if key == "attachments" { return @tr("Attachments"); }
         if key == "star" { return @tr("Starred"); }
         if key == "account" { return @tr("Account"); }
@@ -920,7 +922,18 @@ export component MailListPane inherits FocusScope {
                                         border-radius: 4px;
                                     }
 
-                                    if column.icon : Image {
+                                    if column.key == "importance" : Text {
+                                        width: parent.width;
+                                        height: parent.height;
+                                        text: "!";
+                                        font-weight: 800;
+                                        font-size: TypeScale.body;
+                                        color: root.dragged-column == column.key ? root.accent : header-cell.has-hover ? root.title-color : root.secondary-text;
+                                        horizontal-alignment: center;
+                                        vertical-alignment: center;
+                                        accessible-role: none;
+                                    }
+                                    if column.icon && column.key != "importance" : Image {
                                         x: (parent.width - self.width) / 2;
                                         y: (parent.height - self.height) / 2;
                                         width: 14px;
@@ -1310,16 +1323,25 @@ export component MailListPane inherits FocusScope {
                                                             overflow: elide;
                                                             vertical-alignment: center;
                                                         }
-                                                        // Files and the star, unless they have their own column.
+                                                        // Importance, files and the star, unless they have their own column.
                                                         table-icons := HorizontalLayout {
+                                                            property <bool> show-important: mail-data.importance > 0 && !root.table-shows-importance;
                                                             property <bool> show-files: mail-data.has_attachments && !root.table-shows-attachments;
                                                             property <bool> show-star: mail-data.starred && !root.table-shows-star;
                                                             x: parent.width - self.width;
                                                             height: parent.height;
-                                                            width: (self.show-files ? 20px : 0px) + (self.show-star ? 20px : 0px);
+                                                            width: (self.show-important ? 20px : 0px) + (self.show-files ? 20px : 0px) + (self.show-star ? 20px : 0px);
                                                             alignment: end;
                                                             spacing: 6px;
                                                             cross-axis-alignment: center;
+                                                            if table-icons.show-important : Text {
+                                                                width: 14px;
+                                                                text: "!";
+                                                                font-weight: 800;
+                                                                color: #d13438;
+                                                                horizontal-alignment: center;
+                                                                accessible-label: @tr("High importance");
+                                                            }
                                                             if table-icons.show-files : Image {
                                                                 width: 14px;
                                                                 height: 14px;
@@ -1347,6 +1369,17 @@ export component MailListPane inherits FocusScope {
                                                         overflow: elide;
                                                         horizontal-alignment: column.right ? TextHorizontalAlignment.right : TextHorizontalAlignment.left;
                                                         vertical-alignment: center;
+                                                    }
+                                                    // As Outlook marks it: a red ! for high, a blue arrow for low.
+                                                    if column.key == "importance" && mail-data.importance != 0 : Text {
+                                                        width: parent.width;
+                                                        height: parent.height;
+                                                        text: mail-data.importance > 0 ? "!" : "↓";
+                                                        font-weight: 800;
+                                                        color: mail-data.importance > 0 ? #d13438 : #2b7cd3;
+                                                        horizontal-alignment: center;
+                                                        vertical-alignment: center;
+                                                        accessible-label: mail-data.importance > 0 ? @tr("High importance") : @tr("Low importance");
                                                     }
                                                     if column.key == "attachments" && mail-data.has_attachments : Image {
                                                         x: (parent.width - self.width) / 2;
@@ -1500,10 +1533,25 @@ export component MailListPane inherits FocusScope {
                                                     border-radius: 4px;
                                                     background: root.accent;
                                                 }
-                                                subject-label := Text {
+                                                // High importance: a red ! before the subject, as Outlook shows it.
+                                                important-mark := Text {
+                                                    visible: mail-data.importance > 0;
                                                     x: root.dense ? min(190px, sender-time.x) : 0px;
                                                     y: root.dense ? 0px : root.sender-line + 5px;
-                                                    width: root.dense ? min(260px, max(0px, message-content.dense-account-x - self.x - 2px)) : parent.width;
+                                                    width: 12px;
+                                                    height: root.dense ? 44px : root.subject-line;
+                                                    text: "!";
+                                                    color: #d13438;
+                                                    font-size: TypeScale.body * AreaFonts.list-scale;
+                                                    font-weight: 800;
+                                                    vertical-alignment: center;
+                                                    accessible-label: @tr("High importance");
+                                                }
+                                                subject-label := Text {
+                                                    property <length> mark-gap: mail-data.importance > 0 ? 14px : 0px;
+                                                    x: (root.dense ? min(190px, sender-time.x) : 0px) + self.mark-gap;
+                                                    y: root.dense ? 0px : root.sender-line + 5px;
+                                                    width: root.dense ? min(260px - self.mark-gap, max(0px, message-content.dense-account-x - self.x - 2px)) : parent.width - self.mark-gap;
                                                     height: root.dense ? 44px : root.subject-line;
                                                     text: mail-data.subject == "" ? @tr("(No subject)") : mail-data.subject;
                                                     color: root.body-text;

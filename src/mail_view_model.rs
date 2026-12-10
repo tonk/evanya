@@ -1062,6 +1062,7 @@ pub(super) fn same_email_row(a: &EmailRow, b: &EmailRow) -> bool {
         && a.attachment_total == b.attachment_total
         && a.recipients == b.recipients
         && a.size == b.size
+        && a.importance == b.importance
         && a.selected == b.selected
         && a.checked == b.checked
         && (!a.has_favicon || (a.favicon == b.favicon && a.favicon_small == b.favicon_small))
@@ -1133,6 +1134,7 @@ pub(super) fn make_rows<M: std::borrow::Borrow<MailMessage>>(
                 attachment_total: i32::try_from(email.attachment_total).unwrap_or(i32::MAX),
                 recipients: email.list_recipients.clone().into(),
                 size: crate::mail_columns::list_size(email.size).into(),
+                importance: i32::try_from(email.importance).unwrap_or_default(),
                 selected: Some(email.id) == selected_id,
                 checked: checked_ids.contains(&email.id),
             }
@@ -2052,6 +2054,7 @@ mod tests {
             attachment_total: 0,
             list_recipients: String::new(),
             size: 0,
+            importance: 0,
         }
     }
 

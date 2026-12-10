@@ -1204,6 +1204,10 @@ pub struct ThreadSummary {
     /// The bytes of all the thread's messages together.
     #[serde(default)]
     pub size: i64,
+    /// The highest importance a sender gave a message of the thread:
+    /// 1 high, 0 normal, -1 low.
+    #[serde(default)]
+    pub importance: i64,
 }
 
 /// Whether mail lists show conversations or each message on its own, like
@@ -1249,6 +1253,8 @@ pub struct MessageSummary {
     pub attachment_total: i64,
     /// The message's bytes, as the server reported them.
     pub size: i64,
+    /// The importance its sender gave it: 1 high, 0 normal, -1 low.
+    pub importance: i64,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -1374,6 +1380,8 @@ pub enum MailSortKey {
     Recipients,
     /// Bytes: a message's own, or a conversation's together.
     Size,
+    /// The importance the sender gave: a conversation's highest.
+    Importance,
 }
 
 /// The mail list's order. Newest first is the default timeline.
@@ -1650,6 +1658,9 @@ pub struct SaveDraftArgs {
     pub in_reply_to_message_id: Option<i64>,
     #[serde(default)]
     pub attachments: Vec<DraftAttachmentIn>,
+    /// The importance to send it with: 1 high, 0 normal, -1 low.
+    #[serde(default)]
+    pub importance: i64,
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -2577,12 +2588,13 @@ fn default_mail_table_column_order() -> String {
 }
 
 /// The columns the mail table can show.
-pub const MAIL_TABLE_COLUMNS: [&str; 9] = [
+pub const MAIL_TABLE_COLUMNS: [&str; 10] = [
     "sender",
     "recipients",
     "subject",
     "date",
     "size",
+    "importance",
     "attachments",
     "star",
     "account",

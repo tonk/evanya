@@ -2,7 +2,7 @@
 msgid ""
 msgstr ""
 "Project-Id-Version: evanya 0.1.0\n"
-"POT-Creation-Date: 2026-12-10 11:37+0000\n"
+"POT-Creation-Date: 2026-12-10 12:33+0000\n"
 "PO-Revision-Date: 2026-10-14 08:37+0000\n"
 "Last-Translator: Cyril Hansen <cyril.hansen@gmail.com>\n"
 "Language-Team: French <https://translate.flectar.com/projects/flectar-mail/"
@@ -291,7 +291,7 @@ msgctxt "time of day"
 msgid "AM"
 msgstr "AM"
 
-#: ui/app.slint:171 ui/views/mail-list-pane.slint:689
+#: ui/app.slint:171 ui/views/mail-list-pane.slint:691
 #, fuzzy
 msgid "Yesterday"
 msgstr "Hier"
@@ -391,8 +391,8 @@ msgstr "Historique de conversation disponible"
 msgid "New address-book entry"
 msgstr "Nouvelle entrée dans le carnet d’adresses"
 
-#: ui/app.slint:197 ui/app.slint:1305 ui/components/composer-fields.slint:94
-#: ui/dialogs/compose-dialog.slint:45
+#: ui/app.slint:197 ui/app.slint:1308 ui/components/composer-fields.slint:94
+#: ui/dialogs/compose-dialog.slint:46
 msgid "No connected account"
 msgstr "Aucun compte connecté"
 
@@ -1124,7 +1124,7 @@ msgstr ""
 msgid "1 message"
 msgstr ""
 
-#: ui/app.slint:399 ui/views/mail-list-pane.slint:1118
+#: ui/app.slint:399 ui/views/mail-list-pane.slint:1131
 #, fuzzy
 msgid "{} messages"
 msgstr "{} messages"
@@ -2405,22 +2405,22 @@ msgstr "Chargement du message…"
 msgid "Evanya"
 msgstr "Evanya"
 
-#: ui/app.slint:1549 ui/app.slint:1562
+#: ui/app.slint:1552 ui/app.slint:1565
 #, fuzzy
 msgid "Global Labels (local only)"
 msgstr "Étiquettes globales (locales uniquement)"
 
-#: ui/app.slint:2225
+#: ui/app.slint:2229
 msgid "Another account"
 msgstr ""
 
-#: ui/app.slint:2237
+#: ui/app.slint:2241
 msgid ""
 "Moving copies the messages there and then puts them in their own account's "
 "Trash. Copying leaves them where they are."
 msgstr ""
 
-#: ui/app.slint:2246 ui/components/account-mail-preferences.slint:210
+#: ui/app.slint:2250 ui/components/account-mail-preferences.slint:210
 #: ui/dialogs/folder-menu-dialogs.slint:77 ui/dialogs/move-dialog.slint:86
 #: ui/dialogs/search-dialog.slint:253 ui/dialogs/settings-dialog.slint:2374
 #: ui/dialogs/settings-dialog.slint:3338 ui/dialogs/settings-dialog.slint:3661
@@ -2429,33 +2429,33 @@ msgstr ""
 msgid "Cancel"
 msgstr "Annuler"
 
-#: ui/app.slint:2250 ui/components/controls.slint:95
+#: ui/app.slint:2254 ui/components/controls.slint:95
 msgid "Copy"
 msgstr ""
 
-#: ui/app.slint:2254
+#: ui/app.slint:2258
 msgid "Move"
 msgstr ""
 
-#: ui/app.slint:2640
+#: ui/app.slint:2644
 msgid "Open message draft: {}"
 msgstr ""
 
-#: ui/app.slint:2666
+#: ui/app.slint:2670
 msgid "No recipient yet"
 msgstr ""
 
-#: ui/app.slint:2809
+#: ui/app.slint:2814
 #, fuzzy
 msgid "Empty Trash?"
 msgstr "Vider la corbeille ?"
 
-#: ui/app.slint:2809 ui/views/files-view.slint:597
+#: ui/app.slint:2814 ui/views/files-view.slint:597
 #, fuzzy
 msgid "Delete permanently?"
 msgstr "Supprimer définitivement ?"
 
-#: ui/app.slint:2813
+#: ui/app.slint:2818
 #, fuzzy
 msgid ""
 "Permanently delete all messages in Trash across every connected account?"
@@ -2463,101 +2463,101 @@ msgstr ""
 "Supprimer définitivement tous les messages de la corbeille de tous les "
 "comptes connectés ?"
 
-#: ui/app.slint:2814
+#: ui/app.slint:2819
 #, fuzzy
 msgid "Permanently delete all messages in this account’s Trash?"
 msgstr ""
 "Supprimer définitivement tous les messages de la corbeille de ce compte ?"
 
-#: ui/app.slint:2816
+#: ui/app.slint:2821
 #, fuzzy
 msgid "Permanently delete the selected conversations from Trash?"
 msgstr ""
 "Supprimer définitivement les conversations sélectionnées dans la corbeille ?"
 
-#: ui/app.slint:2817
+#: ui/app.slint:2822
 #, fuzzy
 msgid "Permanently delete this conversation from Trash?"
 msgstr "Supprimer définitivement cette conversation de la corbeille ?"
 
-#: ui/app.slint:2818 ui/app.slint:2959 ui/components/calendar.slint:1173
+#: ui/app.slint:2823 ui/app.slint:2964 ui/components/calendar.slint:1173
 #, fuzzy
 msgid "This action cannot be undone."
 msgstr "Cette action est irréversible."
 
-#: ui/app.slint:2819
+#: ui/app.slint:2824
 #, fuzzy
 msgid "Empty Trash"
 msgstr "Vider la corbeille"
 
-#: ui/app.slint:2819 ui/views/files-view.slint:679
+#: ui/app.slint:2824 ui/views/files-view.slint:679
 #, fuzzy
 msgid "Delete permanently"
 msgstr "Supprimer définitivement"
 
-#: ui/app.slint:2956
+#: ui/app.slint:2961
 msgid "Delete all?"
 msgstr ""
 
-#: ui/app.slint:2958
+#: ui/app.slint:2963
 msgid "Permanently delete all messages in this folder?"
 msgstr ""
 
-#: ui/app.slint:2960 ui/components/sidebar-controls.slint:234
+#: ui/app.slint:2965 ui/components/sidebar-controls.slint:234
 msgid "Delete all"
 msgstr ""
 
-#: ui/app.slint:2979 ui/dialogs/settings-dialog.slint:3769
+#: ui/app.slint:2984 ui/dialogs/settings-dialog.slint:3769
 #, fuzzy
 msgid "Remove account?"
 msgstr "Supprimer le compte ?"
 
-#: ui/app.slint:2981 ui/dialogs/settings-dialog.slint:3771
+#: ui/app.slint:2986 ui/dialogs/settings-dialog.slint:3771
 #, fuzzy
 msgid "Remove this account and its downloaded mail from this device."
 msgstr "Supprimer ce compte et ses messages téléchargés de cet appareil."
 
-#: ui/app.slint:2982 ui/dialogs/settings-dialog.slint:3774
+#: ui/app.slint:2987 ui/dialogs/settings-dialog.slint:3774
 #, fuzzy
 msgid "Messages on the mail server will not be deleted."
 msgstr "Les messages sur le serveur de messagerie ne seront pas supprimés."
 
-#: ui/app.slint:2983 ui/dialogs/settings-dialog.slint:3779
+#: ui/app.slint:2988 ui/dialogs/settings-dialog.slint:3779
 #, fuzzy
 msgid "Remove account"
 msgstr "Supprimer le compte"
 
-#: ui/app.slint:2984 ui/dialogs/settings-dialog.slint:3780
+#: ui/app.slint:2989 ui/dialogs/settings-dialog.slint:3780
 #, fuzzy
 msgid "Keep account"
 msgstr "Conserver le compte"
 
-#: ui/app.slint:3097
+#: ui/app.slint:3102
 #, fuzzy
 msgid "Mailbox startup failed"
 msgstr "Échec de l’initialisation de la boîte aux lettres"
 
-#: ui/app.slint:3103
+#: ui/app.slint:3108
 #, fuzzy
 msgid "Evanya could not open local storage"
 msgstr "Evanya n’a pas pu ouvrir le stockage local"
 
-#: ui/app.slint:3116
+#: ui/app.slint:3121
 #, fuzzy
 msgid "Diagnostic ID: {}"
 msgstr "Identifiant de diagnostic : {}"
 
-#: ui/app.slint:3119
+#: ui/app.slint:3124
 #, fuzzy
 msgid "Diagnostic ID {}"
 msgstr "Identifiant de diagnostic {}"
 
-#: ui/app.slint:3124
+#: ui/app.slint:3129
 #, fuzzy
 msgid "Retry"
 msgstr "Réessayer"
 
-#: ui/app.slint:3132 ui/components/copyable-diagnostic.slint:43
+#: ui/app.slint:3137 ui/components/copyable-diagnostic.slint:43
 #, fuzzy
 msgid "Copy diagnostics"
 msgstr "Copier le diagnostic"
@@ -3215,7 +3215,7 @@ msgid "Filters only affect this agenda."
 msgstr "Les filtres ne s’appliquent qu’à cet agenda."
 
 #: ui/components/calendar-agenda.slint:212 ui/components/calendar.slint:716
-#: ui/views/mail-list-pane.slint:688
+#: ui/views/mail-list-pane.slint:690
 #, fuzzy
 msgid "Today"
 msgstr "Aujourd’hui"
@@ -3527,149 +3527,157 @@ msgstr "Modifier le brouillon"
 msgid "New message"
 msgstr "Nouveau message"
 
-#: ui/components/composer-actions.slint:60
+#: ui/components/composer-actions.slint:62
 #, fuzzy
 msgid "Bold · Ctrl+B"
 msgstr "Gras · Ctrl+B"
 
-#: ui/components/composer-actions.slint:61
+#: ui/components/composer-actions.slint:63
 #, fuzzy
 msgid "Italic · Ctrl+I"
 msgstr "Italique · Ctrl+I"
 
-#: ui/components/composer-actions.slint:62
+#: ui/components/composer-actions.slint:64
 #, fuzzy
 msgid "Underline · Ctrl+U"
 msgstr "Souligné · Ctrl+U"
 
-#: ui/components/composer-actions.slint:67
+#: ui/components/composer-actions.slint:69
 #, fuzzy
 msgid "Bulleted list"
 msgstr "Liste à puces"
 
-#: ui/components/composer-actions.slint:68
+#: ui/components/composer-actions.slint:70
 #, fuzzy
 msgid "Numbered list"
 msgstr "Liste numérotée"
 
-#: ui/components/composer-actions.slint:69
+#: ui/components/composer-actions.slint:71
 #, fuzzy
 msgid "Quote"
 msgstr "Citation"
 
-#: ui/components/composer-actions.slint:70
+#: ui/components/composer-actions.slint:72
 #, fuzzy
 msgid "Inline code"
 msgstr "Code en ligne"
 
-#: ui/components/composer-actions.slint:71
+#: ui/components/composer-actions.slint:73
 #, fuzzy
 msgid "Add or edit link"
 msgstr "Ajouter ou modifier un lien"
 
-#: ui/components/composer-actions.slint:71
+#: ui/components/composer-actions.slint:73
 #, fuzzy
 msgid "Select text to add a link"
 msgstr "Sélectionnez du texte pour ajouter un lien"
 
-#: ui/components/composer-actions.slint:75
+#: ui/components/composer-actions.slint:77
 msgid "Insert emoji"
 msgstr "Insérer un emoji"
 
-#: ui/components/composer-actions.slint:76
+#: ui/components/composer-actions.slint:78
 #, fuzzy
 msgid "Email templates"
 msgstr "Modèles d’e-mails"
 
-#: ui/components/composer-actions.slint:82
+#: ui/components/composer-actions.slint:87
+msgid "High importance: on"
+msgstr "Importance haute : activée"
+
+#: ui/components/composer-actions.slint:87
+msgid "Send with high importance"
+msgstr "Envoyer avec une importance haute"
+
+#: ui/components/composer-actions.slint:95
 msgid "HTML"
 msgstr ""
 
-#: ui/components/composer-actions.slint:92
+#: ui/components/composer-actions.slint:105
 msgid "Plain text"
 msgstr ""
 
-#: ui/components/composer-actions.slint:103
+#: ui/components/composer-actions.slint:116
 #, fuzzy
 msgid "Undo · Ctrl+Z"
 msgstr "Annuler · Ctrl+Z"
 
-#: ui/components/composer-actions.slint:104
+#: ui/components/composer-actions.slint:117
 #, fuzzy
 msgid "Redo · Ctrl+Shift+Z"
 msgstr "Rétablir · Ctrl+Maj+Z"
 
-#: ui/components/composer-actions.slint:213
+#: ui/components/composer-actions.slint:226
 #, fuzzy
 msgid "Remove attachment"
 msgstr "Retirer la pièce jointe"
 
-#: ui/components/composer-actions.slint:276
+#: ui/components/composer-actions.slint:289
 #, fuzzy
 msgid "Sending…"
 msgstr "Envoi en cours…"
 
-#: ui/components/composer-actions.slint:276
+#: ui/components/composer-actions.slint:289
 #, fuzzy
 msgid "Send"
 msgstr "Envoyer"
 
-#: ui/components/composer-actions.slint:293
+#: ui/components/composer-actions.slint:306
 #, fuzzy
 msgid "Attach files"
 msgstr "Joindre des fichiers"
 
-#: ui/components/composer-actions.slint:314
+#: ui/components/composer-actions.slint:327
 #, fuzzy
 msgid "Save draft"
 msgstr "Enregistrer le brouillon"
 
-#: ui/components/composer-actions.slint:327
+#: ui/components/composer-actions.slint:340
 #, fuzzy
 msgid "Discard"
 msgstr "Abandonner"
 
-#: ui/components/composer-actions.slint:375
+#: ui/components/composer-actions.slint:388
 #, fuzzy
 msgid "Edit link"
 msgstr "Modifier le lien"
 
-#: ui/components/composer-actions.slint:375
+#: ui/components/composer-actions.slint:388
 #, fuzzy
 msgid "Add link"
 msgstr "Ajouter un lien"
 
-#: ui/components/composer-actions.slint:386
+#: ui/components/composer-actions.slint:399
 #, fuzzy
 msgid "The selected text will open this address."
 msgstr "Le texte sélectionné ouvrira cette adresse."
 
-#: ui/components/composer-actions.slint:407 ui/views/contacts-view.slint:822
+#: ui/components/composer-actions.slint:420 ui/views/contacts-view.slint:822
 #, fuzzy
 msgid "https://example.com"
 msgstr "https://example.com"
 
-#: ui/components/composer-actions.slint:448
+#: ui/components/composer-actions.slint:461
 #, fuzzy
 msgid "Remove link"
 msgstr "Supprimer le lien"
 
-#: ui/components/composer-actions.slint:466
+#: ui/components/composer-actions.slint:479
 #, fuzzy
 msgid "Apply"
 msgstr "Appliquer"
 
-#: ui/components/composer-actions.slint:504
+#: ui/components/composer-actions.slint:517
 #, fuzzy
 msgid "Discard this draft?"
 msgstr "Abandonner ce brouillon ?"
 
-#: ui/components/composer-actions.slint:515
+#: ui/components/composer-actions.slint:528
 #, fuzzy
 msgid "The message and its attachments will be removed from this composer."
 msgstr "Le message et ses pièces jointes seront retirés de cet éditeur."
 
-#: ui/components/composer-actions.slint:526
+#: ui/components/composer-actions.slint:539
 #, fuzzy
 msgid "Keep"
 msgstr "Conserver"
@@ -3751,7 +3759,7 @@ msgstr "Activé"
 msgid "Off"
 msgstr "Désactivé"
 
-#: ui/components/controls.slint:289 ui/views/mail-list-pane.slint:780
+#: ui/components/controls.slint:289 ui/views/mail-list-pane.slint:782
 #, fuzzy
 msgid "Clear selection"
 msgstr "Effacer la sélection"
@@ -3776,31 +3784,31 @@ msgstr "Page {} sur {}"
 msgid "Next page"
 msgstr "Page suivante"
 
-#: ui/components/email-composer.slint:272 ui/dialogs/search-dialog.slint:13
+#: ui/components/email-composer.slint:274 ui/dialogs/search-dialog.slint:13
 #, fuzzy
 msgid "From"
 msgstr "De"
 
-#: ui/components/email-composer.slint:273
+#: ui/components/email-composer.slint:275
 #, fuzzy
 msgid "Verified sender identity"
 msgstr "Identité d’expéditeur vérifiée"
 
-#: ui/components/email-composer.slint:286
+#: ui/components/email-composer.slint:288
 #, fuzzy
 msgid "Signature"
 msgstr "Signature"
 
-#: ui/components/email-composer.slint:409
+#: ui/components/email-composer.slint:413
 #, fuzzy
 msgid "Write your message…"
 msgstr "Rédigez votre message…"
 
-#: ui/components/email-composer.slint:559
+#: ui/components/email-composer.slint:563
 msgid "No suggestions"
 msgstr ""
 
-#: ui/components/email-composer.slint:564
+#: ui/components/email-composer.slint:568
 msgid "Add to dictionary"
 msgstr ""
 
@@ -4405,7 +4413,7 @@ msgstr ""
 msgid "Remove account…"
 msgstr ""
 
-#: ui/components/sidebar.slint:118 ui/views/mail-list-pane.slint:1793
+#: ui/components/sidebar.slint:118 ui/views/mail-list-pane.slint:1841
 #, fuzzy
 msgid "New email"
 msgstr "Nouvel e-mail"
@@ -5904,7 +5912,7 @@ msgstr ""
 msgid "Entire message"
 msgstr ""
 
-#: ui/dialogs/search-dialog.slint:20 ui/views/mail-list-pane.slint:427
+#: ui/dialogs/search-dialog.slint:20 ui/views/mail-list-pane.slint:428
 msgid "Date"
 msgstr ""
 
@@ -5979,12 +5987,12 @@ msgstr ""
 msgid "Read"
 msgstr ""
 
-#: ui/dialogs/search-dialog.slint:46 ui/views/mail-list-pane.slint:430
+#: ui/dialogs/search-dialog.slint:46 ui/views/mail-list-pane.slint:432
 #, fuzzy
 msgid "Starred"
 msgstr "Suivis"
 
-#: ui/dialogs/search-dialog.slint:46 ui/views/mail-list-pane.slint:1123
+#: ui/dialogs/search-dialog.slint:46 ui/views/mail-list-pane.slint:1136
 #, fuzzy
 msgid "Replied"
 msgstr "Réponse envoyée"
@@ -6229,7 +6237,7 @@ msgstr "6 mois · Recommandé"
 msgid "1 year"
 msgstr "1 an"
 
-#: ui/dialogs/settings-dialog.slint:647 ui/views/mail-list-pane.slint:731
+#: ui/dialogs/settings-dialog.slint:647 ui/views/mail-list-pane.slint:733
 #, fuzzy
 msgid "All mail"
 msgstr "Tous les messages"
@@ -7529,25 +7537,25 @@ msgstr "Parcourez vos messages sans quitter le clavier."
 msgid "Compose a new message"
 msgstr "Rédiger un nouveau message"
 
-#: ui/dialogs/settings-dialog.slint:2861 ui/views/mail-list-pane.slint:729
+#: ui/dialogs/settings-dialog.slint:2861 ui/views/mail-list-pane.slint:731
 #, fuzzy
 msgid "Search mail"
 msgstr "Rechercher des messages"
 
 #. Local mail has no archive or spam.
-#: ui/dialogs/settings-dialog.slint:2862 ui/views/mail-list-pane.slint:1710
+#: ui/dialogs/settings-dialog.slint:2862 ui/views/mail-list-pane.slint:1758
 #: ui/views/mail-reading-pane.slint:443
 #, fuzzy
 msgid "Archive"
 msgstr "Archiver"
 
-#: ui/dialogs/settings-dialog.slint:2863 ui/views/mail-list-pane.slint:811
+#: ui/dialogs/settings-dialog.slint:2863 ui/views/mail-list-pane.slint:813
 #: ui/views/mail-reading-pane.slint:426 ui/views/mail-reading-pane.slint:937
 #, fuzzy
 msgid "Move to spam"
 msgstr "Déplacer vers les indésirables"
 
-#: ui/dialogs/settings-dialog.slint:2864 ui/views/mail-list-pane.slint:820
+#: ui/dialogs/settings-dialog.slint:2864 ui/views/mail-list-pane.slint:822
 #: ui/views/mail-reading-pane.slint:408 ui/views/mail-reading-pane.slint:445
 #: ui/views/mail-reading-pane.slint:479
 #, fuzzy
@@ -8949,7 +8957,7 @@ msgstr "Reprendre"
 msgid "Reviewed as completed"
 msgstr "Examiné et marqué comme terminé"
 
-#: ui/views/mail-list-pane.slint:91 ui/views/mail-list-pane.slint:683
+#: ui/views/mail-list-pane.slint:91 ui/views/mail-list-pane.slint:685
 msgid "Copied verification code {}"
 msgstr ""
 
@@ -8978,175 +8986,187 @@ msgid_plural "{n} messages"
 msgstr[0] "{n} message"
 msgstr[1] "{n} messages"
 
-#: ui/views/mail-list-pane.slint:690
+#: ui/views/mail-list-pane.slint:430
+msgid "Importance"
+msgstr "Importance"
+
+#: ui/views/mail-list-pane.slint:692
 #, fuzzy
 msgid "This week"
 msgstr "Cette semaine"
 
-#: ui/views/mail-list-pane.slint:691
+#: ui/views/mail-list-pane.slint:693
 #, fuzzy
 msgid "Last week"
 msgstr "La semaine dernière"
 
-#: ui/views/mail-list-pane.slint:692
+#: ui/views/mail-list-pane.slint:694
 #, fuzzy
 msgid "This month"
 msgstr "Ce mois-ci"
 
-#: ui/views/mail-list-pane.slint:693
+#: ui/views/mail-list-pane.slint:695
 #, fuzzy
 msgid "Last month"
 msgstr "Le mois dernier"
 
-#: ui/views/mail-list-pane.slint:694
+#: ui/views/mail-list-pane.slint:696
 #, fuzzy
 msgid "Earlier"
 msgstr "Plus anciens"
 
-#: ui/views/mail-list-pane.slint:726
+#: ui/views/mail-list-pane.slint:728
 #, fuzzy
 msgid "Show folders"
 msgstr "Afficher les dossiers"
 
-#: ui/views/mail-list-pane.slint:726
+#: ui/views/mail-list-pane.slint:728
 #, fuzzy
 msgid "Hide folders"
 msgstr "Masquer les dossiers"
 
-#: ui/views/mail-list-pane.slint:734 ui/views/mail-list-pane.slint:1122
+#: ui/views/mail-list-pane.slint:736 ui/views/mail-list-pane.slint:1135
 #, fuzzy
 msgid "Has attachments"
 msgstr "Avec pièces jointes"
 
-#: ui/views/mail-list-pane.slint:737
+#: ui/views/mail-list-pane.slint:739
 #, fuzzy
 msgid "Filter mail"
 msgstr "Filtrer les messages"
 
-#: ui/views/mail-list-pane.slint:740
+#: ui/views/mail-list-pane.slint:742
 #, fuzzy
 msgid "Synchronizing mail"
 msgstr "Synchronisation des messages"
 
-#: ui/views/mail-list-pane.slint:740
+#: ui/views/mail-list-pane.slint:742
 #, fuzzy
 msgid "Reload mail"
 msgstr "Recharger les messages"
 
-#: ui/views/mail-list-pane.slint:780
+#: ui/views/mail-list-pane.slint:782
 #, fuzzy
 msgid "Select all messages on this page"
 msgstr "Sélectionner tous les messages de cette page"
 
-#: ui/views/mail-list-pane.slint:802
+#: ui/views/mail-list-pane.slint:804
 #, fuzzy
 msgid "Archive selected message"
 msgstr "Archiver le message sélectionné"
 
-#: ui/views/mail-list-pane.slint:820
+#: ui/views/mail-list-pane.slint:822
 #, fuzzy
 msgid "Delete selected permanently"
 msgstr "Supprimer définitivement la sélection"
 
-#: ui/views/mail-list-pane.slint:833 ui/views/mail-reading-pane.slint:1158
+#: ui/views/mail-list-pane.slint:835 ui/views/mail-reading-pane.slint:1158
 #, fuzzy
 msgid "More message actions"
 msgstr "Autres actions sur les messages"
 
-#: ui/views/mail-list-pane.slint:840
+#: ui/views/mail-list-pane.slint:842
 msgid "Open in new tabs"
 msgstr ""
 
-#: ui/views/mail-list-pane.slint:840 ui/views/mail-list-pane.slint:1705
+#: ui/views/mail-list-pane.slint:842 ui/views/mail-list-pane.slint:1753
 #, fuzzy
 msgid "Open in new tab"
 msgstr "Ouvrir dans un nouvel onglet"
 
-#: ui/views/mail-list-pane.slint:844 ui/views/mail-list-pane.slint:1708
+#: ui/views/mail-list-pane.slint:846 ui/views/mail-list-pane.slint:1756
 #: ui/views/mail-reading-pane.slint:442 ui/views/mail-reading-pane.slint:478
 #, fuzzy
 msgid "Mark as read"
 msgstr "Marquer comme lu"
 
-#: ui/views/mail-list-pane.slint:845 ui/views/mail-list-pane.slint:1708
+#: ui/views/mail-list-pane.slint:847 ui/views/mail-list-pane.slint:1756
 #: ui/views/mail-reading-pane.slint:442 ui/views/mail-reading-pane.slint:478
 #, fuzzy
 msgid "Mark as unread"
 msgstr "Marquer comme non lu"
 
-#: ui/views/mail-list-pane.slint:846 ui/views/mail-list-pane.slint:1365
+#: ui/views/mail-list-pane.slint:848 ui/views/mail-list-pane.slint:1398
 #: ui/views/mail-reading-pane.slint:414 ui/views/mail-reading-pane.slint:452
 #: ui/views/mail-reading-pane.slint:917
 #, fuzzy
 msgid "Star message"
 msgstr "Marquer le message d’une étoile"
 
-#: ui/views/mail-list-pane.slint:847 ui/views/mail-list-pane.slint:1365
+#: ui/views/mail-list-pane.slint:849 ui/views/mail-list-pane.slint:1398
 #: ui/views/mail-reading-pane.slint:414 ui/views/mail-reading-pane.slint:452
 #: ui/views/mail-reading-pane.slint:917
 #, fuzzy
 msgid "Remove star"
 msgstr "Retirer l’étoile"
 
-#: ui/views/mail-list-pane.slint:878
+#: ui/views/mail-list-pane.slint:880
 msgid "Reset columns"
 msgstr "Réinitialiser les colonnes"
 
-#: ui/views/mail-list-pane.slint:897
+#: ui/views/mail-list-pane.slint:899
 msgid "Sort by {}"
 msgstr ""
 
-#: ui/views/mail-list-pane.slint:1115 ui/views/mail-list-pane.slint:1295
+#: ui/views/mail-list-pane.slint:1128 ui/views/mail-list-pane.slint:1308
 #: ui/views/mail-reading-pane.slint:789
 #, fuzzy
 msgid "(No subject)"
 msgstr "(Sans objet)"
 
-#: ui/views/mail-list-pane.slint:1117
+#: ui/views/mail-list-pane.slint:1130
 #, fuzzy
 msgid "Profile: {}"
 msgstr "Profil : {}"
 
-#: ui/views/mail-list-pane.slint:1121
+#: ui/views/mail-list-pane.slint:1134
 msgid "Verification code {}"
 msgstr ""
 
-#: ui/views/mail-list-pane.slint:1450
+#: ui/views/mail-list-pane.slint:1343 ui/views/mail-list-pane.slint:1382
+msgid "High importance"
+msgstr "Importance haute"
+
+#: ui/views/mail-list-pane.slint:1382
+msgid "Low importance"
+msgstr "Importance faible"
+
+#: ui/views/mail-list-pane.slint:1483
 #, fuzzy
 msgid "{} messages in this conversation"
 msgstr "{} messages dans cette conversation"
 
-#: ui/views/mail-list-pane.slint:1536
+#: ui/views/mail-list-pane.slint:1584
 #, fuzzy
 msgid "Account: {}"
 msgstr "Compte : {}"
 
-#: ui/views/mail-list-pane.slint:1697
+#: ui/views/mail-list-pane.slint:1745
 #, fuzzy
 msgid "Deselect {}"
 msgstr "Désélectionner {}"
 
-#: ui/views/mail-list-pane.slint:1712
+#: ui/views/mail-list-pane.slint:1760
 msgid "Move to folder…"
 msgstr ""
 
-#: ui/views/mail-list-pane.slint:1713 ui/views/mail-reading-pane.slint:408
+#: ui/views/mail-list-pane.slint:1761 ui/views/mail-reading-pane.slint:408
 #: ui/views/mail-reading-pane.slint:445 ui/views/mail-reading-pane.slint:479
 #, fuzzy
 msgid "Delete permanently…"
 msgstr "Supprimer définitivement…"
 
-#: ui/views/mail-list-pane.slint:1770 ui/views/onboarding-view.slint:148
+#: ui/views/mail-list-pane.slint:1818 ui/views/onboarding-view.slint:148
 #, fuzzy
 msgid "Opening your mailbox…"
 msgstr "Ouverture de votre boîte aux lettres…"
 
-#: ui/views/mail-list-pane.slint:1770
+#: ui/views/mail-list-pane.slint:1818
 #, fuzzy
 msgid "Nothing here"
 msgstr "Aucun élément ici"
 
-#: ui/views/mail-list-pane.slint:1771
+#: ui/views/mail-list-pane.slint:1819
 #, fuzzy
 msgid "Try another folder or search term."
 msgstr "Essayez un autre dossier ou terme de recherche."
@@ -9548,16 +9568,16 @@ msgstr "Nom de l’étiquette"
 msgid "Use across all accounts (local only)"
 msgstr "Utiliser pour tous les comptes (local uniquement)"
 
-#: ui/views/mail-view.slint:389 ui/views/mail-view.slint:682
+#: ui/views/mail-view.slint:390 ui/views/mail-view.slint:684
 msgid "Folder list width"
 msgstr ""
 
-#: ui/views/mail-view.slint:502
+#: ui/views/mail-view.slint:504
 #, fuzzy
 msgid "Message list width"
 msgstr "Largeur de la liste des messages"
 
-#: ui/views/mail-view.slint:885
+#: ui/views/mail-view.slint:888
 #, fuzzy
 msgid "Close folders"
 msgstr "Fermer le panneau des dossiers"

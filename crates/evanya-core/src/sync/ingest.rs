@@ -134,6 +134,7 @@ impl Importer {
             list_unsubscribe_post: headers.list_unsubscribe_post.clone(),
             sender_addr: headers.via.clone(),
             sender_verification: headers.sender_verification,
+            importance: Some(headers.importance),
         };
         let message_id = repo::messages::insert(conn, &message, thread_id)?;
         if !self.thread_ids.contains(&thread_id) {

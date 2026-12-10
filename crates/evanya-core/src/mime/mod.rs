@@ -38,6 +38,35 @@ pub struct ParsedHeaders {
     pub via: Option<String>,
     /// Strongest authentication result reported by the receiving MTA.
     pub sender_verification: SenderVerification,
+    /// The importance the sender gave it: 1 high, 0 normal, -1 low.
+    pub importance: i64,
+}
+
+/// The header fields senders mark a message's importance with, as Outlook
+/// and other clients write them.
+pub const IMPORTANCE_HEADERS: [&str; 4] =
+    ["Importance", "X-Priority", "X-MSMail-Priority", "Priority"];
+
+/// The importance the sender gave a message, 1 high, 0 normal or -1 low,
+/// from the first of [`IMPORTANCE_HEADERS`] that says something.
+pub fn importance_from(header: impl Fn(&str) -> Option<String>) -> i64 {
+    for name in IMPORTANCE_HEADERS {
+        let Some(value) = header(name) else { continue };
+        let value = value.trim().to_ascii_lowercase();
+        // X-Priority is "1 (Highest)" to "5 (Lowest)".
+        let word = value
+            .split(|c: char| c.is_whitespace() || c == '(')
+            .next()
+            .unwrap_or_default();
+        let importance = match word {
+            "high" | "urgent" | "1" | "2" => 1,
+            "low" | "non-urgent" | "4" | "5" => -1,
+            "normal" | "medium" | "3" => 0,
+            _ => continue,
+        };
+        return importance;
+    }
+    0
 }
 
 #[derive(Debug, Clone)]
@@ -1939,6 +1968,7 @@ fn parse_headers(msg: &mail_parser::Message) -> ParsedHeaders {
         list_unsubscribe_post: raw_header(msg, "List-Unsubscribe-Post"),
         via,
         sender_verification,
+        importance: importance_from(|name| raw_header(msg, name)),
     }
 }
 
@@ -2859,6 +2889,36 @@ mod tests {
         assert!(custom_header_problem("X-Ok", "one\nline").is_some());
         assert!(custom_header_problem("Content-Language", "nl").is_some());
         assert_eq!(custom_header_problem("X-Ok", "fine"), None);
+    }
+
+    #[test]
+    fn importance_reads_as_outlook_and_others_write_it() {
+        let importance = |raw: &str| parse_header_block(raw.as_bytes()).unwrap().importance;
+        assert_eq!(importance("Subject: x\r\nImportance: High\r\n\r\n"), 1);
+        assert_eq!(
+            importance("Subject: x\r\nX-Priority: 1 (Highest)\r\n\r\n"),
+            1
+        );
+        assert_eq!(importance("Subject: x\r\nX-Priority: 2\r\n\r\n"), 1);
+        assert_eq!(
+            importance("Subject: x\r\nX-MSMail-Priority: Low\r\n\r\n"),
+            -1
+        );
+        assert_eq!(importance("Subject: x\r\nPriority: urgent\r\n\r\n"), 1);
+        assert_eq!(
+            importance("Subject: x\r\nX-Priority: 3 (Normal)\r\n\r\n"),
+            0
+        );
+        assert_eq!(importance("Subject: x\r\n\r\n"), 0);
+        // Importance comes first when both are there; nonsense is skipped.
+        assert_eq!(
+            importance("Subject: x\r\nX-Priority: 5\r\nImportance: high\r\n\r\n"),
+            1
+        );
+        assert_eq!(
+            importance("Subject: x\r\nImportance: whenever\r\nX-Priority: 5\r\n\r\n"),
+            -1
+        );
     }
 
     #[test]

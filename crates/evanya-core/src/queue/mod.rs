@@ -971,7 +971,7 @@ async fn send_action(
         });
     }
 
-    let extra_headers = crate::outgoing_headers(&ctx.db, config).await?;
+    let extra_headers = crate::outgoing_headers(&ctx.db, config, detail.id).await?;
     let out = crate::mime::OutgoingMessage {
         extra_headers: &extra_headers,
         from: from.clone(),

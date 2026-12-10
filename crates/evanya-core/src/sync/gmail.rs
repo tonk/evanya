@@ -60,6 +60,10 @@ const MAX_DRAFTS: usize = 50_000;
 const MAX_GMAIL_ATTACHMENT_BYTES: usize = 25 * 1024 * 1024;
 const METADATA_HEADERS: &[&str] = &[
     "Authentication-Results",
+    "Importance",
+    "Priority",
+    "X-MSMail-Priority",
+    "X-Priority",
     "Bcc",
     "Cc",
     "Date",
@@ -1871,7 +1875,8 @@ async fn store_resources(
                              has_attachments = ?18, size = ?19, snippet = ?20,
                              list_unsubscribe = ?21, list_unsubscribe_post = ?22,
                              sender_addr = ?23, sender_verification = ?24,
-                             gmail_sync_generation = COALESCE(?25, gmail_sync_generation)
+                             gmail_sync_generation = COALESCE(?25, gmail_sync_generation),
+                             importance = ?26
                          WHERE id = ?1",
                         params![
                             existing.id,
@@ -1903,6 +1908,7 @@ async fn store_resources(
                             resource.headers.via,
                             resource.headers.sender_verification.as_str(),
                             generation,
+                            resource.headers.importance,
                         ],
                     )?;
                     existing.id
@@ -1934,6 +1940,7 @@ async fn store_resources(
                         list_unsubscribe_post: resource.headers.list_unsubscribe_post.clone(),
                         sender_addr: resource.headers.via.clone(),
                         sender_verification: resource.headers.sender_verification,
+                        importance: Some(resource.headers.importance),
                     };
                     let id = repo::messages::insert(&tx, &message, thread_id)?;
                     tx.execute(
@@ -2989,7 +2996,7 @@ async fn prepare_draft(
         .nth(1)
         .unwrap_or("localhost")
         .to_owned();
-    let extra_headers = crate::outgoing_headers(&ctx.db, config).await?;
+    let extra_headers = crate::outgoing_headers(&ctx.db, config, detail.id).await?;
     let outgoing = crate::mime::OutgoingMessage {
         extra_headers: &extra_headers,
         from,

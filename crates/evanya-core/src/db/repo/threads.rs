@@ -45,6 +45,9 @@ fn summary_from_row(row: &Row) -> rusqlite::Result<ThreadSummary> {
             17,
         )?,
         size: row.get::<_, Option<i64>>("total_size")?.unwrap_or_default(),
+        importance: row
+            .get::<_, Option<i64>>("thread_importance")?
+            .unwrap_or_default(),
     })
 }
 
@@ -91,7 +94,9 @@ const SUMMARY_SELECT: &str = "
               FROM messages m WHERE m.thread_id = t.id ORDER BY m.date DESC LIMIT 1)
              AS recipients_json,
            (SELECT SUM(COALESCE(m.size, 0))
-              FROM messages m WHERE m.thread_id = t.id) AS total_size
+              FROM messages m WHERE m.thread_id = t.id) AS total_size,
+           (SELECT MAX(COALESCE(m.importance, 0))
+              FROM messages m WHERE m.thread_id = t.id) AS thread_importance
     FROM threads t
     JOIN accounts a ON a.id = t.account_id
     LEFT JOIN snoozes s ON s.thread_id = t.id";
@@ -319,6 +324,7 @@ fn sort_order(sort: MailSort, messages: bool) -> String {
                           json_extract(m.to_json, '$[0].email'), '') COLLATE NOCASE"
             }
             MailSortKey::Size => "COALESCE(m.size, 0)",
+            MailSortKey::Importance => "COALESCE(m.importance, 0)",
         };
         (key, "m.id")
     } else {
@@ -343,6 +349,9 @@ fn sort_order(sort: MailSort, messages: bool) -> String {
             }
             MailSortKey::Size => {
                 "(SELECT SUM(COALESCE(sm.size, 0)) FROM messages sm WHERE sm.thread_id = t.id)"
+            }
+            MailSortKey::Importance => {
+                "(SELECT MAX(COALESCE(sm.importance, 0)) FROM messages sm WHERE sm.thread_id = t.id)"
             }
         };
         (key, "t.id")
@@ -668,6 +677,7 @@ fn message_summary_from_row(row: &Row) -> rusqlite::Result<MessageSummary> {
             }),
         attachment_total: row.get("attachment_total")?,
         size: row.get::<_, Option<i64>>("size")?.unwrap_or_default(),
+        importance: row.get::<_, Option<i64>>("importance")?.unwrap_or_default(),
     })
 }
 
@@ -701,7 +711,8 @@ const MESSAGE_SUMMARY_SELECT: &str = "
               ORDER BY f.id LIMIT 1) AS first_attachment,
            (SELECT COUNT(*) FROM attachments f
               WHERE f.message_id = m.id AND f.is_inline = 0) AS attachment_total,
-           m.size
+           m.size,
+           m.importance
     FROM messages m
     JOIN threads t ON t.id = m.thread_id
     JOIN accounts a ON a.id = m.account_id

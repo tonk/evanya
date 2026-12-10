@@ -326,6 +326,7 @@ async fn a_pop3_account_downloads_files_and_sends_mail_on_this_device() {
             mode: "new".into(),
             in_reply_to_message_id: None,
             attachments: Vec::new(),
+            importance: 0,
         })
         .await
         .unwrap();
@@ -384,6 +385,7 @@ async fn a_pop3_account_downloads_files_and_sends_mail_on_this_device() {
         mode: "new".into(),
         in_reply_to_message_id: None,
         attachments: Vec::new(),
+        importance: 0,
     })
     .await
     .unwrap();

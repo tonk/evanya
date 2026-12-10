@@ -7038,6 +7038,7 @@ pub fn run(platform: PlatformContext) -> Result<(), Box<dyn std::error::Error>> 
             *intent_for_open.borrow_mut() = ComposeIntent::default();
             app.set_compose_mode("new".into());
             app.set_compose_plain_text(opening_plain_text(&app));
+            app.set_compose_importance(0);
             compose_editor::set_plain_mode(app.get_compose_plain_text());
             // Send from the account being looked at.
             let view_account = compose_account_for_view(&state_for_open.borrow());
@@ -7184,6 +7185,7 @@ pub fn run(platform: PlatformContext) -> Result<(), Box<dyn std::error::Error>> 
             app.set_compose_to(compose_addresses(&draft.to).into());
             app.set_compose_cc(compose_addresses(&draft.cc).into());
             app.set_compose_bcc(compose_addresses(&draft.bcc).into());
+            app.set_compose_importance(i32::try_from(draft.importance).unwrap_or_default());
             app.set_compose_subject(draft.subject.clone().into());
 
             let loaded_files = draft
@@ -7308,6 +7310,7 @@ pub fn run(platform: PlatformContext) -> Result<(), Box<dyn std::error::Error>> 
         app.set_compose_to(prepared.to.into());
         app.set_compose_cc(prepared.cc.into());
         app.set_compose_bcc("".into());
+        app.set_compose_importance(0);
         app.set_compose_subject(prepared.subject.into());
         {
             let mut document = document_for_message_compose.borrow_mut();
@@ -8004,6 +8007,7 @@ pub fn run(platform: PlatformContext) -> Result<(), Box<dyn std::error::Error>> 
                 attachments: &attachments,
                 mode: intent.mode.as_str(),
                 in_reply_to_message_id: intent.in_reply_to_message_id,
+                importance: i64::from(app.get_compose_importance()),
             })) {
                 Ok(queued) => {
                     // Keep the exact saved draft attached to this composer so
@@ -8047,6 +8051,7 @@ pub fn run(platform: PlatformContext) -> Result<(), Box<dyn std::error::Error>> 
                 attachments: &attachments,
                 mode: intent.mode.as_str(),
                 in_reply_to_message_id: intent.in_reply_to_message_id,
+                importance: i64::from(app.get_compose_importance()),
             }))
             .map(|draft_id| UiMessage::detail("Draft saved locally (#{}).", draft_id));
         match result {

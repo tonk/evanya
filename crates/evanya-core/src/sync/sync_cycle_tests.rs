@@ -255,6 +255,7 @@ async fn courier_cycle_applies_move_and_downloads_sparse_new_uid_without_uidnext
                     list_unsubscribe_post: None,
                     sender_addr: None,
                     sender_verification: SenderVerification::None,
+                    importance: Some(0),
                 },
                 thread_id,
             )?;

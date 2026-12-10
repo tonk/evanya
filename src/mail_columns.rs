@@ -22,12 +22,16 @@ struct Spec {
     icon: bool,
 }
 
-const SPECS: [Spec; 9] = [
+const SPECS: [Spec; 10] = [
     spec("sender", 220.0, 80.0, 2000.0, true),
     spec("recipients", 200.0, 80.0, 2000.0, true),
     spec("subject", 0.0, 0.0, 0.0, true),
     spec("date", 130.0, 60.0, 260.0, true),
     spec("size", 80.0, 50.0, 160.0, true),
+    Spec {
+        sortable: true,
+        ..icon("importance")
+    },
     icon("attachments"),
     icon("star"),
     spec("account", 160.0, 60.0, 600.0, false),
@@ -243,6 +247,7 @@ pub(crate) fn apply(app: &AppWindow, columns: Columns) {
     app.set_mail_table_column_choices(ModelRc::new(VecModel::from(columns.choices())));
     app.set_mail_table_shows_attachments(columns.shows("attachments"));
     app.set_mail_table_shows_star(columns.shows("star"));
+    app.set_mail_table_shows_importance(columns.shows("importance"));
     CURRENT.with(|current| *current.borrow_mut() = columns);
 }
 
