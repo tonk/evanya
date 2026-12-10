@@ -21,6 +21,7 @@ async fn signature_ownership_defaults_sanitization_and_persistence() {
             name: " Work ".into(),
             html: "<b>Alice</b><script>alert(1)</script><img src='https://example.org/tracker'>"
                 .into(),
+            ..Signature::default()
         })
         .await
         .unwrap();
@@ -154,6 +155,7 @@ async fn replacing_account_signatures_keeps_ids_and_cleans_input() {
             account_id: 2,
             name: "Bob".into(),
             html: "Bob".into(),
+            ..Signature::default()
         })
         .await
         .unwrap();
@@ -162,6 +164,7 @@ async fn replacing_account_signatures_keeps_ids_and_cleans_input() {
         account_id: 1,
         name: "Old".into(),
         html: "Old".into(),
+        ..Signature::default()
     })
     .await
     .unwrap();
@@ -171,6 +174,7 @@ async fn replacing_account_signatures_keeps_ids_and_cleans_input() {
         account_id: 99,
         name: name.into(),
         html: "<b>Alice</b><script>alert(1)</script>".into(),
+        ..Signature::default()
     };
     core.replace_account_signatures(
         1,

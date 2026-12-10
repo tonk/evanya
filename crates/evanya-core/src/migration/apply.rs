@@ -259,6 +259,7 @@ fn insert(conn: &rusqlite::Connection, account: &Checked, settings: &mut Setting
             account_id,
             name: name.clone(),
             html: html.clone(),
+            ..Signature::default()
         });
     }
     if let Some(id) = default_signature {

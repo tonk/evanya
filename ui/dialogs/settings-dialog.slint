@@ -7,10 +7,11 @@ import { MessageColors } from "../message-colors.slint";
 import { MailPorts, MailSecurityFields } from "../components/mail-security-fields.slint";
 import { OAuthBrowserHelp } from "../components/oauth-browser-help.slint";
 import { HorizontalBox, ScrollView, VerticalBox } from "std-widgets.slint";
-import { AccountRow, AreaFontRow, CalendarConnectionRow, MailProfileRow, ProfileMemberRow, SpellLanguageRow, StorageUsageRow } from "../models.slint";
+import { AccountRow, AreaFontRow, CalendarConnectionRow, MailProfileRow, ProfileMemberRow, SpellLanguageRow, StorageUsageRow, FontChoice } from "../models.slint";
 import { AccountCalendars } from "../components/account-calendars.slint";
 import { Avatar } from "../components/avatar.slint";
 import { Button } from "../components/button.slint";
+import { FontSelect } from "../components/font-select.slint";
 import { ConfirmationDialog } from "../components/confirmation-dialog.slint";
 import { IconButton, LineEdit, RadioButton, Switch, TextEdit } from "../components/controls.slint";
 import { CopyableDiagnostic } from "../components/copyable-diagnostic.slint";
@@ -527,6 +528,7 @@ export component SettingsDialog inherits Rectangle {
     in property <[string]> font_family_names: [];
     in property <[AreaFontRow]> area_font_rows: [];
     callback save_area_font(string, string, float);
+    pure callback filter_fonts(string) -> [FontChoice];
     private property <[string]> font-scale-names: ["80%", "90%", "100%", "110%", "125%", "150%", "175%", "200%"];
     private property <[float]> font-scales: [0.8, 0.9, 1, 1.1, 1.25, 1.5, 1.75, 2];
     pure function font-area-title(key: string) -> string {
@@ -1368,11 +1370,12 @@ export component SettingsDialog inherits Rectangle {
                                             vertical-alignment: center;
                                             overflow: elide;
                                         }
-                                        SettingsSelect {
+                                        FontSelect {
                                             width: root.compact ? 150px : 240px;
                                             choices: root.font_family_names;
                                             selected-index: row.family_index;
-                                            selection-changed(index, value) => {
+                                            filter(query) => { return root.filter_fonts(query); }
+                                            selected(index, value) => {
                                                 root.save_area_font(row.key, index == 0 ? "" : value, root.font-scales[row.scale_index]);
                                             }
                                         }

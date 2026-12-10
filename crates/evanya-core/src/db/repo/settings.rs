@@ -84,6 +84,8 @@ mod tests {
             account_id: 1,
             name: "Work".into(),
             html: "<b>Dean</b>".into(),
+            markdown: "**Dean**".into(),
+            text: "Dean".into(),
         });
         s.signature_defaults.insert(
             "1".into(),

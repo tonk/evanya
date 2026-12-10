@@ -39,6 +39,12 @@ fn summary_from_row(row: &Row) -> rusqlite::Result<ThreadSummary> {
                 is_inline: false,
             }),
         attachment_total: row.get("attachment_total")?,
+        recipients: parse_addrs(
+            &row.get::<_, Option<String>>("recipients_json")?
+                .unwrap_or_else(|| "[]".into()),
+            17,
+        )?,
+        size: row.get::<_, Option<i64>>("total_size")?.unwrap_or_default(),
     })
 }
 
@@ -80,7 +86,12 @@ const SUMMARY_SELECT: &str = "
               ORDER BY fm.date DESC, f.id LIMIT 1) AS first_attachment,
            (SELECT COUNT(*)
               FROM messages fm JOIN attachments f ON f.message_id = fm.id
-              WHERE fm.thread_id = t.id AND f.is_inline = 0) AS attachment_total
+              WHERE fm.thread_id = t.id AND f.is_inline = 0) AS attachment_total,
+           (SELECT m.to_json
+              FROM messages m WHERE m.thread_id = t.id ORDER BY m.date DESC LIMIT 1)
+             AS recipients_json,
+           (SELECT SUM(COALESCE(m.size, 0))
+              FROM messages m WHERE m.thread_id = t.id) AS total_size
     FROM threads t
     JOIN accounts a ON a.id = t.account_id
     LEFT JOIN snoozes s ON s.thread_id = t.id";
@@ -303,6 +314,11 @@ fn sort_order(sort: MailSort, messages: bool) -> String {
             MailSortKey::Subject => {
                 "(COALESCE(m.local_subject_prefix, '') || m.subject) COLLATE NOCASE"
             }
+            MailSortKey::Recipients => {
+                "COALESCE(NULLIF(TRIM(json_extract(m.to_json, '$[0].name')), ''),
+                          json_extract(m.to_json, '$[0].email'), '') COLLATE NOCASE"
+            }
+            MailSortKey::Size => "COALESCE(m.size, 0)",
         };
         (key, "m.id")
     } else {
@@ -317,6 +333,16 @@ fn sort_order(sort: MailSort, messages: bool) -> String {
                 "(SELECT COALESCE(sm.local_subject_prefix, '') || sm.subject
                     FROM messages sm WHERE sm.thread_id = t.id
                     ORDER BY sm.date DESC LIMIT 1) COLLATE NOCASE"
+            }
+            // The row names the newest message's recipients.
+            MailSortKey::Recipients => {
+                "(SELECT COALESCE(NULLIF(TRIM(json_extract(sm.to_json, '$[0].name')), ''),
+                                  json_extract(sm.to_json, '$[0].email'), '')
+                    FROM messages sm WHERE sm.thread_id = t.id
+                    ORDER BY sm.date DESC LIMIT 1) COLLATE NOCASE"
+            }
+            MailSortKey::Size => {
+                "(SELECT SUM(COALESCE(sm.size, 0)) FROM messages sm WHERE sm.thread_id = t.id)"
             }
         };
         (key, "t.id")
@@ -641,6 +667,7 @@ fn message_summary_from_row(row: &Row) -> rusqlite::Result<MessageSummary> {
                 is_inline: false,
             }),
         attachment_total: row.get("attachment_total")?,
+        size: row.get::<_, Option<i64>>("size")?.unwrap_or_default(),
     })
 }
 
@@ -673,7 +700,8 @@ const MESSAGE_SUMMARY_SELECT: &str = "
               WHERE f.message_id = m.id AND f.is_inline = 0
               ORDER BY f.id LIMIT 1) AS first_attachment,
            (SELECT COUNT(*) FROM attachments f
-              WHERE f.message_id = m.id AND f.is_inline = 0) AS attachment_total
+              WHERE f.message_id = m.id AND f.is_inline = 0) AS attachment_total,
+           m.size
     FROM messages m
     JOIN threads t ON t.id = m.thread_id
     JOIN accounts a ON a.id = m.account_id

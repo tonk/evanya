@@ -111,10 +111,19 @@ export component TextEdit inherits Rectangle {
     in property <color> text-color: AppTheme.heading;
     in property <color> background-color: AppTheme.input-bg;
     in property <length> font-size: TypeScale.body;
+    // The selection, as byte offsets into `text`.
+    out property <int> selection-anchor: editor.anchor-position-byte-offset;
+    out property <int> selection-cursor: editor.cursor-position-byte-offset;
     callback edited(string);
     callback select-all;
     callback copy;
     forward-focus: editor;
+
+    // Select these byte offsets and put the focus in the field.
+    public function set-selection(anchor: int, cursor: int) {
+        editor.focus();
+        editor.set-selection-offsets(anchor, cursor);
+    }
 
     min-height: 80px;
     border-radius: LayoutMetrics.corner-radius - 2px;

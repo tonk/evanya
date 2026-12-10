@@ -157,8 +157,41 @@ export struct EmailRow {
     // The conversation's first file, and how many files it holds.
     attachment: ListAttachment,
     attachment_total: int,
+    // The table's recipients and size columns: who the message went to,
+    // and its size as people read it.
+    recipients: string,
+    size: string,
     selected: bool,
     checked: bool,
+}
+
+// One column of the mail table, laid out from the left. The subject is the
+// one flexible column; the others keep their width.
+export struct TableColumn {
+    key: string,
+    // Its place from the left.
+    index: int,
+    // The fixed columns' widths and gaps before it.
+    offset: length,
+    // Its width; the subject's comes from the room the others leave.
+    width: length,
+    min-width: length,
+    max-width: length,
+    flex: bool,
+    // Past the subject, so its place moves with the subject's width.
+    after-flex: bool,
+    right: bool,
+    resizable: bool,
+    sortable: bool,
+    icon: bool,
+}
+
+// A column in the table's menu, with whether it shows.
+export struct TableColumnChoice {
+    key: string,
+    shown: bool,
+    // The subject always shows.
+    locked: bool,
 }
 
 // Section controls and messages share a virtualized ListView. Closing rows
@@ -654,4 +687,10 @@ export struct AreaFontRow {
     key: string,
     family_index: int,
     scale_index: int,
+}
+
+// A font among the choices, by its place in the full list.
+export struct FontChoice {
+    index: int,
+    name: string,
 }

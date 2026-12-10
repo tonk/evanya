@@ -38,6 +38,7 @@ mod invitation;
 mod keyboard_keys;
 mod latest_load;
 mod mail;
+mod mail_columns;
 #[cfg(test)]
 mod mail_drop_tests;
 mod mail_groups;
@@ -80,6 +81,7 @@ mod screenshot_traffic_lights;
 mod settings_controller;
 mod setup_sync;
 mod sidebar_model;
+mod signature_markup;
 #[cfg(desktop)]
 mod single_instance;
 mod spellcheck;
@@ -7651,6 +7653,9 @@ pub fn run(platform: PlatformContext) -> Result<(), Box<dyn std::error::Error>> 
         };
         app.set_compose_plain_text(plain_text);
         compose_editor::set_plain_mode(app.get_compose_plain_text());
+        // An unedited signature takes the version for the new format.
+        app.global::<AccountMailPreferences>()
+            .invoke_composer_format_changed();
         if !plain_text {
             return;
         }

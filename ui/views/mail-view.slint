@@ -1,5 +1,5 @@
 import { HorizontalBox } from "std-widgets.slint";
-import { EmailLink, EmailRow, EmailTile, EmailReader, MailProfileRow, SidebarRow, MailLabelRow, MailListEntry, ThreadMessageRow, RecipientRow } from "../models.slint";
+import { EmailLink, EmailRow, EmailTile, EmailReader, MailProfileRow, SidebarRow, MailLabelRow, MailListEntry, ThreadMessageRow, RecipientRow, TableColumn, TableColumnChoice } from "../models.slint";
 import { LayoutMetrics } from "../design-system.slint";
 import { MailSidebar } from "../components/sidebar.slint";
 import { WorkspacePaneResizeHandle } from "../components/workspace-layout.slint";
@@ -42,11 +42,16 @@ export component MailView inherits FocusScope {
     // Mail list as a table with sortable, resizable columns.
     in property <bool> mail-table: false;
     in property <string> mail-sort: "date-desc";
-    in-out property <length> sender-column-width: 220px;
-    in-out property <length> date-column-width: 130px;
-    in-out property <string> column-order: "sender,subject,date";
+    in property <[TableColumn]> table-columns;
+    in property <length> table-fixed-width: 374px;
+    in property <[TableColumnChoice]> table-column-choices;
+    in property <bool> table-shows-attachments;
+    in property <bool> table-shows-star;
     callback sort-mail(string);
-    callback mail-columns-committed();
+    callback column-resized(string, length);
+    callback column-moved(string, length, length);
+    callback column-toggled(string);
+    callback columns-reset();
     callback open-move-picker(int, int);
     in property <bool> loading: false;
     in property <[EmailRow]> emails: [];
@@ -406,11 +411,16 @@ export component MailView inherits FocusScope {
                 group_mail_by_date: root.group_mail_by_date;
                 table: root.mail-table;
                 sort-key: root.mail-sort;
-                sender-column-width <=> root.sender-column-width;
-                date-column-width <=> root.date-column-width;
-                column-order <=> root.column-order;
+                table-columns: root.table-columns;
+                table-fixed-width: root.table-fixed-width;
+                table-column-choices: root.table-column-choices;
+                table-shows-attachments: root.table-shows-attachments;
+                table-shows-star: root.table-shows-star;
                 sort-by(key) => { root.sort-mail(key); }
-                columns-committed => { root.mail-columns-committed(); }
+                column-resized(key, width) => { root.column-resized(key, width); }
+                column-moved(key, x, flex) => { root.column-moved(key, x, flex); }
+                column-toggled(key) => { root.column-toggled(key); }
+                columns-reset => { root.columns-reset(); }
                 open-move-picker(message-id, account-id) => { root.open-move-picker(message-id, account-id); }
                 selected_scope: root.selected_scope;
                 scope_title: root.selected_scope_title;
@@ -699,11 +709,16 @@ export component MailView inherits FocusScope {
                 group_mail_by_date: root.group_mail_by_date;
                 table: root.mail-table;
                 sort-key: root.mail-sort;
-                sender-column-width <=> root.sender-column-width;
-                date-column-width <=> root.date-column-width;
-                column-order <=> root.column-order;
+                table-columns: root.table-columns;
+                table-fixed-width: root.table-fixed-width;
+                table-column-choices: root.table-column-choices;
+                table-shows-attachments: root.table-shows-attachments;
+                table-shows-star: root.table-shows-star;
                 sort-by(key) => { root.sort-mail(key); }
-                columns-committed => { root.mail-columns-committed(); }
+                column-resized(key, width) => { root.column-resized(key, width); }
+                column-moved(key, x, flex) => { root.column-moved(key, x, flex); }
+                column-toggled(key) => { root.column-toggled(key); }
+                columns-reset => { root.columns-reset(); }
                 open-move-picker(message-id, account-id) => { root.open-move-picker(message-id, account-id); }
                 selected_scope: root.selected_scope;
                 scope_title: root.selected_scope_title;

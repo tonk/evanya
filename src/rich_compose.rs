@@ -424,6 +424,47 @@ impl RichComposeDocument {
         }
     }
 
+    /// Give ranges of the text, counted from `offset`, these marks and
+    /// links, as a formatted signature has them. Ranges outside the text
+    /// are left alone.
+    pub(crate) fn apply_marks(
+        &mut self,
+        offset: usize,
+        runs: &[(std::ops::Range<usize>, u8, Option<String>)],
+    ) {
+        let mut styles = self.styles.clone();
+        let mut changed = false;
+        for (range, marks, link) in runs {
+            let (start, end) = (offset + range.start, offset + range.end);
+            if start >= end
+                || end > self.text.len()
+                || !self.text.is_char_boundary(start)
+                || !self.text.is_char_boundary(end)
+            {
+                continue;
+            }
+            let run = ComposeStyleRun {
+                range: 0..end - start,
+                style: CharacterStyle {
+                    marks: *marks,
+                    link: link.as_deref().map(Arc::from),
+                    ..CharacterStyle::default()
+                },
+            };
+            styles = replaced_style_runs(&styles, start, end, std::slice::from_ref(&run));
+            changed = true;
+        }
+        if !changed {
+            return;
+        }
+        let before = self.take_snapshot();
+        self.text = before.text.clone();
+        self.styles = styles;
+        self.merge_styles();
+        self.bump_revision();
+        self.commit_edit(before);
+    }
+
     pub fn insert_text(&mut self, value: &str) -> ComposeSelection {
         let style = self.typing_style.clone();
         self.insert_styled(value, style)
@@ -1572,6 +1613,22 @@ mod tests {
                 .windows(2)
                 .all(|pair| pair[0].style != pair[1].style)
         );
+    }
+
+    #[test]
+    fn a_formatted_signature_keeps_its_marks_after_insertion() {
+        let mut document = RichComposeDocument::default();
+        let styled = crate::signature_markup::styled("**Ton**\n[Site](https://example.org)");
+        let body = format!("Hello\n\n-- \n{}", styled.text);
+        document.synchronize(&body, 0, 0);
+        document.apply_marks("Hello\n\n-- \n".len(), &styled.runs);
+        assert_style_coverage(&document);
+        let html = document.body_html().unwrap();
+        assert!(html.contains("<strong>Ton</strong>"), "{html}");
+        assert!(html.contains("href=\"https://example.org\""), "{html}");
+        // Ranges past the text change nothing.
+        document.apply_marks(body.len(), &[(0..4, BOLD, None)]);
+        assert_style_coverage(&document);
     }
 
     fn assert_fixture_state(

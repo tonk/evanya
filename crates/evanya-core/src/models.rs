@@ -1103,6 +1103,12 @@ pub struct ThreadSummary {
     pub first_attachment: Option<AttachmentMeta>,
     /// How many files the thread holds.
     pub attachment_total: i64,
+    /// The To recipients of the thread's newest message.
+    #[serde(default)]
+    pub recipients: Vec<Address>,
+    /// The bytes of all the thread's messages together.
+    #[serde(default)]
+    pub size: i64,
 }
 
 /// Whether mail lists show conversations or each message on its own, like
@@ -1146,6 +1152,8 @@ pub struct MessageSummary {
     /// The message's first file. Inline images are not files.
     pub first_attachment: Option<AttachmentMeta>,
     pub attachment_total: i64,
+    /// The message's bytes, as the server reported them.
+    pub size: i64,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -1267,6 +1275,10 @@ pub enum MailSortKey {
     Date,
     Sender,
     Subject,
+    /// The people a message went to: its first To recipient.
+    Recipients,
+    /// Bytes: a message's own, or a conversation's together.
+    Size,
 }
 
 /// The mail list's order. Newest first is the default timeline.
@@ -2133,9 +2145,14 @@ pub struct Settings {
     pub mail_table_sender_width: i64,
     #[serde(default = "default_mail_table_date_width")]
     pub mail_table_date_width: i64,
-    /// The table's columns from left to right, such as "sender,subject,date".
+    /// The table's columns from left to right, such as "sender,subject,date",
+    /// from those `MAIL_TABLE_COLUMNS` names. The subject is always there.
     #[serde(default = "default_mail_table_column_order")]
     pub mail_table_column_order: String,
+    /// Logical-pixel widths of the other resizable columns, by name. The
+    /// sender and date keep their own fields above.
+    #[serde(default)]
+    pub mail_table_column_widths: std::collections::BTreeMap<String, i64>,
     /// Shared logical-pixel width of the mail, contacts, and files list pane.
     /// The established layout width remains the default and hard minimum.
     #[serde(default = "default_workspace_list_pane_width")]
@@ -2366,15 +2383,24 @@ pub struct PendingUnsubscribed {
     pub name: String,
 }
 
-/// A named, rich-HTML signature belonging to one account.
-#[derive(Debug, Clone, Serialize, Deserialize)]
+/// A named signature belonging to one account, with a formatted version for
+/// HTML mail and a plain one for plain-text mail.
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Signature {
     pub id: String,
     pub account_id: i64,
     pub name: String,
-    /// Rich body (sanitized HTML; same markup the composer emits).
+    /// The formatted version as HTML mail carries it (sanitized), made from
+    /// `markdown` when that is set.
     pub html: String,
+    /// The formatted version as the user wrote it: CommonMark with `<u>`
+    /// for underline. Empty for signatures from before formatting.
+    #[serde(default)]
+    pub markdown: String,
+    /// The version for plain-text mail. Empty: the formatted version's text.
+    #[serde(default)]
+    pub text: String,
 }
 
 /// Per-account default signature choice, Gmail-style: one for new mail, one for
@@ -2455,20 +2481,30 @@ fn default_mail_table_column_order() -> String {
     "sender,subject,date".into()
 }
 
-/// `order` when it lists the sender, subject and date columns once each,
+/// The columns the mail table can show.
+pub const MAIL_TABLE_COLUMNS: [&str; 9] = [
+    "sender",
+    "recipients",
+    "subject",
+    "date",
+    "size",
+    "attachments",
+    "star",
+    "account",
+    "labels",
+];
+
+/// `order` when it lists known columns once each, the subject among them,
 /// otherwise the default order.
 pub fn normalized_mail_table_column_order(order: &str) -> String {
-    let mut columns: Vec<&str> = order.split(',').map(str::trim).collect();
-    let valid = columns.len() == 3 && {
-        columns.sort_unstable();
-        columns == ["date", "sender", "subject"]
-    };
+    let columns: Vec<&str> = order.split(',').map(str::trim).collect();
+    let mut seen = std::collections::HashSet::new();
+    let valid = columns.contains(&"subject")
+        && columns
+            .iter()
+            .all(|column| MAIL_TABLE_COLUMNS.contains(column) && seen.insert(*column));
     if valid {
-        order
-            .split(',')
-            .map(str::trim)
-            .collect::<Vec<_>>()
-            .join(",")
+        columns.join(",")
     } else {
         default_mail_table_column_order()
     }
@@ -2566,6 +2602,7 @@ impl Default for Settings {
             mail_table_sender_width: default_mail_table_sender_width(),
             mail_table_date_width: default_mail_table_date_width(),
             mail_table_column_order: default_mail_table_column_order(),
+            mail_table_column_widths: Default::default(),
             mail_sidebar_width: default_mail_sidebar_width(),
             workspace_list_pane_width: default_workspace_list_pane_width(),
             window_frame: default_window_frame(),
@@ -2943,11 +2980,19 @@ mod tests {
             super::normalized_mail_table_column_order("date, sender,subject"),
             "date,sender,subject"
         );
+        assert_eq!(
+            super::normalized_mail_table_column_order("subject"),
+            "subject"
+        );
+        assert_eq!(
+            super::normalized_mail_table_column_order("star,sender, recipients,subject,size,date"),
+            "star,sender,recipients,subject,size,date"
+        );
         for broken in [
             "",
-            "sender,subject",
-            "sender,sender,date",
-            "sender,subject,date,size",
+            "sender,date",
+            "sender,sender,subject",
+            "sender,subject,date,priority",
         ] {
             assert_eq!(
                 super::normalized_mail_table_column_order(broken),

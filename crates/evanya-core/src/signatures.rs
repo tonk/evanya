@@ -9,7 +9,12 @@ use crate::{
 pub const MAX_SIGNATURE_BYTES: usize = 32 * 1024;
 pub(crate) const MAX_SIGNATURES_PER_ACCOUNT: usize = 20;
 
+/// The signature for plain-text mail: its own plain version, or else the
+/// formatted version's text.
 pub fn plain_text(signature: &Signature) -> String {
+    if !signature.text.trim().is_empty() {
+        return signature.text.trim().to_owned();
+    }
     let mut text = mail_parser::decoders::html::html_to_text(&signature.html);
     text.truncate(text.trim_end().len());
     let start = text.len() - text.trim_start().len();
@@ -92,6 +97,8 @@ impl Core {
         if signature.name.is_empty()
             || signature.name.len() > 100
             || signature.html.len() > MAX_SIGNATURE_BYTES
+            || signature.markdown.len() > MAX_SIGNATURE_BYTES
+            || signature.text.len() > MAX_SIGNATURE_BYTES
         {
             return Err(CoreError::Other(
                 "Use a signature name of 1–100 bytes and a body under 32 KiB".into(),
@@ -182,6 +189,8 @@ impl Core {
             if signature.name.is_empty()
                 || signature.name.len() > 100
                 || signature.html.len() > MAX_SIGNATURE_BYTES
+                || signature.markdown.len() > MAX_SIGNATURE_BYTES
+                || signature.text.len() > MAX_SIGNATURE_BYTES
             {
                 return Err(CoreError::Other(
                     "Use a signature name of 1–100 bytes and a body under 32 KiB".into(),
@@ -314,8 +323,15 @@ mod tests {
             account_id: 1,
             name: "Work".into(),
             html: text_html("Zoë <me@example.org>\nEngineer"),
+            ..Signature::default()
         };
         assert_eq!(plain_text(&s), "Zoë <me@example.org>\nEngineer");
+        // A plain version of its own wins over the formatted one's text.
+        let plain = Signature {
+            text: "  Zoë\nEngineer  ".into(),
+            ..s
+        };
+        assert_eq!(plain_text(&plain), "Zoë\nEngineer");
         assert_eq!(insert("Body", ""), "Body");
     }
 }

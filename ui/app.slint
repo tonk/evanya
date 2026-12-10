@@ -1,4 +1,4 @@
-export { AccountMailPreferences, SignatureChoice } from "components/account-mail-preferences.slint";
+export { AccountMailPreferences, SignatureChoice, SignatureEdit } from "components/account-mail-preferences.slint";
 import { OpenPgpReader } from "components/account-mail-preferences.slint";
 import { MailAttachments } from "models.slint";
 import { AttachmentPreviewDialog } from "dialogs/attachment-preview-dialog.slint";
@@ -22,7 +22,7 @@ import { LoadingSkeletonBlock } from "components/loading-skeleton.slint";
 import { StatusBar } from "components/status-bar.slint";
 export { SyncStatusLine } from "components/status-bar.slint";
 import { SyncStatusLine } from "components/status-bar.slint";
-import { AccountRow, CalendarAgendaRow, CalendarAgendaFilterRow, CalendarDay, CalendarEventRow, CalendarSourceRow, CalendarWeekDay, ComposeAttachment, ComposeContact, ParkedComposeRow, ComposeEditorTile, ContactSidebarRow, ContactRow, ContactSyncState, ContactValueRow, EmailLink, EmailRow, EmailTemplateRow, EmailTile, LocalizedMessage, MailListEntry, MailProfileRow, ProfileMemberRow, SidebarRow, MailLabelRow, SpellLanguageRow, StorageUsageRow, SubscriptionRow, ThreadMessageRow, RecipientRow, AreaFontRow } from "models.slint";
+import { AccountRow, CalendarAgendaRow, CalendarAgendaFilterRow, CalendarDay, CalendarEventRow, CalendarSourceRow, CalendarWeekDay, ComposeAttachment, ComposeContact, ParkedComposeRow, ComposeEditorTile, ContactSidebarRow, ContactRow, ContactSyncState, ContactValueRow, EmailLink, EmailRow, EmailTemplateRow, EmailTile, LocalizedMessage, MailListEntry, MailProfileRow, ProfileMemberRow, SidebarRow, MailLabelRow, SpellLanguageRow, StorageUsageRow, SubscriptionRow, FontChoice, TableColumn, TableColumnChoice, ThreadMessageRow, RecipientRow, AreaFontRow } from "models.slint";
 export { CursorStyle, EmailReader, ReaderCaret, ReaderImage, ReaderItem, MailDragApi } from "models.slint";
 export { MailListNavigation, MailNavigationTarget } from "models.slint";
 export { ThreadMessageRow, RecipientRow, StorageUsageRow } from "models.slint";
@@ -777,6 +777,7 @@ export component AppWindow inherits Window {
     in property <[string]> font_family_names: [];
     in property <[AreaFontRow]> area_font_rows: [];
     callback save_area_font(string, string, float);
+    pure callback filter_font_names(string) -> [FontChoice];
     // Spelling: "on", "off", "add" or "remove" a language code, or
     // "automatic" to follow the interface language again.
     callback save_spellcheck(string, string);
@@ -788,7 +789,10 @@ export component AppWindow inherits Window {
     in property <bool> spellcheck_dictionaries_found: true;
     callback save_mail_list_layout(string);
     callback sort_mail_list(string);
-    callback save_mail_columns(length, length, string);
+    callback mail_column_resized(string, length);
+    callback mail_column_moved(string, length, length);
+    callback mail_column_toggled(string);
+    callback mail_columns_reset();
     callback save_group_mail_by_date(bool);
     callback choose_download_directory();
     callback clear_download_directory();
@@ -1251,9 +1255,11 @@ export component AppWindow inherits Window {
     // "cards" or "table"; the table's order and column widths.
     in-out property <string> mail_list_layout: "cards";
     in-out property <string> mail_sort: "date-desc";
-    in-out property <length> mail_sender_column_width: 220px;
-    in-out property <length> mail_date_column_width: 130px;
-    in-out property <string> mail_column_order: "sender,subject,date";
+    in property <[TableColumn]> mail_table_columns;
+    in property <length> mail_table_fixed_width: 374px;
+    in property <[TableColumnChoice]> mail_table_column_choices;
+    in property <bool> mail_table_shows_attachments;
+    in property <bool> mail_table_shows_star;
     in property <string> time_format_sample: "13:30";
     in-out property <bool> monochrome_sidebar_icons: false;
     in-out property <bool> notifications_enabled: true;
@@ -1783,11 +1789,16 @@ export component AppWindow inherits Window {
             desktop-host: root.desktop_host;
             mail-table: root.mail_list_layout == "table";
             mail-sort: root.mail_sort;
-            sender-column-width <=> root.mail_sender_column_width;
-            date-column-width <=> root.mail_date_column_width;
-            column-order <=> root.mail_column_order;
+            table-columns: root.mail_table_columns;
+            table-fixed-width: root.mail_table_fixed_width;
+            table-column-choices: root.mail_table_column_choices;
+            table-shows-attachments: root.mail_table_shows_attachments;
+            table-shows-star: root.mail_table_shows_star;
             sort-mail(key) => { root.sort_mail_list(key); }
-            mail-columns-committed => { root.save_mail_columns(root.mail_sender_column_width, root.mail_date_column_width, root.mail_column_order); }
+            column-resized(key, width) => { root.mail_column_resized(key, width); }
+            column-moved(key, x, flex) => { root.mail_column_moved(key, x, flex); }
+            column-toggled(key) => { root.mail_column_toggled(key); }
+            columns-reset => { root.mail_columns_reset(); }
             open-move-picker(message-id, account-id) => {
                 root.move_picker_message_id = message-id;
                 root.move_picker_account_id = account-id;
@@ -2554,6 +2565,7 @@ export component AppWindow inherits Window {
             font_family_names: root.font_family_names;
             area_font_rows: root.area_font_rows;
             save_area_font(area, family, scale) => { root.save_area_font(area, family, scale); }
+            filter_fonts(query) => { return root.filter_font_names(query); }
             save_mail_list_layout(layout) => { root.save_mail_list_layout(layout); }
             save_contact_discovery_settings(outgoing, incoming, all-accounts, suggest) => {
                 root.save_contact_discovery_settings(outgoing, incoming, all-accounts, suggest);

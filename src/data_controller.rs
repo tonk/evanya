@@ -144,6 +144,12 @@ struct PortableSignature {
     id: String,
     name: String,
     html: String,
+    /// The formatted version as written, and the plain-text version; both
+    /// absent from backups made before signatures had them.
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    markdown: String,
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    text: String,
 }
 
 /// Signatures and default choices per account address, from a backup.
@@ -634,6 +640,8 @@ pub(super) fn account_backup_value(
                         id: signature.id.clone(),
                         name: signature.name.clone(),
                         html: signature.html.clone(),
+                        markdown: signature.markdown.clone(),
+                        text: signature.text.clone(),
                     })
                 })
                 .collect::<Vec<_>>();
@@ -703,6 +711,7 @@ pub(super) fn account_backup_value(
                 "mailTableSenderWidth": settings.mail_table_sender_width,
                 "mailTableDateWidth": settings.mail_table_date_width,
                 "mailTableColumnOrder": settings.mail_table_column_order,
+                "mailTableColumnWidths": settings.mail_table_column_widths,
                 "workspaceLayout": settings.workspace_layout,
                 "unifiedMailbox": settings.unified_mailbox,
                 "readingPanePosition": settings.reading_pane_position,
@@ -928,6 +937,17 @@ pub(super) fn restore_account_backup(
             {
                 settings.mail_table_column_order =
                     evanya_core::models::normalized_mail_table_column_order(order);
+            }
+            if let Some(widths) = preferences.get("mailTableColumnWidths") {
+                let widths = serde_json::from_value::<BTreeMap<String, i64>>(widths.clone())
+                    .map_err(|error| format!("invalid mailTableColumnWidths data: {error}"))?;
+                settings.mail_table_column_widths = widths
+                    .into_iter()
+                    .filter(|(key, _)| {
+                        evanya_core::models::MAIL_TABLE_COLUMNS.contains(&key.as_str())
+                    })
+                    .map(|(key, width)| (key, width.clamp(20, 2000)))
+                    .collect();
             }
             if let Some(enabled) = preferences
                 .get("composePlainText")
@@ -1226,6 +1246,8 @@ pub(super) fn restore_account_backup(
                         account_id,
                         name: signature.name,
                         html: signature.html,
+                        markdown: signature.markdown,
+                        text: signature.text,
                     })
                     .collect();
                 runtime.block_on(core.replace_account_signatures(
@@ -2258,9 +2280,7 @@ pub(super) fn register_data_management_callbacks(
                     );
                     crate::mail::set_mail_sort(Default::default());
                     app.set_mail_sort("date-desc".into());
-                    app.set_mail_sender_column_width(220.0);
-                    app.set_mail_date_column_width(130.0);
-                    app.set_mail_column_order("sender,subject,date".into());
+                    crate::mail_columns::apply(&app, crate::mail_columns::Columns::default());
                     date_format::reload(&app);
                     app.set_reading_pane_position("right".into());
                     app.set_reading_pane_bottom_fraction(0.4);
@@ -2556,7 +2576,8 @@ mod tests {
         let valid = serde_json::json!({
             "preferences": {
                 "signatures": [
-                    { "accountEmail": "Work@Example.com", "id": "sig-1", "name": "Work", "html": "<b>W</b>" }
+                    { "accountEmail": "Work@Example.com", "id": "sig-1", "name": "Work", "html": "<b>W</b>",
+                      "markdown": "**W**", "text": "W" }
                 ],
                 "signatureDefaults": { "work@example.com": { "newId": "sig-1", "replyId": null } },
                 "accountShortNames": { " WORK@example.com ": " Job " },
@@ -2565,6 +2586,8 @@ mod tests {
         });
         let (signatures, defaults) = portable_signatures(&valid, &emails).unwrap().unwrap();
         assert_eq!(signatures["work@example.com"][0].name, "Work");
+        assert_eq!(signatures["work@example.com"][0].markdown, "**W**");
+        assert_eq!(signatures["work@example.com"][0].text, "W");
         assert_eq!(
             defaults["work@example.com"].new_id.as_deref(),
             Some("sig-1")

@@ -3,11 +3,13 @@ import { AccountRow } from "../models.slint";
 import { AppTheme } from "../design-system.slint";
 import { TypeScale } from "../typography.slint";
 import { Button } from "button.slint";
-import { LineEdit } from "controls.slint";
+import { IconButton, LineEdit, TextEdit as FieldEdit } from "controls.slint";
 import { OnScreenSurface } from "on-screen-surface.slint";
 import { SettingsSelectRow, SettingsSwitchRow } from "settings-components.slint";
 
-export struct SignatureChoice { id: string, name: string, text: string }
+export struct SignatureChoice { id: string, name: string, markdown: string, plain: string }
+// A signature's text after a formatting button, with the selection to keep.
+export struct SignatureEdit { text: string, anchor: int, cursor: int }
 export struct SenderIdentityChoice { email: string, label: string }
 export struct SenderIdentityRow {
     email: string,
@@ -30,7 +32,15 @@ export global AccountMailPreferences {
     in-out property <int> editing-index: -1;
     in-out property <string> editing-id;
     in-out property <string> signature-name;
-    in-out property <string> signature-text;
+    // The formatted version for HTML mail, as written, and how it looks.
+    in-out property <string> signature-markdown;
+    in-out property <styled-text> signature-preview;
+    // The version for plain-text mail; empty takes the formatted text.
+    in-out property <string> signature-plain;
+    // "html" or "plain": which version the editor shows.
+    in-out property <string> signature-version: "html";
+    callback signature-markdown-edited(string);
+    pure callback format-signature(string, string, int, int) -> SignatureEdit;
     in-out property <int> new-index: 0;
     in-out property <int> reply-index: 0;
     in-out property <string> fingerprint;
@@ -74,6 +84,8 @@ export global AccountMailPreferences {
     callback composer-reset;
     callback composer-account-changed(int);
     callback composer-signature(int);
+    // The composer switched between HTML and plain text.
+    callback composer-format-changed();
     in-out property <[string]> composer-signature-names;
     in-out property <int> composer-signature-index: 0;
     in-out property <string> composer-security;
@@ -207,8 +219,69 @@ export component AccountMailPreferencesPanel inherits OnScreenSurface {
                 }
                 Button { text: @tr("New signature"); enabled: !AccountMailPreferences.busy; clicked => { AccountMailPreferences.edit-signature(-1); } }
                 LineEdit { text <=> AccountMailPreferences.signature-name; input-label: @tr("Signature name"); placeholder-text: @tr("Signature name, for example Work"); enabled: !AccountMailPreferences.busy; }
-                TextEdit { wrap: word-wrap; height: 160px; text <=> AccountMailPreferences.signature-text; placeholder-text: @tr("Your name\nRole · Company\nPhone · Website"); enabled: !AccountMailPreferences.busy; }
-                Text { min-height: self.preferred-height; vertical-stretch: 0; text: @tr("Plain text works in every email client. You can format the inserted signature in the composer."); color: AppTheme.secondary; wrap: word-wrap; }
+                // The formatted version for HTML mail and the plain one for
+                // plain-text mail.
+                HorizontalBox {
+                    padding: 0px;
+                    Button { text: @tr("HTML mail"); primary: AccountMailPreferences.signature-version == "html"; clicked => { AccountMailPreferences.signature-version = "html"; } }
+                    Button { text: @tr("Plain-text mail"); primary: AccountMailPreferences.signature-version == "plain"; clicked => { AccountMailPreferences.signature-version = "plain"; } }
+                }
+                if AccountMailPreferences.signature-version == "html" : html-version := VerticalLayout {
+                    spacing: 8px;
+                    function apply(kind: string) {
+                        let result = AccountMailPreferences.format-signature(kind, AccountMailPreferences.signature-markdown, signature-editor.selection-anchor, signature-editor.selection-cursor);
+                        let anchor = result.anchor;
+                        let cursor = result.cursor;
+                        AccountMailPreferences.signature-markdown = result.text;
+                        AccountMailPreferences.signature-markdown-edited(AccountMailPreferences.signature-markdown);
+                        signature-editor.set-selection(anchor, cursor);
+                    }
+                    HorizontalLayout {
+                        height: 32px;
+                        spacing: 2px;
+                        alignment: start;
+                        IconButton { icon: @image-url("../icons/lucide/outline/bold.svg"); icon-color: AppTheme.secondary; tooltip-text: @tr("Bold"); interactive: !AccountMailPreferences.busy; clicked => { html-version.apply("bold"); } }
+                        IconButton { icon: @image-url("../icons/lucide/outline/italic.svg"); icon-color: AppTheme.secondary; tooltip-text: @tr("Italic"); interactive: !AccountMailPreferences.busy; clicked => { html-version.apply("italic"); } }
+                        IconButton { icon: @image-url("../icons/lucide/outline/typography.svg"); icon-color: AppTheme.secondary; tooltip-text: @tr("Underline"); interactive: !AccountMailPreferences.busy; clicked => { html-version.apply("underline"); } }
+                        IconButton { icon: @image-url("../icons/lucide/outline/strikethrough.svg"); icon-color: AppTheme.secondary; tooltip-text: @tr("Strikethrough"); interactive: !AccountMailPreferences.busy; clicked => { html-version.apply("strike"); } }
+                        IconButton { icon: @image-url("../icons/lucide/outline/link.svg"); icon-color: AppTheme.secondary; tooltip-text: @tr("Link"); interactive: !AccountMailPreferences.busy; clicked => { html-version.apply("link"); } }
+                    }
+                    signature-editor := FieldEdit {
+                        height: 140px;
+                        text <=> AccountMailPreferences.signature-markdown;
+                        placeholder-text: @tr("Your name\nRole · Company\nPhone · Website");
+                        enabled: !AccountMailPreferences.busy;
+                        edited(text) => { AccountMailPreferences.signature-markdown-edited(text); }
+                    }
+                    Text { min-height: self.preferred-height; vertical-stretch: 0; text: @tr("Select text and use the buttons, or write the marks yourself: **bold**, *italic*, <u>underline</u>, [text](https://…), and - for a list."); color: AppTheme.secondary; font-size: TypeScale.caption; wrap: word-wrap; }
+                    Text { text: @tr("Preview"); color: AppTheme.secondary; font-size: TypeScale.caption; font-weight: 600; }
+                    Rectangle {
+                        min-height: max(48px, signature-preview.preferred-height + 20px);
+                        border-radius: 6px;
+                        border-width: 1px;
+                        border-color: AppTheme.input-border;
+                        background: AppTheme.surface;
+                        signature-preview := StyledText {
+                            x: 12px;
+                            y: 10px;
+                            width: parent.width - 24px;
+                            text: AccountMailPreferences.signature-preview;
+                            default-color: AppTheme.body;
+                            default-font-size: TypeScale.body;
+                            link-color: AppTheme.accent;
+                        }
+                    }
+                }
+                if AccountMailPreferences.signature-version == "plain" : VerticalLayout {
+                    spacing: 8px;
+                    FieldEdit {
+                        height: 160px;
+                        text <=> AccountMailPreferences.signature-plain;
+                        placeholder-text: @tr("Leave empty to use the text of the HTML version.");
+                        enabled: !AccountMailPreferences.busy;
+                    }
+                    Text { min-height: self.preferred-height; vertical-stretch: 0; text: @tr("Plain-text mail has no formatting, so this version is the signature as written."); color: AppTheme.secondary; font-size: TypeScale.caption; wrap: word-wrap; }
+                }
                 HorizontalBox {
                     Button { text: @tr("Save signature"); primary: true; enabled: !AccountMailPreferences.busy; clicked => { AccountMailPreferences.save-signature(); } }
                     Button { text: @tr("Delete"); enabled: !AccountMailPreferences.busy && AccountMailPreferences.editing-id != ""; clicked => { AccountMailPreferences.delete-signature(); } }

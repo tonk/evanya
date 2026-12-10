@@ -136,6 +136,10 @@ pub struct MailMessage {
     /// list; `attachments` holds the open message's files.
     pub first_attachment: Option<evanya_core::models::AttachmentMeta>,
     pub attachment_total: i64,
+    /// Who the row's message went to, named as the list names people.
+    pub list_recipients: String,
+    /// The row's bytes: its message's, or its conversation's together.
+    pub size: i64,
 }
 
 impl MailMessage {
@@ -175,6 +179,8 @@ impl MailMessage {
             account_uses_labels: false,
             first_attachment: None,
             attachment_total: 0,
+            list_recipients: email.to.to_owned(),
+            size: 0,
         }
     }
 }
@@ -3323,6 +3329,8 @@ fn summary_to_message(
             .is_some_and(|account| account.mail_protocol == MailProtocol::Gmail),
         first_attachment: thread.first_attachment,
         attachment_total: thread.attachment_total,
+        list_recipients: display_people(&thread.recipients.iter().collect::<Vec<_>>()).0,
+        size: thread.size,
     })
 }
 
@@ -3429,6 +3437,8 @@ fn message_summary_to_message(
             .is_some_and(|account| account.mail_protocol == MailProtocol::Gmail),
         first_attachment: message.first_attachment,
         attachment_total: message.attachment_total,
+        list_recipients: display_people(&message.to.iter().collect::<Vec<_>>()).0,
+        size: message.size,
     })
 }
 
@@ -3549,6 +3559,8 @@ fn detail_to_message(row: &MailMessage, message: &MessageDetail, body_loaded: bo
         account_uses_labels: row.account_uses_labels,
         first_attachment: row.first_attachment.clone(),
         attachment_total: row.attachment_total,
+        list_recipients: row.list_recipients.clone(),
+        size: row.size,
     }
 }
 
@@ -4093,6 +4105,7 @@ mod tests {
             verification_code: None,
             first_attachment: None,
             attachment_total: 0,
+            size: 2048,
         }
     }
 
@@ -4180,8 +4193,15 @@ mod tests {
                 is_inline: false,
             }),
             attachment_total: 2,
+            recipients: vec![Address {
+                name: Some("Me".into()),
+                email: "person@example.com".into(),
+            }],
+            size: 4096,
         };
         let row = summary_to_message(thread.clone(), &[test_account()], "Inbox").unwrap();
+        assert_eq!(row.list_recipients, "Me");
+        assert_eq!(row.size, 4096);
 
         assert_eq!(row.sender, "Maya, Alex +1");
         assert_eq!(row.address, "maya@example.com");
@@ -5094,6 +5114,8 @@ pub(crate) fn mail_sort() -> evanya_core::models::MailSort {
         key: match value >> 1 {
             1 => MailSortKey::Sender,
             2 => MailSortKey::Subject,
+            3 => MailSortKey::Recipients,
+            4 => MailSortKey::Size,
             _ => MailSortKey::Date,
         },
         descending: value & 1 == 1,
@@ -5106,6 +5128,8 @@ pub(crate) fn set_mail_sort(sort: evanya_core::models::MailSort) {
         MailSortKey::Date => 0,
         MailSortKey::Sender => 1,
         MailSortKey::Subject => 2,
+        MailSortKey::Recipients => 3,
+        MailSortKey::Size => 4,
     };
     MAIL_SORT.store(
         (key << 1) | u8::from(sort.descending),
@@ -5120,6 +5144,8 @@ pub(crate) fn parse_mail_sort(value: &str) -> evanya_core::models::MailSort {
     let key = match key {
         "sender" => MailSortKey::Sender,
         "subject" => MailSortKey::Subject,
+        "recipients" => MailSortKey::Recipients,
+        "size" => MailSortKey::Size,
         _ => {
             return MailSort {
                 key: MailSortKey::Date,
@@ -5139,6 +5165,8 @@ pub(crate) fn mail_sort_key(sort: evanya_core::models::MailSort) -> String {
         MailSortKey::Date => "date",
         MailSortKey::Sender => "sender",
         MailSortKey::Subject => "subject",
+        MailSortKey::Recipients => "recipients",
+        MailSortKey::Size => "size",
     };
     format!("{key}-{}", if sort.descending { "desc" } else { "asc" })
 }

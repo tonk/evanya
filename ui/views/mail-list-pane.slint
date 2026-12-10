@@ -1,6 +1,6 @@
 import { InfiniteScrollController } from "../components/infinite-scroll-controller.slint";
 import { HorizontalBox, ListView, VerticalBox } from "std-widgets.slint";
-import { EmailRow, ListAttachment, MailAttachments, MailDragApi, MailListEntry, MailListNavigation, MailNavigationTarget } from "../models.slint";
+import { EmailRow, ListAttachment, MailAttachments, MailDragApi, MailListEntry, MailListNavigation, MailNavigationTarget, TableColumn, TableColumnChoice } from "../models.slint";
 import { Avatar } from "../components/avatar.slint";
 import { Button } from "../components/button.slint";
 import { FloatingActionButton, SelectionCheckBox, ToolbarIconButton } from "../components/controls.slint";
@@ -311,12 +311,22 @@ export component MailListPane inherits FocusScope {
     in property <bool> table: false;
     // "date-desc", "sender-asc", and so on.
     in property <string> sort-key: "date-desc";
-    in-out property <length> sender-column-width: 220px;
-    in-out property <length> date-column-width: 130px;
-    // The table's columns from left to right, such as "sender,subject,date".
-    in-out property <string> column-order: "sender,subject,date";
+    // The table's columns from left to right, the room the fixed ones and
+    // the gaps take together, and every column for the header's menu.
+    in property <[TableColumn]> table-columns;
+    in property <length> table-fixed-width: 374px;
+    in property <[TableColumnChoice]> table-column-choices;
+    // Whether the files and star have their own column, so the subject
+    // need not show them.
+    in property <bool> table-shows-attachments;
+    in property <bool> table-shows-star;
     callback sort-by(string);
-    callback columns-committed();
+    // A column dragged to a new width, or dropped at this place measured
+    // like the columns' offsets, with the subject this wide.
+    callback column-resized(string, length);
+    callback column-moved(string, length, length);
+    callback column-toggled(string);
+    callback columns-reset();
     // "Move to folder…" for this message, or the selection it belongs to.
     callback open-move-picker(int, int);
     in property <bool> loading: false;
@@ -386,64 +396,41 @@ export component MailListPane inherits FocusScope {
         : root.dense ? 44px
         : 32px + root.sender-line + root.subject-line + root.detail-line;
     // Table columns, measured from the start of a row. The subject takes
-    // whatever the sender and date columns leave.
+    // whatever the other columns leave.
     private property <length> table-width: max(0px, mail-list-scroll.visible-width - LayoutMetrics.list-scrollbar-gutter);
     // Room for the selection box, or the unread dot in its place.
     private property <length> table-lead: 34px;
     private property <length> table-gap: 12px;
-    private property <length> sender-width: max(80px, min(root.sender-column-width, root.table-width * 0.5));
-    private property <length> date-width: max(60px, min(root.date-column-width, 260px));
-    // The subject takes the room the sender and date columns leave.
-    private property <length> subject-width: max(0px, root.table-width - 12px - root.table-lead
-        - root.sender-width - root.date-width - 2 * root.table-gap);
-    private property <length> sender-x: root.column-x("sender");
-    private property <length> subject-x: root.column-x("subject");
-    private property <length> date-x: root.column-x("date");
+    // The subject's width before and during a column resize.
+    private property <length> flex-room: max(0px, root.table-width - 12px - root.table-lead - root.table-fixed-width);
+    private property <length> flex-width: max(0px, root.flex-room - root.resize-delta);
+    // The column being resized, by its place, and how much wider it is.
+    private property <int> resize-index: -1;
+    private property <length> resize-delta;
     // The column a header drag is moving, and where the pointer is.
     private property <string> dragged-column;
     private property <length> drag-x;
 
-    // Where `key` stands, counted from the left.
-    pure function column-pos(key: string) -> int {
-        if root.column-order == "subject,sender,date" { return key == "subject" ? 0 : key == "sender" ? 1 : 2; }
-        if root.column-order == "sender,date,subject" { return key == "sender" ? 0 : key == "date" ? 1 : 2; }
-        if root.column-order == "date,sender,subject" { return key == "date" ? 0 : key == "sender" ? 1 : 2; }
-        if root.column-order == "date,subject,sender" { return key == "date" ? 0 : key == "subject" ? 1 : 2; }
-        if root.column-order == "subject,date,sender" { return key == "subject" ? 0 : key == "date" ? 1 : 2; }
-        return key == "sender" ? 0 : key == "subject" ? 1 : 2;
+    pure function column-x(column: TableColumn) -> length {
+        return root.table-lead + column.offset
+            + (column.after-flex ? root.flex-width + root.table-gap : 0px)
+            + (root.resize-index >= 0 && root.resize-index < column.index ? root.resize-delta : 0px);
     }
-    pure function column-at(pos: int) -> string {
-        if root.column-pos("sender") == pos { return "sender"; }
-        if root.column-pos("subject") == pos { return "subject"; }
-        return "date";
+    pure function column-width(column: TableColumn) -> length {
+        return column.flex ? root.flex-width
+            : column.width + (column.index == root.resize-index ? root.resize-delta : 0px);
     }
-    pure function column-width(key: string) -> length {
-        return key == "sender" ? root.sender-width : key == "date" ? root.date-width : root.subject-width;
-    }
-    pure function column-x(key: string) -> length {
-        return root.table-lead
-            + (root.column-pos("sender") < root.column-pos(key) ? root.sender-width + root.table-gap : 0px)
-            + (root.column-pos("subject") < root.column-pos(key) ? root.subject-width + root.table-gap : 0px)
-            + (root.column-pos("date") < root.column-pos(key) ? root.date-width + root.table-gap : 0px);
-    }
-    // The place a dragged column lands: past every other column whose middle
-    // the pointer passed.
-    pure function drop-pos(key: string, x: length) -> int {
-        return (key != "sender" && root.sender-x + root.sender-width / 2 < x ? 1 : 0)
-            + (key != "subject" && root.subject-x + root.subject-width / 2 < x ? 1 : 0)
-            + (key != "date" && root.date-x + root.date-width / 2 < x ? 1 : 0);
-    }
-    function move-column(key: string, x: length) {
-        let target = root.drop-pos(key, x);
-        let first = root.column-pos(key) == 0 ? root.column-at(1) : root.column-at(0);
-        let second = root.column-pos(key) == 2 ? root.column-at(1) : root.column-at(2);
-        let order = target == 0 ? key + "," + first + "," + second
-            : target == 1 ? first + "," + key + "," + second
-            : first + "," + second + "," + key;
-        if order != root.column-order {
-            root.column-order = order;
-            root.columns-committed();
-        }
+    pure function column-title(key: string) -> string {
+        if key == "sender" { return @tr("From"); }
+        if key == "recipients" { return @tr("To"); }
+        if key == "subject" { return @tr("Subject"); }
+        if key == "date" { return @tr("Date"); }
+        if key == "size" { return @tr("Size"); }
+        if key == "attachments" { return @tr("Attachments"); }
+        if key == "star" { return @tr("Starred"); }
+        if key == "account" { return @tr("Account"); }
+        if key == "labels" { return @tr("Labels"); }
+        return key;
     }
 
     pure function sort-arrow(key: string) -> string {
@@ -876,112 +863,121 @@ export component MailListPane inherits FocusScope {
                             background: root.border-subtle;
                         }
 
-                        // The header lines up with the rows inside the list.
-                        Rectangle {
-                            x: LayoutMetrics.list-row-inset;
-                            width: root.table-width;
-                            height: parent.height;
+                        // A right-click on the header chooses the columns.
+                        ContextMenuArea {
+                            Menu {
+                                for choice in root.table-column-choices : MenuItem {
+                                    title: root.column-title(choice.key);
+                                    checkable: true;
+                                    checked: choice.shown;
+                                    enabled: !choice.locked;
+                                    activated => { root.column-toggled(choice.key); }
+                                }
+                                MenuSeparator {}
+                                MenuItem {
+                                    title: @tr("Reset columns");
+                                    activated => { root.columns-reset(); }
+                                }
+                            }
 
-                            for column in [
-                                { key: "sender", title: @tr("From"), x: root.sender-x, width: root.sender-width, right: false },
-                                { key: "subject", title: @tr("Subject"), x: root.subject-x, width: root.subject-width, right: false },
-                                { key: "date", title: @tr("Date"), x: root.date-x, width: root.date-width, right: root.column-pos("date") == 2 },
-                            ] : header-cell := TouchArea {
-                                // Set once the pointer moved far enough to drag the column.
-                                property <bool> dragging;
-                                x: column.x;
-                                width: column.width;
+                            // The header lines up with the rows inside the list.
+                            Rectangle {
+                                x: LayoutMetrics.list-row-inset;
+                                width: root.table-width;
                                 height: parent.height;
-                                mouse-cursor: self.dragging ? MouseCursor.grabbing : MouseCursor.pointer;
-                                accessible-role: button;
-                                accessible-label: @tr("Sort by {}", column.title);
-                                accessible-action-default => { root.sort-by(column.key); }
-                                pointer-event(event) => {
-                                    if event.kind == PointerEventKind.down {
-                                        self.dragging = false;
-                                    } else if event.kind == PointerEventKind.up && self.dragging {
-                                        root.move-column(column.key, self.x + self.mouse-x);
-                                        root.dragged-column = "";
-                                    }
-                                }
-                                moved => {
-                                    if self.pressed && abs(self.mouse-x - self.pressed-x) > 6px {
-                                        self.dragging = true;
-                                        root.dragged-column = column.key;
-                                        root.drag-x = self.x + self.mouse-x;
-                                    }
-                                }
-                                clicked => {
-                                    if !self.dragging { root.sort-by(column.key); }
-                                }
-                                Rectangle {
-                                    visible: root.dragged-column == column.key;
-                                    background: root.accent.with-alpha(0.12);
-                                    border-radius: 4px;
-                                }
 
-                                Text {
-                                    width: parent.width;
+                                for column in root.table-columns : header-cell := TouchArea {
+                                    // Set once the pointer moved far enough to drag the column.
+                                    property <bool> dragging;
+                                    x: root.column-x(column);
+                                    width: root.column-width(column);
                                     height: parent.height;
-                                    text: column.title + root.sort-arrow(column.key);
-                                    color: root.dragged-column == column.key ? root.accent
-                                        : root.sort-key == column.key + "-asc" || root.sort-key == column.key + "-desc" || header-cell.has-hover
-                                        ? root.title-color : root.secondary-text;
-                                    font-family: AreaFonts.list-family; font-size: TypeScale.caption * AreaFonts.list-scale;
-                                    font-weight: 600;
-                                    overflow: elide;
-                                    vertical-alignment: center;
-                                    horizontal-alignment: column.right ? TextHorizontalAlignment.right : TextHorizontalAlignment.left;
-                                }
-                            }
+                                    mouse-cursor: self.dragging ? MouseCursor.grabbing : column.sortable ? MouseCursor.pointer : MouseCursor.default;
+                                    accessible-role: button;
+                                    accessible-label: column.sortable ? @tr("Sort by {}", root.column-title(column.key)) : root.column-title(column.key);
+                                    accessible-action-default => { if column.sortable { root.sort-by(column.key); } }
+                                    pointer-event(event) => {
+                                        if event.kind == PointerEventKind.down {
+                                            self.dragging = false;
+                                        } else if event.kind == PointerEventKind.up && self.dragging {
+                                            root.column-moved(column.key, self.x + self.mouse-x - root.table-lead, root.flex-width);
+                                            root.dragged-column = "";
+                                        }
+                                    }
+                                    moved => {
+                                        if self.pressed && abs(self.mouse-x - self.pressed-x) > 6px {
+                                            self.dragging = true;
+                                            root.dragged-column = column.key;
+                                            root.drag-x = self.x + self.mouse-x;
+                                        }
+                                    }
+                                    clicked => {
+                                        if !self.dragging && column.sortable { root.sort-by(column.key); }
+                                    }
+                                    Rectangle {
+                                        visible: root.dragged-column == column.key;
+                                        background: root.accent.with-alpha(0.12);
+                                        border-radius: 4px;
+                                    }
 
-                            // Grips between the columns. Each follows the edge it moves.
-                            sender-grip := TouchArea {
-                                height: parent.height;
-                                // On the sender column's edge toward the subject.
-                                property <bool> right-edge: root.column-pos("sender") < root.column-pos("subject");
-                                x: (self.right-edge ? root.sender-x + root.sender-width + root.table-gap / 2 : root.sender-x - root.table-gap / 2) - 4px;
-                                width: 8px;
-                                mouse-cursor: col-resize;
-                                moved => {
-                                    if self.pressed {
-                                        root.sender-column-width = max(80px, min(root.sender-width
-                                            + (self.right-edge ? 1 : -1) * (self.mouse-x - self.pressed-x), root.table-width * 0.5));
+                                    if column.icon : Image {
+                                        x: (parent.width - self.width) / 2;
+                                        y: (parent.height - self.height) / 2;
+                                        width: 14px;
+                                        height: 14px;
+                                        source: column.key == "star" ? @image-url("../icons/lucide/outline/star.svg") : @image-url("../icons/lucide/outline/paperclip.svg");
+                                        colorize: root.dragged-column == column.key ? root.accent : header-cell.has-hover ? root.title-color : root.secondary-text;
+                                        image-fit: contain;
+                                        accessible-role: none;
+                                    }
+                                    if !column.icon : Text {
+                                        width: parent.width;
+                                        height: parent.height;
+                                        text: root.column-title(column.key) + root.sort-arrow(column.key);
+                                        color: root.dragged-column == column.key ? root.accent
+                                            : root.sort-key == column.key + "-asc" || root.sort-key == column.key + "-desc" || header-cell.has-hover
+                                            ? root.title-color : root.secondary-text;
+                                        font-family: AreaFonts.list-family; font-size: TypeScale.caption * AreaFonts.list-scale;
+                                        font-weight: 600;
+                                        overflow: elide;
+                                        vertical-alignment: center;
+                                        horizontal-alignment: column.right ? TextHorizontalAlignment.right : TextHorizontalAlignment.left;
                                     }
                                 }
-                                pointer-event(event) => {
-                                    if event.kind == PointerEventKind.up { root.columns-committed(); }
-                                }
-                                Rectangle {
-                                    x: (parent.width - 1px) / 2;
-                                    y: 7px;
-                                    width: 1px;
-                                    height: parent.height - 14px;
-                                    background: sender-grip.has-hover || sender-grip.pressed ? root.accent : root.border-subtle;
-                                }
-                            }
-                            date-grip := TouchArea {
-                                height: parent.height;
-                                // On the date column's edge toward the subject.
-                                property <bool> left-edge: root.column-pos("date") > root.column-pos("subject");
-                                x: (self.left-edge ? root.date-x - root.table-gap / 2 : root.date-x + root.date-width + root.table-gap / 2) - 4px;
-                                width: 8px;
-                                mouse-cursor: col-resize;
-                                moved => {
-                                    if self.pressed {
-                                        root.date-column-width = max(60px, min(root.date-width
-                                            + (self.left-edge ? -1 : 1) * (self.mouse-x - self.pressed-x), 260px));
+
+                                // A grip on each fixed column's edge toward the
+                                // subject, which gives or takes the room.
+                                for column in root.table-columns : grip := TouchArea {
+                                    visible: column.resizable;
+                                    height: parent.height;
+                                    x: (column.after-flex ? root.column-x(column) - root.table-gap / 2
+                                        : root.column-x(column) + root.column-width(column) + root.table-gap / 2) - 4px;
+                                    width: 8px;
+                                    mouse-cursor: col-resize;
+                                    moved => {
+                                        if self.pressed && root.resize-index == column.index {
+                                            root.resize-delta = max(column.min-width - column.width,
+                                                min(column.max-width - column.width, root.flex-room,
+                                                    root.resize-delta + (column.after-flex ? -1 : 1) * (self.mouse-x - self.pressed-x)));
+                                        }
                                     }
-                                }
-                                pointer-event(event) => {
-                                    if event.kind == PointerEventKind.up { root.columns-committed(); }
-                                }
-                                Rectangle {
-                                    x: (parent.width - 1px) / 2;
-                                    y: 7px;
-                                    width: 1px;
-                                    height: parent.height - 14px;
-                                    background: date-grip.has-hover || date-grip.pressed ? root.accent : root.border-subtle;
+                                    pointer-event(event) => {
+                                        if event.kind == PointerEventKind.down {
+                                            root.resize-index = column.index;
+                                            root.resize-delta = 0px;
+                                        } else if event.kind == PointerEventKind.up && root.resize-index == column.index {
+                                            root.column-resized(column.key, column.width + root.resize-delta);
+                                            root.resize-index = -1;
+                                            root.resize-delta = 0px;
+                                        }
+                                    }
+                                    Rectangle {
+                                        x: (parent.width - 1px) / 2;
+                                        y: 7px;
+                                        width: 1px;
+                                        height: parent.height - 14px;
+                                        background: grip.has-hover || grip.pressed ? root.accent : root.border-subtle;
+                                    }
                                 }
                             }
                         }
@@ -1273,47 +1269,88 @@ export component MailListPane inherits FocusScope {
                                                     background: root.accent;
                                                     accessible-role: none;
                                                 }
-                                                Text {
-                                                    x: root.sender-x;
-                                                    width: root.sender-width;
+                                                for column in root.table-columns : Rectangle {
+                                                    x: root.column-x(column);
+                                                    width: root.column-width(column);
                                                     height: parent.height;
-                                                    text: mail-data.sender + (mail-data.message_count > 1 ? "  (" + mail-data.message_count + ")" : "");
-                                                    color: root.title-color;
-                                                    font-family: AreaFonts.list-family; font-size: TypeScale.body * AreaFonts.list-scale;
-                                                    font-weight: mail-data.unread ? 700 : 400;
-                                                    overflow: elide;
-                                                    vertical-alignment: center;
-                                                }
-                                                table-subject := Text {
-                                                    x: root.subject-x;
-                                                    width: min(self.preferred-width, root.subject-width - table-icons.width);
-                                                    height: parent.height;
-                                                    text: mail-data.subject == "" ? @tr("(No subject)") : mail-data.subject;
-                                                    color: root.body-text;
-                                                    font-family: AreaFonts.list-family; font-size: TypeScale.body * AreaFonts.list-scale;
-                                                    font-weight: mail-data.unread ? 700 : 400;
-                                                    overflow: elide;
-                                                    vertical-alignment: center;
-                                                }
-                                                Text {
-                                                    x: table-subject.x + table-subject.width + 8px;
-                                                    width: max(0px, root.subject-x + root.subject-width - table-icons.width - self.x);
-                                                    height: parent.height;
-                                                    visible: self.width > 24px;
-                                                    text: mail-data.preview;
-                                                    color: root.muted-text;
-                                                    font-family: AreaFonts.list-family; font-size: TypeScale.secondary * AreaFonts.list-scale;
-                                                    overflow: elide;
-                                                    vertical-alignment: center;
-                                                }
-                                                table-icons := HorizontalLayout {
-                                                    x: root.subject-x + root.subject-width - self.width;
-                                                    height: parent.height;
-                                                    width: (mail-data.has_attachments ? 20px : 0px) + (mail-data.starred ? 20px : 0px);
-                                                    alignment: end;
-                                                    spacing: 6px;
-                                                    cross-axis-alignment: center;
-                                                    if mail-data.has_attachments : Image {
+
+                                                    if column.key == "sender" || column.key == "recipients" || column.key == "account" || column.key == "labels" : Text {
+                                                        width: parent.width;
+                                                        height: parent.height;
+                                                        text: column.key == "sender" ? mail-data.sender + (mail-data.message_count > 1 ? "  (" + mail-data.message_count + ")" : "")
+                                                            : column.key == "recipients" ? mail-data.recipients
+                                                            : column.key == "account" ? mail-data.account
+                                                            : mail-data.label_summary;
+                                                        color: column.key == "sender" ? root.title-color : root.body-text;
+                                                        font-family: AreaFonts.list-family; font-size: TypeScale.body * AreaFonts.list-scale;
+                                                        font-weight: mail-data.unread && column.key != "labels" && column.key != "account" ? 700 : 400;
+                                                        overflow: elide;
+                                                        vertical-alignment: center;
+                                                    }
+                                                    if column.key == "subject" : Rectangle {
+                                                        table-subject := Text {
+                                                            x: 0px;
+                                                            width: min(self.preferred-width, parent.width - table-icons.width);
+                                                            height: parent.height;
+                                                            text: mail-data.subject == "" ? @tr("(No subject)") : mail-data.subject;
+                                                            color: root.body-text;
+                                                            font-family: AreaFonts.list-family; font-size: TypeScale.body * AreaFonts.list-scale;
+                                                            font-weight: mail-data.unread ? 700 : 400;
+                                                            overflow: elide;
+                                                            vertical-alignment: center;
+                                                        }
+                                                        Text {
+                                                            x: table-subject.width + 8px;
+                                                            width: max(0px, parent.width - table-icons.width - self.x);
+                                                            height: parent.height;
+                                                            visible: self.width > 24px;
+                                                            text: mail-data.preview;
+                                                            color: root.muted-text;
+                                                            font-family: AreaFonts.list-family; font-size: TypeScale.secondary * AreaFonts.list-scale;
+                                                            overflow: elide;
+                                                            vertical-alignment: center;
+                                                        }
+                                                        // Files and the star, unless they have their own column.
+                                                        table-icons := HorizontalLayout {
+                                                            property <bool> show-files: mail-data.has_attachments && !root.table-shows-attachments;
+                                                            property <bool> show-star: mail-data.starred && !root.table-shows-star;
+                                                            x: parent.width - self.width;
+                                                            height: parent.height;
+                                                            width: (self.show-files ? 20px : 0px) + (self.show-star ? 20px : 0px);
+                                                            alignment: end;
+                                                            spacing: 6px;
+                                                            cross-axis-alignment: center;
+                                                            if table-icons.show-files : Image {
+                                                                width: 14px;
+                                                                height: 14px;
+                                                                source: @image-url("../icons/lucide/outline/paperclip.svg");
+                                                                colorize: root.muted-text;
+                                                                image-fit: contain;
+                                                                accessible-role: none;
+                                                            }
+                                                            if table-icons.show-star : Image {
+                                                                width: 14px;
+                                                                height: 14px;
+                                                                source: @image-url("../icons/lucide/filled/star.svg");
+                                                                colorize: #e3a008;
+                                                                image-fit: contain;
+                                                                accessible-role: none;
+                                                            }
+                                                        }
+                                                    }
+                                                    if column.key == "date" || column.key == "size" : Text {
+                                                        width: parent.width;
+                                                        height: parent.height;
+                                                        text: column.key == "date" ? mail-data.time : mail-data.size;
+                                                        color: mail-data.unread && column.key == "date" ? root.title-color : root.muted-text;
+                                                        font-family: AreaFonts.list-family; font-size: TypeScale.secondary * AreaFonts.list-scale;
+                                                        overflow: elide;
+                                                        horizontal-alignment: column.right ? TextHorizontalAlignment.right : TextHorizontalAlignment.left;
+                                                        vertical-alignment: center;
+                                                    }
+                                                    if column.key == "attachments" && mail-data.has_attachments : Image {
+                                                        x: (parent.width - self.width) / 2;
+                                                        y: (parent.height - self.height) / 2;
                                                         width: 14px;
                                                         height: 14px;
                                                         source: @image-url("../icons/lucide/outline/paperclip.svg");
@@ -1321,25 +1358,25 @@ export component MailListPane inherits FocusScope {
                                                         image-fit: contain;
                                                         accessible-role: none;
                                                     }
-                                                    if mail-data.starred : Image {
-                                                        width: 14px;
-                                                        height: 14px;
-                                                        source: @image-url("../icons/lucide/filled/star.svg");
-                                                        colorize: #e3a008;
-                                                        image-fit: contain;
-                                                        accessible-role: none;
+                                                    // A click on the star column stars the message or takes its star away.
+                                                    if column.key == "star" : star-cell := TouchArea {
+                                                        mouse-cursor: pointer;
+                                                        accessible-role: button;
+                                                        accessible-label: mail-data.starred ? @tr("Remove star") : @tr("Star message");
+                                                        accessible-action-default => { root.message_action_for_email(mail-data.id, mail-data.starred ? "unstar" : "star"); }
+                                                        clicked => { root.message_action_for_email(mail-data.id, mail-data.starred ? "unstar" : "star"); }
+                                                        Image {
+                                                            visible: mail-data.starred || star-cell.has-hover;
+                                                            x: (parent.width - self.width) / 2;
+                                                            y: (parent.height - self.height) / 2;
+                                                            width: 14px;
+                                                            height: 14px;
+                                                            source: mail-data.starred ? @image-url("../icons/lucide/filled/star.svg") : @image-url("../icons/lucide/outline/star.svg");
+                                                            colorize: mail-data.starred ? #e3a008 : root.muted-text;
+                                                            image-fit: contain;
+                                                            accessible-role: none;
+                                                        }
                                                     }
-                                                }
-                                                Text {
-                                                    x: root.date-x;
-                                                    width: root.date-width;
-                                                    height: parent.height;
-                                                    text: mail-data.time;
-                                                    color: mail-data.unread ? root.title-color : root.muted-text;
-                                                    font-family: AreaFonts.list-family; font-size: TypeScale.secondary * AreaFonts.list-scale;
-                                                    overflow: elide;
-                                                    horizontal-alignment: root.column-pos("date") == 2 ? TextHorizontalAlignment.right : TextHorizontalAlignment.left;
-                                                    vertical-alignment: center;
                                                 }
                                             }
 

@@ -75,6 +75,10 @@ pub(crate) struct WarmStartMessage {
     pub(crate) sender_verification: String,
     #[serde(default)]
     pub(crate) account_uses_labels: bool,
+    #[serde(default)]
+    pub(crate) list_recipients: String,
+    #[serde(default)]
+    pub(crate) size: i64,
     // Verification codes come from message bodies, which stay out of this
     // file, and file chips act on attachment ids that a stored body can
     // replace; the list shows both once the mail store answers.
@@ -105,6 +109,8 @@ impl From<&mail::MailMessage> for WarmStartMessage {
             labels: message.labels.clone(),
             sender_verification: message.sender_verification.clone(),
             account_uses_labels: message.account_uses_labels,
+            list_recipients: message.list_recipients.clone(),
+            size: message.size,
         }
     }
 }
@@ -144,6 +150,8 @@ impl From<WarmStartMessage> for mail::MailMessage {
             account_uses_labels: message.account_uses_labels,
             first_attachment: None,
             attachment_total: 0,
+            list_recipients: message.list_recipients,
+            size: message.size,
         }
     }
 }
@@ -915,12 +923,7 @@ pub(crate) fn apply_presentation(app: &AppWindow, settings: &Settings) {
     let sort = crate::mail::parse_mail_sort(&settings.mail_sort);
     crate::mail::set_mail_sort(sort);
     app.set_mail_sort(crate::mail::mail_sort_key(sort).into());
-    app.set_mail_sender_column_width(settings.mail_table_sender_width.clamp(80, 2000) as f32);
-    app.set_mail_date_column_width(settings.mail_table_date_width.clamp(60, 260) as f32);
-    app.set_mail_column_order(
-        evanya_core::models::normalized_mail_table_column_order(&settings.mail_table_column_order)
-            .into(),
-    );
+    crate::mail_columns::apply(app, crate::mail_columns::Columns::from_settings(settings));
     app.set_show_account_markers(settings.show_account_badges);
     app.set_workspace_layout(
         match settings.workspace_layout.as_str() {
@@ -1336,6 +1339,8 @@ mod warm_start_tests {
                 is_inline: false,
             }),
             attachment_total: 1,
+            list_recipients: String::new(),
+            size: 0,
         }
     }
 

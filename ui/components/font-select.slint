@@ -1,0 +1,165 @@
+import { ListView } from "std-widgets.slint";
+import { LineEdit } from "controls.slint";
+import { FontChoice } from "../models.slint";
+import { AppTheme } from "../design-system.slint";
+import { TypeScale } from "../typography.slint";
+
+// A font chooser: a button with the chosen font, which opens a list with a
+// search field. Typing narrows the list at once; Enter takes the first match.
+export component FontSelect inherits Rectangle {
+    // The first choice stands for the app's own font.
+    in property <[string]> choices;
+    in property <int> selected-index: 0;
+    callback selected(int, string);
+    // The choices whose names hold the query, best matches first.
+    pure callback filter(string) -> [FontChoice];
+
+    private property <string> query;
+    private property <[FontChoice]> matches: root.filter(root.query);
+    private property <int> highlighted: 0;
+    private property <length> row-height: 30px;
+
+    function choose(choice: FontChoice) {
+        popup.close();
+        if choice.index != root.selected-index {
+            root.selected(choice.index, choice.name);
+        }
+    }
+
+    height: 36px;
+    min-width: 150px;
+    border-radius: 6px;
+    border-width: 1px;
+    border-color: AppTheme.control-border;
+    background: button.has-hover ? AppTheme.muted-control-bg : AppTheme.input-bg;
+
+    button := TouchArea {
+        mouse-cursor: pointer;
+        accessible-role: combobox;
+        accessible-label: root.choices[root.selected-index];
+        accessible-action-default => { self.open(); }
+        clicked => { self.open(); }
+        function open() {
+            root.query = "";
+            root.highlighted = 0;
+            popup.show();
+        }
+
+        Text {
+            x: 12px;
+            width: parent.width - 40px;
+            height: parent.height;
+            text: root.choices[root.selected-index];
+            color: AppTheme.body;
+            font-size: TypeScale.body;
+            overflow: elide;
+            vertical-alignment: center;
+        }
+        Image {
+            x: parent.width - 28px;
+            y: (parent.height - self.height) / 2;
+            width: 14px;
+            height: 14px;
+            source: @image-url("../icons/lucide/outline/chevron-down.svg");
+            colorize: AppTheme.secondary;
+            accessible-role: none;
+        }
+    }
+
+    popup := PopupWindow {
+        x: 0px;
+        y: root.height + 4px;
+        width: max(root.width, 260px);
+        height: 360px;
+        close-policy: close-on-click-outside;
+        forward-focus: search;
+
+        Rectangle {
+            border-radius: 8px;
+            border-width: 1px;
+            border-color: AppTheme.border;
+            background: AppTheme.surface;
+            drop-shadow-blur: 18px;
+            drop-shadow-offset-y: 5px;
+            drop-shadow-color: #0000002e;
+            clip: true;
+
+            keys := FocusScope {
+                // Arrows move through the matches while the field keeps typing.
+                capture-key-pressed(event) => {
+                    if event.text == Key.DownArrow {
+                        root.highlighted = min(root.matches.length - 1, root.highlighted + 1);
+                        list.content-y = min(0px, max(list.content-y,
+                            list.visible-height - (root.highlighted + 1) * root.row-height));
+                        return accept;
+                    }
+                    if event.text == Key.UpArrow {
+                        root.highlighted = max(0, root.highlighted - 1);
+                        list.content-y = max(list.content-y, -root.highlighted * root.row-height);
+                        return accept;
+                    }
+                    if event.text == Key.Return && root.matches.length > 0 {
+                        root.choose(root.matches[max(0, root.highlighted)]);
+                        return accept;
+                    }
+                    if event.text == Key.Escape {
+                        popup.close();
+                        return accept;
+                    }
+                    reject
+                }
+
+                VerticalLayout {
+                    padding: 8px;
+                    spacing: 6px;
+                    search := LineEdit {
+                        height: 36px;
+                        placeholder-text: @tr("Search fonts");
+                        input-label: @tr("Search fonts");
+                        show-leading-icon: true;
+                        leading-icon: @image-url("../icons/lucide/outline/search.svg");
+                        text <=> root.query;
+                        edited => {
+                            root.highlighted = 0;
+                            list.content-y = 0px;
+                        }
+                    }
+                    if root.matches.length == 0 : Text {
+                        text: @tr("No fonts found");
+                        color: AppTheme.muted;
+                        font-size: TypeScale.secondary;
+                        horizontal-alignment: center;
+                    }
+                    list := ListView {
+                        vertical-stretch: 1;
+                        for choice[index] in root.matches : Rectangle {
+                            height: root.row-height;
+                            border-radius: 6px;
+                            background: index == root.highlighted || row.has-hover ? AppTheme.selected-row : transparent;
+                            row := TouchArea {
+                                mouse-cursor: pointer;
+                                accessible-role: list-item;
+                                accessible-label: choice.name;
+                                clicked => { root.choose(choice); }
+                            }
+                            Text {
+                                x: 10px;
+                                width: parent.width - 20px;
+                                height: parent.height;
+                                text: choice.name;
+                                // Each family shows in its own letters; the
+                                // first one is the app's own.
+                                font-family: choice.index == 0 ? "" : choice.name;
+                                font-weight: choice.index == root.selected-index ? 700 : 400;
+                                color: AppTheme.body;
+                                font-size: TypeScale.body;
+                                overflow: elide;
+                                vertical-alignment: center;
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

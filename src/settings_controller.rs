@@ -38,6 +38,24 @@ fn installed_font_families() -> Vec<String> {
 }
 
 /// Show each part of the workspace in its chosen font and size.
+/// The font names that hold `query`, ignoring case: those that start with it
+/// first, then the rest, each in list order. An empty query keeps them all.
+pub(crate) fn matching_fonts(names: &[String], query: &str) -> Vec<(usize, String)> {
+    let query = query.trim().to_lowercase();
+    let mut starts = Vec::new();
+    let mut contains = Vec::new();
+    for (index, name) in names.iter().enumerate() {
+        let lower = name.to_lowercase();
+        if query.is_empty() || lower.starts_with(&query) {
+            starts.push((index, name.clone()));
+        } else if lower.contains(&query) {
+            contains.push((index, name.clone()));
+        }
+    }
+    starts.extend(contains);
+    starts
+}
+
 pub(crate) fn apply_area_fonts(app: &AppWindow, settings: &evanya_core::models::Settings) {
     let families = installed_font_families();
     let fonts = app.global::<AreaFonts>();
@@ -1214,6 +1232,27 @@ pub(super) fn register_settings_preference_callbacks(
     let app_weak = app.as_weak();
     let state_for_fonts = Rc::clone(state);
     let runtime_for_fonts = Rc::clone(runtime);
+    let app_for_font_search = app.as_weak();
+    app.on_filter_font_names(move |query| {
+        let names = app_for_font_search
+            .upgrade()
+            .map(|app| {
+                app.get_font_family_names()
+                    .iter()
+                    .map(|name| name.to_string())
+                    .collect::<Vec<_>>()
+            })
+            .unwrap_or_default();
+        let matches = matching_fonts(&names, &query)
+            .into_iter()
+            .map(|(index, name)| crate::FontChoice {
+                index: i32::try_from(index).unwrap_or_default(),
+                name: name.into(),
+            })
+            .collect::<Vec<_>>();
+        ModelRc::new(VecModel::from(matches))
+    });
+
     app.on_save_area_font(move |area, family, scale| {
         let Some(app) = app_weak.upgrade() else {
             return;
@@ -1317,18 +1356,33 @@ pub(super) fn register_settings_preference_callbacks(
         }
     });
 
-    let state_for_columns = Rc::clone(state);
-    let runtime_for_columns = Rc::clone(runtime);
-    app.on_save_mail_columns(move |sender, date, order| {
-        let core = state_for_columns.borrow().core.clone();
-        if let Some(core) = core {
-            let _ = runtime_for_columns.block_on(core.update_settings(|settings| {
-                settings.mail_table_sender_width = (sender.round() as i64).clamp(80, 2000);
-                settings.mail_table_date_width = (date.round() as i64).clamp(60, 260);
-                settings.mail_table_column_order =
-                    evanya_core::models::normalized_mail_table_column_order(&order);
-            }));
-        }
+    // Show the changed columns at once, then keep them.
+    let change_columns = {
+        let state = Rc::clone(state);
+        let runtime = Rc::clone(runtime);
+        let app_weak = app.as_weak();
+        Rc::new(move |change: &dyn Fn(&mut crate::mail_columns::Columns)| {
+            let Some(app) = app_weak.upgrade() else {
+                return;
+            };
+            let mut columns = crate::mail_columns::current();
+            change(&mut columns);
+            crate::mail_columns::apply(&app, columns.clone());
+            let core = state.borrow().core.clone();
+            if let Some(core) = core {
+                let _ = runtime.block_on(core.update_settings(|settings| columns.store(settings)));
+            }
+        })
+    };
+    let change = Rc::clone(&change_columns);
+    app.on_mail_column_resized(move |key, width| change(&|columns| columns.resize(&key, width)));
+    let change = Rc::clone(&change_columns);
+    app.on_mail_column_moved(move |key, x, flex| change(&|columns| columns.move_to(&key, x, flex)));
+    let change = Rc::clone(&change_columns);
+    app.on_mail_column_toggled(move |key| change(&|columns| columns.toggle(&key)));
+    let change = Rc::clone(&change_columns);
+    app.on_mail_columns_reset(move || {
+        change(&|columns| *columns = crate::mail_columns::Columns::default());
     });
 
     let app_weak = app.as_weak();
@@ -1341,7 +1395,8 @@ pub(super) fn register_settings_preference_callbacks(
         let current = crate::mail::mail_sort();
         let requested = crate::mail::parse_mail_sort(&format!("{key}-asc"));
         // A second click on the same column turns its order around; a new
-        // column starts newest first for dates and A to Z for text.
+        // column starts newest first for dates, largest first for sizes and
+        // A to Z for text.
         let sort = if requested.key == current.key {
             evanya_core::models::MailSort {
                 descending: !current.descending,
@@ -1349,7 +1404,10 @@ pub(super) fn register_settings_preference_callbacks(
             }
         } else {
             evanya_core::models::MailSort {
-                descending: requested.key == evanya_core::models::MailSortKey::Date,
+                descending: matches!(
+                    requested.key,
+                    evanya_core::models::MailSortKey::Date | evanya_core::models::MailSortKey::Size
+                ),
                 ..requested
             }
         };
@@ -1601,6 +1659,29 @@ fn save_oauth_settings(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn font_search_puts_names_that_start_with_the_query_first() {
+        let names = [
+            "App font (Inter)",
+            "DejaVu Sans",
+            "Noto Sans",
+            "Sans Forgetica",
+            "Liberation Serif",
+        ]
+        .map(String::from)
+        .to_vec();
+        let found = |query| {
+            matching_fonts(&names, query)
+                .into_iter()
+                .map(|(index, _)| index)
+                .collect::<Vec<_>>()
+        };
+        assert_eq!(found("sans"), [3, 1, 2]);
+        assert_eq!(found(" SER"), [4]);
+        assert_eq!(found(""), [0, 1, 2, 3, 4]);
+        assert!(found("comic").is_empty());
+    }
 
     #[test]
     fn hiding_settings_discards_an_unsaved_palette() {

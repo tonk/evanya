@@ -98,7 +98,14 @@ fn project(app: &AppWindow, settings: &Settings, account_id: i64) {
             .map(|s| SignatureChoice {
                 id: s.id.clone().into(),
                 name: s.name.clone().into(),
-                text: evanya_core::signatures::plain_text(s).into(),
+                // Signatures from before formatting are their plain text.
+                markdown: if s.markdown.trim().is_empty() {
+                    crate::signature_markup::escape(&evanya_core::signatures::plain_text(s))
+                } else {
+                    s.markdown.clone()
+                }
+                .into(),
+                plain: s.text.clone().into(),
             })
             .collect::<Vec<_>>(),
     )));
@@ -659,7 +666,36 @@ pub(super) fn register(
                 .map(|s| s.name.clone())
                 .unwrap_or_default(),
         );
-        ui.set_signature_text(signature.map(|s| s.text).unwrap_or_default());
+        let markdown = signature
+            .as_ref()
+            .map(|s| s.markdown.clone())
+            .unwrap_or_default();
+        ui.set_signature_preview(signature_preview(&markdown));
+        ui.set_signature_markdown(markdown);
+        ui.set_signature_plain(signature.map(|s| s.plain).unwrap_or_default());
+        ui.set_signature_version("html".into());
+    });
+    ui.on_signature_markdown_edited({
+        let weak = app.as_weak();
+        move |markdown| {
+            if let Some(app) = weak.upgrade() {
+                app.global::<AccountMailPreferences>()
+                    .set_signature_preview(signature_preview(&markdown));
+            }
+        }
+    });
+    ui.on_format_signature(|kind, text, anchor, cursor| {
+        let (text, anchor, cursor) = crate::signature_markup::format(
+            &kind,
+            &text,
+            usize::try_from(anchor).unwrap_or_default(),
+            usize::try_from(cursor).unwrap_or_default(),
+        );
+        SignatureEdit {
+            text: text.into(),
+            anchor: i32::try_from(anchor).unwrap_or_default(),
+            cursor: i32::try_from(cursor).unwrap_or_default(),
+        }
     });
     let weak = app.as_weak();
     let state_save = state.clone();
@@ -673,11 +709,14 @@ pub(super) fn register(
         if ui.get_busy() {
             return;
         }
+        let markdown = ui.get_signature_markdown().trim_end().to_owned();
         let signature = Signature {
             id: ui.get_editing_id().to_string(),
             account_id: i64::from(ui.get_account_id()),
             name: ui.get_signature_name().to_string(),
-            html: evanya_core::signatures::text_html(ui.get_signature_text().as_str()),
+            html: crate::signature_markup::html(&markdown),
+            markdown,
+            text: ui.get_signature_plain().trim().to_owned(),
         };
         work.spawn(
             &app,
@@ -1285,6 +1324,23 @@ fn register_composer(
         ui.set_composer_sender_index(index);
         ui.set_composer_sender_email(identity.email);
     });
+    {
+        let weak = app.as_weak();
+        let managed = inserted.clone();
+        let document = document.clone();
+        ui.on_composer_format_changed(move || {
+            let Some(app) = weak.upgrade() else { return };
+            let ui = app.global::<AccountMailPreferences>();
+            let index = ui.get_composer_signature_index();
+            let intact = managed
+                .borrow()
+                .as_deref()
+                .is_some_and(|block| document.borrow().text().matches(block).count() == 1);
+            if index > 0 && intact {
+                ui.invoke_composer_signature(index);
+            }
+        });
+    }
     let weak = app.as_weak();
     let document = document.clone();
     let editor = editor.clone();
@@ -1305,13 +1361,54 @@ fn register_composer(
             }
         };
         let signature = usize::try_from(index - 1).ok().and_then(|i| available.borrow().get(i).cloned());
-        let text = signature.as_ref().map(evanya_core::signatures::plain_text).unwrap_or_default();
+        // Plain-text mail takes the plain version; HTML mail the formatted
+        // one, with its marks.
+        let (text, runs) = match signature.as_ref() {
+            Some(signature) if !app.get_compose_plain_text() && !signature.markdown.trim().is_empty() => {
+                let styled = crate::signature_markup::styled(&signature.markdown);
+                (styled.text, styled.runs)
+            }
+            Some(signature) => (plain_version(signature), Vec::new()),
+            None => (String::new(), Vec::new()),
+        };
         let new_body = evanya_core::signatures::insert(&body, &text);
-        *inserted.borrow_mut() = if text.is_empty() { None } else { Some(format!("\n\n-- \n{}", text.trim())) };
+        let block = format!("\n\n-- \n{}", text.trim());
+        *inserted.borrow_mut() = if text.trim().is_empty() { None } else { Some(block.clone()) };
         let selection = document.synchronize(&new_body, 0, 0);
+        if !runs.is_empty()
+            && let Some(at) = new_body.rfind(&block)
+        {
+            let lead = text.len() - text.trim_start().len();
+            let shifted = runs
+                .into_iter()
+                .filter_map(|(range, marks, link)| {
+                    let start = range.start.checked_sub(lead)?;
+                    Some((start..range.end - lead, marks, link))
+                })
+                .collect::<Vec<_>>();
+            document.apply_marks(at + "\n\n-- \n".len(), &shifted);
+        }
         apply_rich_compose(&app, &document, selection, &mut editor.borrow_mut());
         app.global::<AccountMailPreferences>().set_composer_signature_index(index);
     });
+}
+
+/// How the formatted version looks, for the preview in Settings.
+fn signature_preview(markdown: &str) -> slint::StyledText {
+    let source = crate::signature_markup::preview_source(markdown);
+    slint::StyledText::from_markdown(&source).unwrap_or_else(|_| {
+        slint::StyledText::from_plain_text(&crate::signature_markup::styled(markdown).text)
+    })
+}
+
+/// The signature for plain-text mail: its own plain version, or else the
+/// formatted version's text with link addresses.
+pub(crate) fn plain_version(signature: &Signature) -> String {
+    if signature.text.trim().is_empty() && !signature.markdown.trim().is_empty() {
+        crate::signature_markup::plain(&signature.markdown)
+    } else {
+        evanya_core::signatures::plain_text(signature)
+    }
 }
 
 fn remove_managed_signature(body: &str, managed: Option<&str>) -> Result<String, ()> {
