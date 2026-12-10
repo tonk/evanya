@@ -184,6 +184,27 @@ impl GmailApi {
         Err(CoreError::NeedsReauth)
     }
 
+    async fn patch_json(&self, url: &str, body: &Value) -> Result<Value> {
+        for attempt in 0..2 {
+            let token = self.token().await?;
+            let response = self
+                .http
+                .patch(url)
+                .bearer_auth(token)
+                .json(body)
+                .send()
+                .await
+                .map_err(network_error)?;
+            let result = google_json(response).await;
+            if attempt == 0 && matches!(&result, Err(CoreError::NeedsReauth)) {
+                self.ctx.tokens.invalidate(self.account.id).await;
+                continue;
+            }
+            return result;
+        }
+        Err(CoreError::NeedsReauth)
+    }
+
     async fn delete_json(&self, url: &str) -> Result<Value> {
         for attempt in 0..2 {
             let token = self.token().await?;
@@ -586,6 +607,16 @@ impl GmailApi {
         self.put_json(
             &format!("{GMAIL_API}/labels/{}", urlencode(provider_id)),
             &body,
+        )
+        .await?;
+        Ok(())
+    }
+
+    /// Give a label a new name and keep its color and visibility.
+    async fn rename_label(&self, provider_id: &str, name: &str) -> Result<()> {
+        self.patch_json(
+            &format!("{GMAIL_API}/labels/{}", urlencode(provider_id)),
+            &json!({ "name": name }),
         )
         .await?;
         Ok(())
@@ -1415,6 +1446,9 @@ pub(crate) async fn create_user_folder(
     sync_labels(ctx, config, &api).await
 }
 
+/// Give a user label the full name `name`, for a rename or a move. Gmail
+/// nests labels by name alone, so the labels under it, named `old/...`, are
+/// renamed with it, or they would stay behind at the old place.
 pub(crate) async fn rename_user_folder(
     ctx: &SyncCtx,
     config: &AccountConfig,
@@ -1428,8 +1462,63 @@ pub(crate) async fn rename_user_folder(
         .await?
         .ok_or_else(|| CoreError::NotFound(format!("Gmail folder {folder_id}")))?;
     let api = GmailApi::new(ctx.clone(), config.clone())?;
-    api.update_label(&provider_id, name, None).await?;
-    sync_labels(ctx, config, &api).await
+    let labels = api
+        .labels()
+        .await?
+        .into_iter()
+        .filter(|label| label.kind == "user")
+        .map(|label| (label.id, label.name))
+        .collect::<Vec<_>>();
+    let old_name = labels
+        .iter()
+        .find(|(id, _)| *id == provider_id)
+        .map(|(_, name)| name.clone())
+        .ok_or_else(|| CoreError::NotFound(format!("Gmail label {provider_id}")))?;
+    let renames = label_tree_renames(&labels, &old_name, name)?;
+    let mut result = Ok(());
+    for (id, new_name) in &renames {
+        if let Err(error) = api.rename_label(id, new_name).await {
+            result = Err(error);
+            break;
+        }
+    }
+    // Show what Gmail now has, also when a rename halfway failed.
+    sync_labels(ctx, config, &api).await?;
+    result
+}
+
+/// The new name of the label `old` and of every label under it, when `old`
+/// becomes `new`; refused when a new name is taken by another label.
+fn label_tree_renames(
+    labels: &[(String, String)],
+    old: &str,
+    new: &str,
+) -> Result<Vec<(String, String)>> {
+    let prefix = format!("{old}/");
+    let renames = labels
+        .iter()
+        .filter_map(|(id, name)| {
+            let new_name = if name == old {
+                new.to_owned()
+            } else {
+                format!("{new}/{}", name.strip_prefix(&prefix)?)
+            };
+            Some((id.clone(), new_name))
+        })
+        .collect::<Vec<_>>();
+    let moving = renames
+        .iter()
+        .map(|(id, _)| id.as_str())
+        .collect::<BTreeSet<_>>();
+    let taken = renames.iter().any(|(_, new_name)| {
+        labels
+            .iter()
+            .any(|(id, name)| !moving.contains(id.as_str()) && name.eq_ignore_ascii_case(new_name))
+    });
+    if taken {
+        return Err(crate::folder_exists());
+    }
+    Ok(renames)
 }
 
 pub(crate) async fn delete_user_folder(
@@ -4067,6 +4156,35 @@ async fn fetch_attachment(ctx: &SyncCtx, api: &GmailApi, attachment_id: i64) -> 
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn a_label_moves_with_the_labels_under_it() {
+        let labels = [
+            ("1", "Work"),
+            ("2", "Work/2025"),
+            ("3", "Work/2025/Q1"),
+            ("4", "Workshop"),
+            ("5", "Archive"),
+        ]
+        .map(|(id, name)| (id.to_owned(), name.to_owned()));
+        let renames = super::label_tree_renames(&labels, "Work", "Archive/Work").unwrap();
+        assert_eq!(
+            renames,
+            [
+                ("1", "Archive/Work"),
+                ("2", "Archive/Work/2025"),
+                ("3", "Archive/Work/2025/Q1"),
+            ]
+            .map(|(id, name)| (id.to_owned(), name.to_owned()))
+        );
+        // A name another label has is refused, whatever its case.
+        assert!(super::label_tree_renames(&labels, "Workshop", "archive").is_err());
+        // A rename in place takes no other label along.
+        assert_eq!(
+            super::label_tree_renames(&labels, "Workshop", "Shop").unwrap(),
+            [("4".to_owned(), "Shop".to_owned())]
+        );
+    }
+
     use super::*;
 
     #[test]

@@ -373,7 +373,7 @@ fn record_pop3_probe(
     )
 }
 
-fn folder_exists() -> CoreError {
+pub(crate) fn folder_exists() -> CoreError {
     CoreError::Other("a folder with this name already exists".into())
 }
 
@@ -4248,11 +4248,6 @@ impl Core {
         }
         let account_id = folder.account_id;
         let protocol = self.account_protocol(account_id).await?;
-        if protocol == MailProtocol::Gmail {
-            return Err(CoreError::Other(
-                "Gmail folders are labels; move them in Gmail".into(),
-            ));
-        }
         let delimiter = folder_path_delimiter(protocol, &folder);
         let parent = match new_parent_id {
             Some(parent_id) => Some(self.folder_for_child(account_id, parent_id).await?),
@@ -4288,7 +4283,24 @@ impl Core {
             return Err(folder_exists());
         }
         match protocol {
-            MailProtocol::Gmail => unreachable!("refused above"),
+            MailProtocol::Gmail => {
+                // Gmail cannot nest a label under INBOX, SENT and the like.
+                if parent.as_ref().is_some_and(|parent| parent.role.is_some()) {
+                    return Err(CoreError::Other(
+                        "Gmail cannot put a folder inside a system folder".into(),
+                    ));
+                }
+                let config = self.folder_account_config(account_id).await?;
+                sync::gmail::rename_user_folder(&self.sync_ctx(), &config, folder_id, &new_name)
+                    .await?;
+                // The label sync renamed the folders; their place in the tree
+                // follows the parent.
+                self.db
+                    .write(move |conn| repo::folders::set_parent(conn, folder_id, new_parent_id))
+                    .await?;
+                self.bus.emit(CoreEvent::MailUpdated { thread_ids: vec![] });
+                return Ok(());
+            }
             MailProtocol::Jmap => {
                 let config = self.folder_account_config(account_id).await?;
                 let secret =
