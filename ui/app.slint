@@ -28,6 +28,7 @@ export { MailListNavigation, MailNavigationTarget } from "models.slint";
 export { ThreadMessageRow, RecipientRow, StorageUsageRow } from "models.slint";
 export { CalendarAgendaNavigation } from "components/calendar-agenda.slint";
 export { KeyboardKeys, KeyChord } from "components/kbd.slint";
+import { KeyboardKeys } from "components/kbd.slint";
 import { FunctionalCalendarView } from "components/calendar.slint";
 import { CompactProductNav, ProductRail, WindowTopBar } from "components/workspace-navigation.slint";
 export { TabsUi, TabRow } from "components/workspace-navigation.slint";
@@ -547,7 +548,7 @@ export global I18n {
 
     ui-message-actions(key, argument, second-argument, third-argument) => {
         if (key == "Message action completed.") { return @tr("Message action completed."); }
-        if (key == "Mail moved. Press {} to undo.") { return @tr("Mail moved. Press {} to undo.", argument); }
+        if (key == "Mail moved. Press {} to undo.") { return @tr("Mail moved. Press {} to undo.", KeyboardKeys.label("Control") + (KeyboardKeys.apple ? "" : "+") + "Z"); }
         if (key == "Move undone.") { return @tr("Move undone."); }
         if (key == "Nothing to undo.") { return @tr("Nothing to undo."); }
         if (key == "Undo failed: {}") { return @tr("Undo failed: {}", argument); }

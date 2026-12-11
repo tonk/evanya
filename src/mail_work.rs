@@ -320,10 +320,10 @@ pub(super) fn register(
                 None if result.deletion_queued => app.set_render_status(UiMessage::plain(
                     "Permanent deletion queued. Mail will disappear after the server confirms.",
                 )),
-                None if !result.undoable.is_empty() => app.set_render_status(UiMessage::detail(
-                    "Mail moved. Press {} to undo.",
-                    UNDO_KEYS,
-                )),
+                // The status line names the key, which differs on Apple.
+                None if !result.undoable.is_empty() => {
+                    app.set_render_status(UiMessage::plain("Mail moved. Press {} to undo."))
+                }
                 None => app.set_render_status(UiMessage::plain("Message action completed.")),
             }
         }
@@ -331,13 +331,6 @@ pub(super) fn register(
         app.invoke_drain_core_updates();
     });
 }
-
-/// How the status line names the Undo shortcut, `Shortcuts.undo-mail`.
-const UNDO_KEYS: &str = if cfg!(any(target_os = "macos", target_os = "ios")) {
-    "⌘Z"
-} else {
-    "Ctrl+Z"
-};
 
 fn remember_undo(stack: &mut Vec<Vec<i64>>, actions: Vec<i64>) {
     stack.push(actions);
