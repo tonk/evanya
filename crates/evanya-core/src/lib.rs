@@ -7670,6 +7670,23 @@ impl Core {
         Ok(())
     }
 
+    /// The user's own name for a calendar. None or blank restores the name
+    /// the provider gives it; syncing never overwrites it.
+    pub async fn set_calendar_name(&self, calendar_id: i64, name: Option<String>) -> Result<()> {
+        let cal = self
+            .calendar_db
+            .read(move |conn| repo::caldav::get_calendar(conn, calendar_id))
+            .await?
+            .ok_or_else(|| CoreError::NotFound("calendar".into()))?;
+        self.calendar_db
+            .write(move |conn| repo::caldav::set_calendar_name(conn, calendar_id, name.as_deref()))
+            .await?;
+        self.bus.emit(CoreEvent::CalendarUpdated {
+            account_id: cal.account_id,
+        });
+        Ok(())
+    }
+
     /// Make this calendar the account's target for newly created events.
     pub async fn set_default_calendar(&self, calendar_id: i64) -> Result<()> {
         let cal = self

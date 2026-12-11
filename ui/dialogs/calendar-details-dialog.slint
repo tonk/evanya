@@ -66,8 +66,13 @@ export component CalendarDetailsDialog inherits Rectangle {
     in property <color> calendar-color;
     in property <bool> has-own-color: false;
     callback set-color(string);
+    // For a calendar: the name shown for it, which the field below changes.
+    in property <string> calendar-name;
+    callback set-name(string);
+    private property <string> name-draft: "";
     private property <string> chosen-color: "";
-    changed open => { root.chosen-color = ""; }
+    changed open => { root.chosen-color = ""; root.name-draft = root.calendar-name; }
+    changed calendar-name => { root.name-draft = root.calendar-name; }
     in property <color> accent;
     in property <color> accent-soft;
     in property <color> border;
@@ -187,6 +192,41 @@ export component CalendarDetailsDialog inherits Rectangle {
                 if root.kind == "calendar" : VerticalBox {
                     padding: 0px;
                     spacing: 6px;
+                    Text { text: @tr("NAME"); color: root.muted-text; font-size: TypeScale.caption; font-weight: 700; }
+                    HorizontalLayout {
+                        spacing: 8px;
+                        Rectangle {
+                            horizontal-stretch: 1;
+                            height: 36px;
+                            border-radius: 6px;
+                            border-width: 1px;
+                            border-color: calendar-name-input.has-focus ? root.accent : root.border;
+                            background: root.surface;
+                            calendar-name-input := TextInput {
+                                x: 11px;
+                                width: parent.width - 22px;
+                                height: parent.height;
+                                text <=> root.name-draft;
+                                color: root.title-color;
+                                font-size: TypeScale.body;
+                                single-line: true;
+                                vertical-alignment: center;
+                                accessible-label: @tr("Calendar name");
+                                accepted => { root.set-name(root.name-draft); }
+                            }
+                        }
+                        Button {
+                            width: max(80px, self.content-width);
+                            text: @tr("Save");
+                            primary: true;
+                            clicked => { root.set-name(root.name-draft); }
+                        }
+                    }
+                    Button {
+                        width: max(150px, self.content-width);
+                        text: @tr("Provider name");
+                        clicked => { root.set-name(""); }
+                    }
                     Text { text: @tr("COLOR"); color: root.muted-text; font-size: TypeScale.caption; font-weight: 700; }
                     HorizontalLayout {
                         spacing: 8px;

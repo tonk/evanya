@@ -10,6 +10,29 @@ import { TabRow, TabsUi, WorkspaceIcon } from "tabs-ui.slint";
 export { TabRow, TabsUi }
 
 
+// What each workspace the rail and the compact navigation switch to is
+// called and looks like, by the id the settings keep their order by.
+global NavCatalog {
+    public pure function label(id: string) -> string {
+        return id == "mail" ? @tr("Mail")
+            : id == "calendar" ? @tr("Calendar")
+            : id == "files" ? @tr("Files")
+            : @tr("Contacts");
+    }
+    public pure function outline(id: string) -> image {
+        return id == "mail" ? @image-url("../icons/lucide/outline/mail.svg")
+            : id == "calendar" ? @image-url("../icons/lucide/outline/calendar.svg")
+            : id == "files" ? @image-url("../icons/lucide/outline/files.svg")
+            : @image-url("../icons/lucide/outline/contacts.svg");
+    }
+    public pure function filled(id: string) -> image {
+        return id == "mail" ? @image-url("../icons/lucide/filled/mail.svg")
+            : id == "calendar" ? @image-url("../icons/lucide/filled/calendar.svg")
+            : id == "files" ? @image-url("../icons/lucide/filled/files.svg")
+            : @image-url("../icons/lucide/filled/contacts.svg");
+    }
+}
+
 component ProductRailItem inherits Rectangle {
     in property <string> label;
     in property <image> outline-icon;
@@ -19,7 +42,14 @@ component ProductRailItem inherits Rectangle {
     in property <color> accent-background;
     in property <color> muted-color;
     out property <bool> hovered: item-hit.has-hover;
+    // Whether the item can move up or down in the rail; unset for Settings,
+    // which stays at the bottom.
+    in property <bool> can-move-up: false;
+    in property <bool> can-move-down: false;
+    in property <bool> movable: false;
     callback clicked;
+    callback move-up;
+    callback move-down;
 
     // Desktop navigation is icon-only. The target and selected surface remain
     // square so each destination has an even, predictable hit area.
@@ -56,6 +86,20 @@ component ProductRailItem inherits Rectangle {
         }
     }
 
+    if root.movable : ContextMenuArea {
+        Menu {
+            MenuItem {
+                title: @tr("Move up");
+                enabled: root.can-move-up;
+                activated => { root.move-up(); }
+            }
+            MenuItem {
+                title: @tr("Move down");
+                enabled: root.can-move-down;
+                activated => { root.move-down(); }
+            }
+        }
+    }
 }
 
 // The product rail is deliberately narrow: it switches workspaces without
@@ -69,18 +113,14 @@ export component ProductRail inherits Rectangle {
     in property <color> accent-background;
     in property <color> title-color;
     in property <color> muted-color;
-    out property <string> tooltip-text: mail-item.hovered ? mail-item.label
-        : calendar-item.hovered ? calendar-item.label
-        : files-item.hovered ? files-item.label
-        : contacts-item.hovered ? contacts-item.label
-        : settings-item.hovered ? settings-item.label
-        : "";
-    out property <length> tooltip-y: mail-item.hovered ? mail-item.y + 10px
-        : calendar-item.hovered ? calendar-item.y + 10px
-        : files-item.hovered ? files-item.y + 10px
-        : contacts-item.hovered ? contacts-item.y + 10px
-        : settings-item.hovered ? settings-item.y + 10px
-        : 0px;
+    // The workspaces in the order the rail shows them.
+    in property <[string]> order: ["mail", "calendar", "files", "contacts"];
+    private property <string> hover-label: "";
+    private property <length> hover-y: 0px;
+    out property <string> tooltip-text: root.hover-label;
+    out property <length> tooltip-y: root.hover-y;
+    // `delta` is -1 to move the workspace up, 1 to move it down.
+    callback move-view(string, int);
     callback open-settings;
     callback select-view(string);
 
@@ -105,50 +145,30 @@ export component ProductRail inherits Rectangle {
         padding-left: 0px;
         spacing: 8px;
 
-        mail-item := ProductRailItem {
-            label: @tr("Mail");
-            outline-icon: @image-url("../icons/lucide/outline/mail.svg");
-            filled-icon: @image-url("../icons/lucide/filled/mail.svg");
-            active: !root.settings-active && root.active-view == "mail";
+        for id[index] in root.order : ProductRailItem {
+            label: NavCatalog.label(id);
+            outline-icon: NavCatalog.outline(id);
+            filled-icon: NavCatalog.filled(id);
+            active: !root.settings-active && root.active-view == id;
             accent-color: root.accent-color;
             accent-background: root.accent-background;
             muted-color: root.muted-color;
-            clicked => { root.select-view("mail"); }
+            movable: true;
+            can-move-up: index > 0;
+            can-move-down: index < root.order.length - 1;
+            clicked => { root.select-view(id); }
+            move-up => { root.move-view(id, -1); }
+            move-down => { root.move-view(id, 1); }
+            changed hovered => {
+                if self.hovered {
+                    root.hover-label = self.label;
+                    root.hover-y = self.y + 10px;
+                } else if root.hover-label == self.label {
+                    root.hover-label = "";
+                    root.hover-y = 0px;
+                }
+            }
         }
-
-        calendar-item := ProductRailItem {
-            label: @tr("Calendar");
-            outline-icon: @image-url("../icons/lucide/outline/calendar.svg");
-            filled-icon: @image-url("../icons/lucide/filled/calendar.svg");
-            active: !root.settings-active && root.active-view == "calendar";
-            accent-color: root.accent-color;
-            accent-background: root.accent-background;
-            muted-color: root.muted-color;
-            clicked => { root.select-view("calendar"); }
-        }
-
-        files-item := ProductRailItem {
-            label: @tr("Files");
-            outline-icon: @image-url("../icons/lucide/outline/files.svg");
-            filled-icon: @image-url("../icons/lucide/filled/files.svg");
-            active: !root.settings-active && root.active-view == "files";
-            accent-color: root.accent-color;
-            accent-background: root.accent-background;
-            muted-color: root.muted-color;
-            clicked => { root.select-view("files"); }
-        }
-
-        contacts-item := ProductRailItem {
-            label: @tr("Contacts");
-            outline-icon: @image-url("../icons/lucide/outline/contacts.svg");
-            filled-icon: @image-url("../icons/lucide/filled/contacts.svg");
-            active: !root.settings-active && root.active-view == "contacts";
-            accent-color: root.accent-color;
-            accent-background: root.accent-background;
-            muted-color: root.muted-color;
-            clicked => { root.select-view("contacts"); }
-        }
-
 
         Rectangle { vertical-stretch: 1; }
 
@@ -161,6 +181,15 @@ export component ProductRail inherits Rectangle {
             accent-background: root.accent-background;
             muted-color: root.muted-color;
             clicked => { root.open-settings(); }
+            changed hovered => {
+                if self.hovered {
+                    root.hover-label = self.label;
+                    root.hover-y = self.y + 10px;
+                } else if root.hover-label == self.label {
+                    root.hover-label = "";
+                    root.hover-y = 0px;
+                }
+            }
         }
     }
 }
@@ -248,6 +277,7 @@ export component CompactProductNav inherits Rectangle {
     in property <color> accent-background;
     in property <color> muted-color;
     in property <bool> interactive: true;
+    in property <[string]> order: ["mail", "calendar", "files", "contacts"];
     callback open-settings;
     callback select-view(string);
 
@@ -273,53 +303,17 @@ export component CompactProductNav inherits Rectangle {
         padding-bottom: 8px;
         spacing: 2px;
 
-        CompactProductNavItem {
+        for id in root.order : CompactProductNavItem {
             horizontal-stretch: 1;
-            label: @tr("Mail");
-            outline-icon: @image-url("../icons/lucide/outline/mail.svg");
-            filled-icon: @image-url("../icons/lucide/filled/mail.svg");
-            active: !root.settings-active && root.active-view == "mail";
+            label: NavCatalog.label(id);
+            outline-icon: NavCatalog.outline(id);
+            filled-icon: NavCatalog.filled(id);
+            active: !root.settings-active && root.active-view == id;
             accent-color: root.accent-color;
             active-background: root.accent-background;
             muted-color: root.muted-color;
             interactive: root.interactive;
-            clicked => { root.select-view("mail"); }
-        }
-        CompactProductNavItem {
-            horizontal-stretch: 1;
-            label: @tr("Calendar");
-            outline-icon: @image-url("../icons/lucide/outline/calendar.svg");
-            filled-icon: @image-url("../icons/lucide/filled/calendar.svg");
-            active: !root.settings-active && root.active-view == "calendar";
-            accent-color: root.accent-color;
-            active-background: root.accent-background;
-            muted-color: root.muted-color;
-            interactive: root.interactive;
-            clicked => { root.select-view("calendar"); }
-        }
-        CompactProductNavItem {
-            horizontal-stretch: 1;
-            label: @tr("Files");
-            outline-icon: @image-url("../icons/lucide/outline/files.svg");
-            filled-icon: @image-url("../icons/lucide/filled/files.svg");
-            active: !root.settings-active && root.active-view == "files";
-            accent-color: root.accent-color;
-            active-background: root.accent-background;
-            muted-color: root.muted-color;
-            interactive: root.interactive;
-            clicked => { root.select-view("files"); }
-        }
-        CompactProductNavItem {
-            horizontal-stretch: 1;
-            label: @tr("Contacts");
-            outline-icon: @image-url("../icons/lucide/outline/contacts.svg");
-            filled-icon: @image-url("../icons/lucide/filled/contacts.svg");
-            active: !root.settings-active && root.active-view == "contacts";
-            accent-color: root.accent-color;
-            active-background: root.accent-background;
-            muted-color: root.muted-color;
-            interactive: root.interactive;
-            clicked => { root.select-view("contacts"); }
+            clicked => { root.select-view(id); }
         }
         CompactProductNavItem {
             horizontal-stretch: 1;

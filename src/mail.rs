@@ -2573,6 +2573,18 @@ impl CoreMailSource {
             .map_err(|error| error.to_string())
     }
 
+    /// Name a calendar; `None` restores the provider's name.
+    pub async fn set_calendar_name(
+        &self,
+        calendar_id: i64,
+        name: Option<String>,
+    ) -> Result<(), String> {
+        self.core
+            .set_calendar_name(calendar_id, name)
+            .await
+            .map_err(|error| error.to_string())
+    }
+
     pub async fn set_calendar_enabled(
         &self,
         calendar_id: i64,

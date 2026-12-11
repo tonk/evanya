@@ -77,6 +77,9 @@ pub(crate) struct LocalCalendarState {
     pub(crate) source_rows: Rc<crate::retained_model::RetainedModel<CalendarSourceRow>>,
     pub(crate) agenda_rows: Rc<crate::retained_model::RetainedModel<CalendarAgendaRow>>,
     pub(crate) agenda_filters: Rc<crate::retained_model::RetainedModel<CalendarAgendaFilterRow>>,
+    /// The next days' events for the side list, whatever month is shown.
+    pub(crate) upcoming: Vec<LocalCalendarEvent>,
+    pub(crate) upcoming_rows: Rc<crate::retained_model::RetainedModel<CalendarAgendaRow>>,
     // View filters never pause provider sync or change stored calendar visibility.
     pub(crate) agenda_hidden: HashSet<i64>,
 }
@@ -93,6 +96,8 @@ impl LocalCalendarState {
             source_rows: Rc::default(),
             agenda_rows: Rc::default(),
             agenda_filters: Rc::default(),
+            upcoming: Vec::new(),
+            upcoming_rows: Rc::default(),
             agenda_hidden: HashSet::new(),
         }
     }
@@ -341,39 +346,64 @@ pub(crate) fn refresh_calendar_events(
     accounts: &[Account],
 ) -> Result<(), String> {
     let (start_ms, end_ms) = calendar_range_millis(state.visible_month)?;
-    let (events, calendars) = runtime.block_on(async {
+    let (upcoming_start, upcoming_end) = upcoming_range_millis()?;
+    let (events, upcoming, calendars) = runtime.block_on(async {
         tokio::join!(
             core.load_events(start_ms, end_ms),
+            core.load_events(upcoming_start, upcoming_end),
             core.load_calendars(None),
         )
     });
     let calendars = calendars?;
-    state.events = events?
-        .into_iter()
-        .map(|event| {
-            let calendar = event
-                .calendar_id
-                .and_then(|id| calendars.iter().find(|calendar| calendar.id == id));
-            let email = accounts
-                .iter()
-                .find(|account| account.id == event.account_id)
-                .map(|account| account.email.as_str());
-            let own = evanya_core::calendar::own_addresses(email, calendar);
-            let editable = evanya_core::calendar::event_editable(
-                event.is_local,
-                calendar.is_some_and(|calendar| !calendar.read_only),
-                event.organizer.as_deref(),
-                &own,
-            );
-            LocalCalendarEvent {
-                editable,
-                ..core_calendar_event(event)
-            }
-        })
-        .collect();
+    let convert = |events: Vec<evanya_core::models::CalendarEvent>| {
+        events
+            .into_iter()
+            .map(|event| {
+                let calendar = event
+                    .calendar_id
+                    .and_then(|id| calendars.iter().find(|calendar| calendar.id == id));
+                let email = accounts
+                    .iter()
+                    .find(|account| account.id == event.account_id)
+                    .map(|account| account.email.as_str());
+                let own = evanya_core::calendar::own_addresses(email, calendar);
+                let editable = evanya_core::calendar::event_editable(
+                    event.is_local,
+                    calendar.is_some_and(|calendar| !calendar.read_only),
+                    event.organizer.as_deref(),
+                    &own,
+                );
+                LocalCalendarEvent {
+                    editable,
+                    ..core_calendar_event(event)
+                }
+            })
+            .collect::<Vec<_>>()
+    };
+    state.events = convert(events?);
+    state.upcoming = convert(upcoming?);
     state.accounts = calendar_accounts(accounts);
     state.sources = calendar_sources(calendars);
     Ok(())
+}
+
+/// How many days ahead the side list of upcoming events reaches.
+const UPCOMING_DAYS: i64 = 14;
+
+/// From the start of today to the end of the upcoming days.
+fn upcoming_range_millis() -> Result<(i64, i64), String> {
+    let today = Local::now().date_naive();
+    let local = |date: NaiveDate| {
+        Local
+            .from_local_datetime(&date.and_time(NaiveTime::MIN))
+            .earliest()
+            .map(|value| value.timestamp_millis())
+            .ok_or_else(|| "calendar range has no local time".to_owned())
+    };
+    Ok((
+        local(today)?,
+        local(today + ChronoDuration::days(UPCOMING_DAYS + 1))?,
+    ))
 }
 
 pub(crate) fn calendar_range_millis(visible_month: NaiveDate) -> Result<(i64, i64), String> {
@@ -1205,6 +1235,74 @@ pub(crate) fn apply_agenda(
     app.set_calendar_timezone(Local::now().format("UTC%:z").to_string().into());
 }
 
+/// The side list: the events of the next days that have not ended, grouped
+/// by day. Calendars that are hidden stay out, as in the agenda.
+fn apply_upcoming(app: &AppWindow, state: &LocalCalendarState, today: NaiveDate, time: NaiveTime) {
+    let now_minutes = time.hour() as i32 * 60 + time.minute() as i32;
+    let last_day = today + ChronoDuration::days(UPCOMING_DAYS);
+    let enabled: HashMap<_, _> = state
+        .sources
+        .iter()
+        .map(|source| (source.id, source.enabled))
+        .collect();
+    let mut days: BTreeMap<NaiveDate, Vec<&LocalCalendarEvent>> = BTreeMap::new();
+    for event in &state.upcoming {
+        if event
+            .calendar_id
+            .is_some_and(|id| enabled.get(&id) == Some(&false))
+        {
+            continue;
+        }
+        let date = event.date.max(today);
+        let ended = if event.all_day {
+            (event.end - ChronoDuration::nanoseconds(1)).date() < today
+        } else {
+            date == today && event.end <= today.and_time(time)
+        };
+        if ended || date > last_day {
+            continue;
+        }
+        days.entry(date).or_default().push(event);
+    }
+    let formats = date_format::current();
+    let mut rows = Vec::new();
+    for (date, mut events) in days {
+        events.sort_by_key(|event| (!event.all_day, event.start_minutes, event.id));
+        let iso_date = date.format("%Y-%m-%d").to_string();
+        rows.push(CalendarAgendaRow {
+            key: format!("up-day:{date}").into(),
+            kind: "day".into(),
+            iso_date: iso_date.clone().into(),
+            date_label: formats.date(DateStyle::WeekdayDayMonth, date).into(),
+            is_today: date == today,
+            count: events.len() as i32,
+            ..Default::default()
+        });
+        for event in events {
+            let started = date == today && !event.all_day && event.start_minutes < now_minutes;
+            rows.push(CalendarAgendaRow {
+                key: format!("up-event:{date}:{}:{}", event.id, event.occurrence_start).into(),
+                kind: "event".into(),
+                iso_date: iso_date.clone().into(),
+                time_label: if event.all_day {
+                    app.global::<I18n>().invoke_calendar_all_day()
+                } else if started {
+                    // Under way: the time it began still says when it is.
+                    minute_label(&formats, event.start_minutes).into()
+                } else {
+                    minute_label(&formats, event.start_minutes).into()
+                },
+                event: event_row(app, state, &formats, event),
+                ..Default::default()
+            });
+        }
+    }
+    state
+        .upcoming_rows
+        .reconcile_by(rows, |row| row.key.clone(), PartialEq::eq);
+    app.set_calendar_upcoming_rows(Rc::clone(&state.upcoming_rows).into());
+}
+
 pub(crate) fn agenda_row_index(rows: ModelRc<CalendarAgendaRow>, key: SharedString) -> i32 {
     use slint::Model;
     if key.is_empty() {
@@ -1459,6 +1557,7 @@ pub(crate) fn apply_calendar(app: &AppWindow, state: &LocalCalendarState, today:
     };
 
     apply_agenda(app, state, today, Local::now().time());
+    apply_upcoming(app, state, today, Local::now().time());
     app.set_calendar_month_days(ModelRc::new(VecModel::from(month_days)));
     app.set_calendar_week_days(ModelRc::new(VecModel::from(week_days)));
     state

@@ -22,7 +22,7 @@ macro_rules! calendar_select {
     ($tail:literal) => {
         concat!(
             "SELECT c.id, c.account_id, c.connection_id, k.kind, c.url, ",
-            "c.display_name, c.color, c.read_only, c.enabled, c.is_default, ",
+            "COALESCE(NULLIF(c.custom_name, ''), c.display_name) AS display_name, c.color, c.read_only, c.enabled, c.is_default, ",
             "c.last_synced_at FROM calendars c ",
             "JOIN calendar_connections k ON k.id = c.connection_id ",
             $tail
@@ -386,7 +386,7 @@ pub fn list_calendars(conn: &Connection, account_id: Option<i64>) -> Result<Vec<
         Some(id) => {
             let mut stmt = conn.prepare(calendar_select!(
                 "WHERE c.account_id = ?1
-                 ORDER BY c.is_default DESC, c.display_name COLLATE NOCASE, c.id"
+                 ORDER BY c.is_default DESC, COALESCE(NULLIF(c.custom_name, ''), c.display_name) COLLATE NOCASE, c.id"
             ))?;
             for row in stmt.query_map(params![id], calendar_row)? {
                 out.push(row?);
@@ -394,7 +394,7 @@ pub fn list_calendars(conn: &Connection, account_id: Option<i64>) -> Result<Vec<
         }
         None => {
             let mut stmt = conn.prepare(calendar_select!(
-                "ORDER BY c.account_id, c.is_default DESC, c.display_name COLLATE NOCASE, c.id"
+                "ORDER BY c.account_id, c.is_default DESC, COALESCE(NULLIF(c.custom_name, ''), c.display_name) COLLATE NOCASE, c.id"
             ))?;
             for row in stmt.query_map([], calendar_row)? {
                 out.push(row?);
@@ -407,7 +407,7 @@ pub fn list_calendars(conn: &Connection, account_id: Option<i64>) -> Result<Vec<
 pub fn connection_calendars(conn: &Connection, connection_id: i64) -> Result<Vec<Calendar>> {
     let mut stmt = conn.prepare(calendar_select!(
         "WHERE c.connection_id = ?1
-         ORDER BY c.is_default DESC, c.display_name COLLATE NOCASE, c.id"
+         ORDER BY c.is_default DESC, COALESCE(NULLIF(c.custom_name, ''), c.display_name) COLLATE NOCASE, c.id"
     ))?;
     let rows = stmt
         .query_map(params![connection_id], calendar_row)?
@@ -437,6 +437,17 @@ pub fn set_calendar_color(conn: &Connection, calendar_id: i64, color: Option<&st
     conn.execute(
         "UPDATE calendars SET color = ?2 WHERE id = ?1",
         params![calendar_id, color],
+    )?;
+    Ok(())
+}
+
+/// Give a calendar a name of the user's own; None or blank restores the
+/// provider's name. Discovery never touches it.
+pub fn set_calendar_name(conn: &Connection, calendar_id: i64, name: Option<&str>) -> Result<()> {
+    let name = name.map(str::trim).filter(|name| !name.is_empty());
+    conn.execute(
+        "UPDATE calendars SET custom_name = ?2 WHERE id = ?1",
+        params![calendar_id, name],
     )?;
     Ok(())
 }
@@ -629,6 +640,28 @@ pub(crate) mod tests {
         assert_eq!(
             (stored.connection_id, stored.kind),
             (cfg.id, CalendarConnectionKind::Generic)
+        );
+
+        // A name the user gave survives re-discovery; blank restores the
+        // provider's.
+        set_calendar_name(&c, a, Some("  Werk  ")).unwrap();
+        upsert_calendar(
+            &c,
+            &cfg,
+            "https://dav.example.com/cal/a/",
+            Some("A4"),
+            None,
+            false,
+        )
+        .unwrap();
+        assert_eq!(
+            get_calendar(&c, a).unwrap().unwrap().display_name.as_deref(),
+            Some("Werk")
+        );
+        set_calendar_name(&c, a, Some("  ")).unwrap();
+        assert_eq!(
+            get_calendar(&c, a).unwrap().unwrap().display_name.as_deref(),
+            Some("A4")
         );
 
         // User-set color survives re-discovery.

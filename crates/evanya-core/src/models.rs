@@ -2288,6 +2288,14 @@ pub struct Settings {
     /// The calendar week view's zoom; 1 fits 08:00 to 18:00 in the window.
     #[serde(default = "default_calendar_zoom")]
     pub calendar_zoom: f32,
+    /// Whether the calendar shows the list of upcoming events on the right.
+    #[serde(default = "default_true")]
+    pub calendar_upcoming_open: bool,
+    /// The order of the workspaces in the navigation, by id ("mail",
+    /// "calendar", "files", "contacts"). Empty is the default order; an id
+    /// missing from it is shown after the others.
+    #[serde(default)]
+    pub nav_order: Vec<String>,
     pub undo_send_seconds: i64,
     #[serde(default)]
     pub load_remote_images: bool,
@@ -2719,6 +2727,8 @@ impl Default for Settings {
             time_format: TimeFormat::default(),
             list_date_format: default_list_date_format(),
             calendar_zoom: default_calendar_zoom(),
+            calendar_upcoming_open: true,
+            nav_order: Vec::new(),
             calendar_week_start: default_calendar_week_start(),
             undo_send_seconds: 10,
             load_remote_images: false,

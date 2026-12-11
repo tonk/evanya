@@ -3366,6 +3366,37 @@ pub fn run(platform: PlatformContext) -> Result<(), Box<dyn std::error::Error>> 
     });
 
     let app_weak = app.as_weak();
+    let calendar_for_name = Rc::clone(&calendar_state);
+    let inbox_for_name = Rc::clone(&state);
+    let runtime_for_name = Rc::clone(&runtime);
+    app.on_calendar_set_source_name(move |calendar_id, name| {
+        let Some(app) = app_weak.upgrade() else {
+            return;
+        };
+        let Some(core) = inbox_for_name.borrow().core.clone() else {
+            return;
+        };
+        let name = Some(name.trim().to_owned()).filter(|name| !name.is_empty());
+        match runtime_for_name.block_on(core.set_calendar_name(i64::from(calendar_id), name)) {
+            Ok(()) => {
+                app.set_sync_status(UiMessage::plain("Calendar name saved."));
+                let today = Local::now().date_naive();
+                let mut calendar = calendar_for_name.borrow_mut();
+                let _ = refresh_calendar_events(
+                    &core,
+                    &runtime_for_name,
+                    &mut calendar,
+                    &inbox_for_name.borrow().connected_accounts,
+                );
+                apply_calendar(&app, &calendar, today);
+            }
+            Err(error) => {
+                app.set_sync_status(UiMessage::detail("Calendar update failed: {}", error))
+            }
+        }
+    });
+
+    let app_weak = app.as_weak();
     let calendar_for_today = Rc::clone(&calendar_state);
     let inbox_for_calendar_today = Rc::clone(&state);
     let runtime_for_today = Rc::clone(&runtime);

@@ -915,8 +915,14 @@ export component AppWindow inherits Window {
     callback calendar-set-view(string);
     callback calendar-set-source-enabled(int, bool);
     callback save_calendar_zoom(float);
+    callback save_calendar_upcoming_open(bool);
+    // The workspaces in the order the navigation shows them.
+    in-out property <[string]> nav_order: ["mail", "calendar", "files", "contacts"];
+    // Move a workspace up (-1) or down (1) in the navigation.
+    callback move_nav_view(string, int);
     // A calendar's color as #RRGGBB; empty restores the provider's color.
     callback calendar-set-source-color(int, string);
+    callback calendar-set-source-name(int, string);
     callback calendar-toggle-agenda-filter(int, bool);
     callback calendar-clear-agenda-filters();
     callback calendar-today();
@@ -1005,6 +1011,8 @@ export component AppWindow inherits Window {
     // Rows the week view's all-day band needs to stack its events.
     in property <int> calendar_all_day_lanes: 0;
     in property <[CalendarAgendaRow]> calendar_agenda_rows: [];
+    in property <[CalendarAgendaRow]> calendar_upcoming_rows: [];
+    in-out property <bool> calendar_upcoming_open: true;
     in property <[CalendarAgendaFilterRow]> calendar_agenda_filters: [];
     in property <int> calendar_agenda_filter_count: 0;
     in property <int> calendar_agenda_event_count: 0;
@@ -1762,6 +1770,7 @@ export component AppWindow inherits Window {
             width: LayoutMetrics.product-rail-width;
             height: parent.height;
             active-view <=> root.active_view;
+            order: root.nav_order;
             settings-active: root.settings_open;
             background-color: root.sidebar-bg;
             divider-color: root.border;
@@ -1770,6 +1779,7 @@ export component AppWindow inherits Window {
             title-color: root.title-color;
             muted-color: root.muted-text;
             open-settings => { root.toggle_settings(); }
+            move-view(view, delta) => { root.move_nav_view(view, delta); }
             select-view(view) => {
                 root.active_view = view;
                 root.settings_open = false;
@@ -1996,6 +2006,9 @@ export component AppWindow inherits Window {
             events: root.calendar_events;
             all-day-lanes: root.calendar_all_day_lanes;
             agenda-rows: root.calendar_agenda_rows;
+            upcoming-rows: root.calendar_upcoming_rows;
+            upcoming-open <=> root.calendar_upcoming_open;
+            changed upcoming-open => { root.save_calendar_upcoming_open(self.upcoming-open); }
             agenda-filters: root.calendar_agenda_filters;
             agenda-filter-count: root.calendar_agenda_filter_count;
             agenda-event-count: root.calendar_agenda_event_count;
@@ -2031,6 +2044,7 @@ export component AppWindow inherits Window {
             set-view(mode) => { root.calendar-set-view(mode); }
             set-source-enabled(calendar-id, enabled) => { root.calendar-set-source-enabled(calendar-id, enabled); }
             set-source-color(calendar-id, color) => { root.calendar-set-source-color(calendar-id, color); }
+            set-source-name(calendar-id, name) => { root.calendar-set-source-name(calendar-id, name); }
             toggle-agenda-filter(id, checked) => { root.calendar-toggle-agenda-filter(id, checked); }
             clear-agenda-filters => { root.calendar-clear-agenda-filters(); }
             today => { root.calendar-today(); }
@@ -2184,6 +2198,7 @@ export component AppWindow inherits Window {
             animate y { duration: 240ms; easing: spring(0); }
             animate opacity { duration: 160ms; easing: ease-out; }
             active-view <=> root.active_view;
+            order: root.nav_order;
             settings-active: root.settings_open;
             background-color: root.sidebar-bg;
             divider-color: root.border;
