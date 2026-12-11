@@ -90,6 +90,7 @@ mod startup;
 mod startup_metrics;
 mod status_line;
 mod tabs;
+mod text_links;
 mod theme;
 mod ui_dispatch;
 mod ui_message;

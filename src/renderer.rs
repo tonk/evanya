@@ -1808,6 +1808,8 @@ fn prepare_email_html_at_with_font_ctx(
 ) -> Result<PreparedEmail, String> {
     let started = render_timings_enabled().then(Instant::now);
     let (html, notice) = crate::email_document::bounded_html(html);
+    // Addresses the sender did not link open when clicked too.
+    let html = crate::text_links::link_html(&html);
     let html = with_email_font_fallback(&html);
     struct PreparationAbort(Option<blitz_traits::net::AbortController>);
     impl Drop for PreparationAbort {

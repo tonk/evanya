@@ -3800,7 +3800,18 @@ fn text_to_html(text: &str) -> String {
     const SUFFIX: &str = "</pre></body></html>";
     let mut html = String::with_capacity(prefix.len() + text.len() + SUFFIX.len());
     html.push_str(&prefix);
-    crate::email_document::append_escaped(&mut html, text);
+    // Web and mail addresses open when clicked, as in an HTML message.
+    let mut written = 0;
+    for (range, target) in crate::text_links::find(text) {
+        crate::email_document::append_escaped(&mut html, &text[written..range.start]);
+        html.push_str("<a style=\"color:#1a62c9;text-decoration:underline\" href=\"");
+        crate::email_document::append_escaped(&mut html, &target);
+        html.push_str("\">");
+        crate::email_document::append_escaped(&mut html, &text[range.clone()]);
+        html.push_str("</a>");
+        written = range.end;
+    }
+    crate::email_document::append_escaped(&mut html, &text[written..]);
     html.push_str(SUFFIX);
     html
 }
@@ -4085,6 +4096,19 @@ mod tests {
             "{html}"
         );
         assert!(crate::mail::text_to_html("x").contains("Arial,sans-serif"));
+    }
+
+    #[test]
+    fn addresses_in_plain_text_mail_open_as_links() {
+        let html = crate::mail::text_to_html(
+            "Read https://example.org/a?b=1&c=2 <b>now</b>, or mail ton@example.nl.",
+        );
+        assert!(html.contains(
+            "href=\"https://example.org/a?b=1&amp;c=2\">https://example.org/a?b=1&amp;c=2</a>"
+        ));
+        assert!(html.contains("href=\"mailto:ton@example.nl\">ton@example.nl</a>."));
+        // The text around them stays text.
+        assert!(html.contains("&lt;b&gt;now&lt;/b&gt;"));
     }
 
     fn message_summary(from: &str, to: &[&str], outgoing: bool) -> MessageSummary {
