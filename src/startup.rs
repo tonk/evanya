@@ -916,6 +916,7 @@ pub(crate) fn apply_presentation(app: &AppWindow, settings: &Settings) {
     crate::settings_controller::apply_area_fonts(app, settings);
     crate::sidebar_model::restore_open_state(&settings.sidebar_open);
     app.set_calendar_zoom(settings.calendar_zoom.clamp(0.4, 4.0));
+    crate::calendar::apply_week_start(app, &settings.calendar_week_start);
     app.set_mail_list_layout(
         if settings.mail_list_layout == "table" {
             "table"

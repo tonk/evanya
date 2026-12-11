@@ -3044,6 +3044,11 @@ pub struct UpdateEventArgs {
     /// keeps the rule it has.
     #[serde(default)]
     pub rrule: Option<Option<String>>,
+    /// For a repeating event, the start of the occurrence that was edited.
+    /// The series then moves by as much as that occurrence did, rather than
+    /// to its date.
+    #[serde(default)]
+    pub occurrence_start: Option<i64>,
 }
 
 // Deliberately no `Debug`: it would print the CalDAV app password.

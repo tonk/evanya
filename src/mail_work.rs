@@ -36,7 +36,13 @@ pub(super) struct MailWork {
     replace: bool,
     moved: HashSet<i32>,
     pending: HashSet<i32>,
+    /// Moves Undo can still take back, the latest last; each holds the queued
+    /// actions of one gesture.
+    undo: Vec<Vec<i64>>,
 }
+
+/// Gestures Undo remembers; older ones fall off.
+const UNDO_DEPTH: usize = 50;
 
 #[derive(Clone)]
 pub(super) enum Operation {
@@ -73,11 +79,20 @@ impl Operation {
             _ => false,
         }
     }
-    async fn perform(&self, core: &CoreMailSource, target: MailTarget) -> Result<(), String> {
+    /// Whether Undo can take this operation back: a move, or a folder's
+    /// mail sent to Trash. The core leaves deletions for good alone.
+    fn undoable(&self) -> bool {
+        self.moves() || matches!(self, Self::EmptyFolder(_))
+    }
+
+    /// Carry out the operation; the queued actions it made, for Undo.
+    async fn perform(&self, core: &CoreMailSource, target: MailTarget) -> Result<Vec<i64>, String> {
         match self {
             Self::Action(a) => core.perform_message_action(target, a).await,
-            Self::EmptyTrash(account_id) => core.empty_trash(*account_id).await,
-            Self::MarkFolderRead(folder_id) => core.mark_folder_read(*folder_id).await,
+            Self::EmptyTrash(account_id) => core.empty_trash(*account_id).await.map(|_| vec![]),
+            Self::MarkFolderRead(folder_id) => {
+                core.mark_folder_read(*folder_id).await.map(|_| vec![])
+            }
             Self::EmptyFolder(folder_id) => core.empty_folder(*folder_id).await,
             Self::Label(id, add) => core.perform_label_action(target, *id, *add).await,
             Self::Drop(MailDropDestination::Action(a)) => {
@@ -96,7 +111,7 @@ impl Operation {
                     .await
             }
             Self::Drop(MailDropDestination::Route(tab)) => {
-                core.route_to_tab(target, tab.clone()).await
+                core.route_to_tab(target, tab.clone()).await.map(|_| vec![])
             }
         }
     }
@@ -113,6 +128,8 @@ struct ActionResult {
     moved: Vec<i32>,
     error: Option<String>,
     deletion_queued: bool,
+    /// Queued actions of the moves that succeeded, which Undo takes back.
+    undoable: Vec<i64>,
 }
 
 pub(super) fn register(
@@ -173,6 +190,7 @@ pub(super) fn register(
         replace: false,
         moved: HashSet::new(),
         pending: HashSet::new(),
+        undo: Vec::new(),
     });
     let weak = app.as_weak();
     let page_state = state.clone();
@@ -273,6 +291,9 @@ pub(super) fn register(
                 for id in &result.ids {
                     work.pending.remove(id);
                 }
+                if !result.undoable.is_empty() {
+                    remember_undo(&mut work.undo, result.undoable.clone());
+                }
                 let same_view = work.epoch == result.epoch;
                 if same_view {
                     for id in &result.completed {
@@ -299,12 +320,60 @@ pub(super) fn register(
                 None if result.deletion_queued => app.set_render_status(UiMessage::plain(
                     "Permanent deletion queued. Mail will disappear after the server confirms.",
                 )),
+                None if !result.undoable.is_empty() => app.set_render_status(UiMessage::detail(
+                    "Mail moved. Press {} to undo.",
+                    UNDO_KEYS,
+                )),
                 None => app.set_render_status(UiMessage::plain("Message action completed.")),
             }
         }
         // Core events accumulated during a batch need only one metadata/list refresh.
         app.invoke_drain_core_updates();
     });
+}
+
+/// How the status line names the Undo shortcut, `Shortcuts.undo-mail`.
+const UNDO_KEYS: &str = if cfg!(any(target_os = "macos", target_os = "ios")) {
+    "⌘Z"
+} else {
+    "Ctrl+Z"
+};
+
+fn remember_undo(stack: &mut Vec<Vec<i64>>, actions: Vec<i64>) {
+    stack.push(actions);
+    if stack.len() > UNDO_DEPTH {
+        stack.remove(0);
+    }
+}
+
+/// Take back the latest move or deletion to Trash that Undo still holds, and
+/// show the mail where it was.
+pub(super) fn undo(
+    app: &AppWindow,
+    state: &Rc<RefCell<InboxState>>,
+    runtime: &tokio::runtime::Runtime,
+) {
+    let (core, actions) = {
+        let mut state = state.borrow_mut();
+        let Some(core) = state.core.clone() else {
+            return;
+        };
+        let Some(actions) = state.mail_work.as_mut().and_then(|work| work.undo.pop()) else {
+            app.set_render_status(UiMessage::plain("Nothing to undo."));
+            return;
+        };
+        (core, actions)
+    };
+    match runtime.block_on(core.undo_actions(actions)) {
+        Ok(0) => app.set_render_status(UiMessage::plain("Nothing to undo.")),
+        Ok(_) => {
+            app.set_render_status(UiMessage::plain("Move undone."));
+            if let Err(error) = refresh_from_source(app, state, runtime, true, &[]) {
+                app.set_render_status(UiMessage::detail("Mail refresh failed: {}", error));
+            }
+        }
+        Err(error) => app.set_render_status(UiMessage::detail("Undo failed: {}", error)),
+    }
 }
 
 pub(super) fn refresh(
@@ -455,7 +524,7 @@ async fn collect_results<F, Fut>(
 ) -> ActionResult
 where
     F: Fn(MailTarget, Operation) -> Fut,
-    Fut: std::future::Future<Output = Result<(), String>>,
+    Fut: std::future::Future<Output = Result<Vec<i64>, String>>,
 {
     let mut result = ActionResult {
         epoch,
@@ -464,15 +533,20 @@ where
         moved: vec![],
         error: None,
         deletion_queued: false,
+        undoable: vec![],
     };
     for (id, target, operation) in operations {
         let deletion = operation.queues_permanent_deletion();
         result.ids.push(id);
         let moves = operation.moves();
+        let undoable = operation.undoable();
         match perform(target, operation).await {
-            Ok(()) => {
+            Ok(action_ids) => {
                 result.deletion_queued |= deletion;
                 result.completed.push(id);
+                if undoable {
+                    result.undoable.extend(action_ids);
+                }
                 if moves {
                     result.moved.push(id);
                 }
@@ -525,6 +599,17 @@ mod tests {
     }
 
     #[test]
+    fn undo_keeps_the_latest_gestures() {
+        let mut stack = Vec::new();
+        for gesture in 0..(UNDO_DEPTH as i64 + 2) {
+            remember_undo(&mut stack, vec![gesture]);
+        }
+        assert_eq!(stack.len(), UNDO_DEPTH);
+        assert_eq!(stack.first(), Some(&vec![2]));
+        assert_eq!(stack.last(), Some(&vec![UNDO_DEPTH as i64 + 1]));
+    }
+
+    #[test]
     fn refreshes_reread_every_loaded_row_up_to_one_read() {
         assert_eq!(refresh_limit(0, ""), PAGE_SIZE as i64);
         assert_eq!(refresh_limit(PAGE_SIZE + 1, ""), PAGE_SIZE as i64 + 1);
@@ -563,7 +648,7 @@ mod tests {
                     if target.thread_id() == 102 {
                         Err("database busy".into())
                     } else {
-                        Ok(())
+                        Ok(vec![target.thread_id() * 10])
                     }
                 }
             },
@@ -573,6 +658,8 @@ mod tests {
         assert_eq!(result.ids, vec![1, 2, 3]);
         assert_eq!(result.completed, vec![1, 3]);
         assert_eq!(result.moved, vec![1]);
+        // Only the archive can be undone; starring is no move.
+        assert_eq!(result.undoable, vec![1010]);
         assert_eq!(result.error.as_deref(), Some("database busy"));
         assert_eq!(*calls.borrow(), vec![101, 102, 103]);
     }
@@ -592,7 +679,7 @@ mod tests {
                 let gate = worker_gate.clone();
                 async move {
                     gate.acquire().await.unwrap().forget();
-                    Ok(())
+                    Ok(vec![])
                 }
             },
         ));

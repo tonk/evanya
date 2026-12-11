@@ -23,7 +23,7 @@ import { StatusBar } from "components/status-bar.slint";
 export { SyncStatusLine } from "components/status-bar.slint";
 import { SyncStatusLine } from "components/status-bar.slint";
 import { AccountRow, CalendarAgendaRow, CalendarAgendaFilterRow, CalendarDay, CalendarEventRow, CalendarSourceRow, CalendarWeekDay, ComposeAttachment, ComposeContact, ParkedComposeRow, ComposeEditorTile, ContactSidebarRow, ContactRow, ContactSyncState, ContactValueRow, EmailLink, EmailRow, EmailTemplateRow, EmailTile, LocalizedMessage, MailListEntry, MailProfileRow, ProfileMemberRow, SidebarRow, MailLabelRow, SpellLanguageRow, StorageUsageRow, SubscriptionRow, FontChoice, TableColumn, TableColumnChoice, ThreadMessageRow, RecipientRow, AreaFontRow } from "models.slint";
-export { CursorStyle, EmailReader, ReaderCaret, ReaderImage, ReaderItem, MailDragApi } from "models.slint";
+export { CursorStyle, EmailReader, ReaderCaret, ReaderImage, ReaderItem, MailDragApi, MailUndo, CalendarPrefs } from "models.slint";
 export { MailListNavigation, MailNavigationTarget } from "models.slint";
 export { ThreadMessageRow, RecipientRow, StorageUsageRow } from "models.slint";
 export { CalendarAgendaNavigation } from "components/calendar-agenda.slint";
@@ -278,6 +278,7 @@ export global I18n {
         if (key == "Language updated for this session.") { return @tr("Language updated for this session."); }
         if (key == "Language preference saved.") { return @tr("Language preference saved."); }
         if (key == "Could not save language: {}") { return @tr("Could not save language: {}", argument); }
+        if (key == "Could not save the first day of the week: {}") { return @tr("Could not save the first day of the week: {}", argument); }
         if (key == "Time format updated for this session.") { return @tr("Time format updated for this session."); }
         if (key == "Time format preference saved.") { return @tr("Time format preference saved."); }
         if (key == "Could not save time format: {}") { return @tr("Could not save time format: {}", argument); }
@@ -479,8 +480,8 @@ export global I18n {
         if (key == "Calendar shown and syncing.") { return @tr("Calendar shown and syncing."); }
         if (key == "Calendar hidden and sync paused.") { return @tr("Calendar hidden and sync paused."); }
         if (key == "Calendar update failed: {}") { return @tr("Calendar update failed: {}", argument); }
-        if (key == "Only events created in Evanya can be edited.") { return @tr("Only events created in Evanya can be edited."); }
-        if (key == "Only events created in Evanya can be deleted.") { return @tr("Only events created in Evanya can be deleted."); }
+        if (key == "Invitations and events in read-only calendars cannot be edited.") { return @tr("Invitations and events in read-only calendars cannot be edited."); }
+        if (key == "Invitations and events in read-only calendars cannot be deleted.") { return @tr("Invitations and events in read-only calendars cannot be deleted."); }
         if (key == "Calendar storage is unavailable.") { return @tr("Calendar storage is unavailable."); }
         if (key == "Could not delete event: {}") { return @tr("Could not delete event: {}", argument); }
         if (key == "Event deleted, but refresh failed: {}") { return @tr("Event deleted, but refresh failed: {}", argument); }
@@ -546,6 +547,10 @@ export global I18n {
 
     ui-message-actions(key, argument, second-argument, third-argument) => {
         if (key == "Message action completed.") { return @tr("Message action completed."); }
+        if (key == "Mail moved. Press {} to undo.") { return @tr("Mail moved. Press {} to undo.", argument); }
+        if (key == "Move undone.") { return @tr("Move undone."); }
+        if (key == "Nothing to undo.") { return @tr("Nothing to undo."); }
+        if (key == "Undo failed: {}") { return @tr("Undo failed: {}", argument); }
         if (key == "Permanent deletion queued. Mail will disappear after the server confirms.") { return @tr("Permanent deletion queued. Mail will disappear after the server confirms."); }
         if (key == "Message action failed: {}") { return @tr("Message action failed: {}", argument); }
         if (key == "Message action failed: message is no longer available") { return @tr("Message action failed: message is no longer available"); }
@@ -816,6 +821,7 @@ export component AppWindow inherits Window {
     callback save_workspace_list_pane_width(length);
     callback save_language(string);
     callback save_time_format(string);
+    callback save_calendar_week_start(string);
     callback save_list_date_format(string);
     callback save_sidebar_icon_style(bool);
     callback save_notification_settings(bool, bool, string);
@@ -1250,6 +1256,8 @@ export component AppWindow inherits Window {
     in-out property <string> language_mode: "system";
     // "automatic" follows the regional clock; "12h" and "24h" fix it.
     in-out property <string> time_format: "automatic";
+    // "monday" or "sunday"; the calendar follows CalendarPrefs.
+    in-out property <string> calendar_week_start: "monday";
     // How the mail list shows dates: smart, datetime, relative, or iso.
     in-out property <string> list_date_format: "smart";
     // "cards" or "table"; the table's order and column widths.
@@ -2435,6 +2443,7 @@ export component AppWindow inherits Window {
             reading_pane_position <=> root.reading_pane_position;
             language_mode <=> root.language_mode;
             time_format <=> root.time_format;
+            calendar_week_start <=> root.calendar_week_start;
             list_date_format <=> root.list_date_format;
             time_format_sample: root.time_format_sample;
             monochrome_sidebar_icons <=> root.monochrome_sidebar_icons;
@@ -2556,6 +2565,7 @@ export component AppWindow inherits Window {
             save_reading_pane_position(position) => { root.save_reading_pane_position(position); }
             save_language(language) => { root.save_language(language); }
             save_time_format(format) => { root.save_time_format(format); }
+            save_calendar_week_start(day) => { root.save_calendar_week_start(day); }
             save_list_date_format(format) => { root.save_list_date_format(format); }
             save_sidebar_icon_style(monochrome) => { root.save_sidebar_icon_style(monochrome); }
             save_notification_settings(enabled, sound-enabled, scope) => {

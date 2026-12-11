@@ -1,5 +1,5 @@
 import { SidebarRowSurface, SidebarStyle } from "sidebar-row.slint";
-import { CalendarDay, CalendarEventRow, CalendarSourceRow, CalendarWeekDay } from "../models.slint";
+import { CalendarDay, CalendarEventRow, CalendarPrefs, CalendarSourceRow, CalendarWeekDay } from "../models.slint";
 import { Button } from "button.slint";
 import { IconButton, ToolbarIconButton } from "controls.slint";
 import { CalendarDetailsDialog } from "../dialogs/calendar-details-dialog.slint";
@@ -173,7 +173,7 @@ export component FunctionalCalendarSidebar inherits CollapsibleWorkspaceSidebar 
             @tr("Saturday initial" => "S"),
             @tr("Sunday initial" => "S")
         ]: Text {
-            x: LayoutMetrics.sidebar-inset + root.week-column + index * root.mini-day-width;
+            x: LayoutMetrics.sidebar-inset + root.week-column + CalendarPrefs.weekday-column(index) * root.mini-day-width;
             y: 94px;
             width: root.mini-day-width;
             height: max(18px, self.preferred-height);
@@ -880,7 +880,7 @@ export component FunctionalCalendarView inherits Rectangle {
             private property <int> chip-rows: max(1, floor((self.cell-height - 34px - 4px) / self.chip-row));
             month-chip-probe := Text { visible: false; text: "Ag"; font-family: AreaFonts.calendar-family; font-size: TypeScale.caption * AreaFonts.calendar-scale; font-weight: 600; }
             for name[index] in [@tr("Mon"), @tr("Tue"), @tr("Wed"), @tr("Thu"), @tr("Fri"), @tr("Sat"), @tr("Sun")] : Text {
-                x: index * parent.width / 7;
+                x: CalendarPrefs.weekday-column(index) * parent.width / 7;
                 y: 0px;
                 width: parent.width / 7;
                 height: 34px;
@@ -1019,7 +1019,7 @@ export component FunctionalCalendarView inherits Rectangle {
             width: parent.width - 16px;
             height: 264px;
             for name[index] in [@tr("Monday initial" => "M"), @tr("Tuesday initial" => "T"), @tr("Wednesday initial" => "W"), @tr("Thursday initial" => "T"), @tr("Friday initial" => "F"), @tr("Saturday initial" => "S"), @tr("Sunday initial" => "S")] : Text {
-                x: index * parent.width / 7;
+                x: CalendarPrefs.weekday-column(index) * parent.width / 7;
                 y: 0px;
                 width: parent.width / 7;
                 height: 24px;

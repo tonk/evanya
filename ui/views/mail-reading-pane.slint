@@ -2,7 +2,7 @@ import { AccountMailPreferences } from "../components/account-mail-preferences.s
 import { ActionMenu, ActionMenuEntry } from "../components/action-menu.slint";
 import { ZoomControls } from "../components/zoom-controls.slint";
 import { CheckBox, ComboBox, HorizontalBox, ListView, ScrollView, VerticalBox } from "std-widgets.slint";
-import { CursorStyle, MailAttachments, EmailReader, EmailLink, EmailTile, MailLabelRow, ThreadMessageRow, RecipientRow } from "../models.slint";
+import { CursorStyle, MailAttachments, MailUndo, EmailReader, EmailLink, EmailTile, MailLabelRow, ThreadMessageRow, RecipientRow } from "../models.slint";
 import { Avatar } from "../components/avatar.slint";
 import { Button } from "../components/button.slint";
 import { IconButton, LineEdit, TextEdit, ToolbarIconButton } from "../components/controls.slint";
@@ -677,6 +677,11 @@ export component MailReadingPane inherits FocusScope {
         keys: Shortcuts.trash;
         enabled: root.message-keys;
         activated => { root.message_action(root.trash_view ? "delete_permanently" : "trash"); }
+    }
+    KeyBinding {
+        keys: Shortcuts.undo-mail;
+        enabled: !root.rendering_info_open && !root.label-editor-open;
+        activated => { MailUndo.undo(); }
     }
 
     // Zoom the message from anywhere in the reader, not only from its body.

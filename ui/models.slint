@@ -35,6 +35,23 @@ export global MailDragApi {
     callback drop-folder(data-transfer, int, int) -> bool;
 }
 
+// Calendar preferences every calendar grid follows.
+export global CalendarPrefs {
+    // Weeks run Sunday to Saturday instead of Monday to Sunday. The rows
+    // come from Rust; the weekday headings move along here.
+    in property <bool> week-starts-sunday: false;
+    // Where a heading counted from Monday (0) to Sunday (6) is placed.
+    public pure function weekday-column(index: int) -> int {
+        return mod(index + (root.week-starts-sunday ? 1 : 0), 7);
+    }
+}
+
+// Undo in the mail list and the reader: takes back the latest move or
+// deletion to Trash. Text fields keep Control+Z for their own text.
+export global MailUndo {
+    callback undo();
+}
+
 // A folder "Move to folder…" offers, or an account heading above its folders.
 export struct MoveTarget {
     header: bool,

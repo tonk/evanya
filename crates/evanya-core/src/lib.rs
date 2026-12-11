@@ -4838,9 +4838,9 @@ impl Core {
 
         // Undo the whole gesture: same kind, created within 150ms of it.
         let (kind, created) = (last.kind.clone(), last.created_at);
-        let undone_threads = self
+        let ids = self
             .db
-            .write(move |conn| {
+            .read(move |conn| {
                 let mut stmt = conn.prepare(
                     "SELECT id FROM pending_actions
                      WHERE kind = ?1 AND ABS(created_at - ?2) <= 150
@@ -4849,27 +4849,60 @@ impl Core {
                 let ids = stmt
                     .query_map(rusqlite::params![kind, created], |r| r.get::<_, i64>(0))?
                     .collect::<rusqlite::Result<Vec<_>>>()?;
-                drop(stmt);
+                Ok(ids)
+            })
+            .await?;
+        self.revert_actions(ids, None).await?;
+        Ok(true)
+    }
+
+    /// Undo the moves among these actions, as returned by `perform_action`:
+    /// to Trash, Spam or Archive, into another folder, and label changes.
+    /// Anything else among them, such as marking read or deleting for good,
+    /// is left alone. Returns how many actions were undone.
+    pub async fn undo_actions(&self, action_ids: Vec<i64>) -> Result<usize> {
+        self.revert_actions(action_ids, Some(UNDOABLE_MOVES)).await
+    }
+
+    async fn revert_actions(
+        &self,
+        action_ids: Vec<i64>,
+        kinds: Option<&'static [&'static str]>,
+    ) -> Result<usize> {
+        let (undone, threads) = self
+            .db
+            .write(move |conn| {
+                let mut undone = 0;
                 let mut threads = Vec::new();
-                for id in ids {
-                    if let Some(action) = repo::actions::get(conn, id)?
-                        && let Some(tid) = revert_action(conn, &action)?
+                for id in action_ids {
+                    let Some(action) = repo::actions::get(conn, id)? else {
+                        continue;
+                    };
+                    let state_undoable =
+                        matches!(action.state.as_str(), "pending" | "inflight" | "done");
+                    if !state_undoable
+                        || kinds.is_some_and(|kinds| !kinds.contains(&action.kind.as_str()))
+                    {
+                        continue;
+                    }
+                    undone += 1;
+                    if let Some(tid) = revert_action(conn, &action)?
                         && !threads.contains(&tid)
                     {
                         threads.push(tid);
                     }
                 }
-                Ok(threads)
+                Ok((undone, threads))
             })
             .await?;
 
-        if !undone_threads.is_empty() {
+        if !threads.is_empty() {
             self.bus.emit(CoreEvent::MailUpdated {
-                thread_ids: undone_threads,
+                thread_ids: threads,
             });
         }
         self.nudge(None, || SyncCmd::RunActions).await;
-        Ok(true)
+        Ok(undone)
     }
 
     pub async fn cancel_send(&self, action_id: i64) -> Result<bool> {
@@ -6755,7 +6788,7 @@ impl Core {
     /// Edit an event we organize. The change is applied locally at once,
     /// attendees get an updated REQUEST ICS (bumped SEQUENCE) when `notify`,
     /// and CalDAV-backed events are flagged for the next push.
-    pub async fn update_event(&self, args: UpdateEventArgs) -> Result<CalendarEvent> {
+    pub async fn update_event(&self, mut args: UpdateEventArgs) -> Result<CalendarEvent> {
         if args.summary.trim().is_empty() {
             return Err(CoreError::Other("event needs a title".into()));
         }
@@ -6768,10 +6801,41 @@ impl Core {
             .read(move |conn| repo::calendar::get(conn, event_id))
             .await?
             .ok_or_else(|| CoreError::NotFound("event".into()))?;
-        if !existing.is_local {
+        let calendar_id = existing.calendar_id;
+        let calendar = match calendar_id {
+            Some(calendar_id) => {
+                self.calendar_db
+                    .read(move |conn| repo::caldav::get_calendar(conn, calendar_id))
+                    .await?
+            }
+            None => None,
+        };
+        let account_id = existing.account_id;
+        let account_email = self
+            .db
+            .read(move |conn| repo::accounts::get(conn, account_id))
+            .await?
+            .map(|account| account.email);
+        let own = calendar::own_addresses(account_email.as_deref(), calendar.as_ref());
+        if !calendar::event_editable(
+            existing.is_local,
+            calendar
+                .as_ref()
+                .is_some_and(|calendar| !calendar.read_only),
+            existing.organizer.as_deref(),
+            &own,
+        ) {
             return Err(CoreError::Other(
                 "only events you organize can be edited".into(),
             ));
+        }
+        // An occurrence of a series moves the whole series by as much.
+        if existing.rrule.is_some()
+            && let Some(occurrence) = args.occurrence_start
+        {
+            let duration = args.ends_at - args.starts_at;
+            args.starts_at = existing.starts_at + (args.starts_at - occurrence);
+            args.ends_at = args.starts_at + duration;
         }
 
         // Preserve responses attendees already gave; new addresses start out
@@ -11027,6 +11091,18 @@ mod move_action_validation_tests {
 /// Inverse of an action: cancel if pending, revert the local mutation, and
 /// enqueue a compensating remote action when the original already ran.
 /// Returns the affected thread id.
+/// The action kinds [`Core::undo_actions`] takes back: those that move mail.
+const UNDOABLE_MOVES: &[&str] = &[
+    "archive",
+    "trash",
+    "spam",
+    "move",
+    "unarchive",
+    "not_spam",
+    "add_label",
+    "remove_label",
+];
+
 fn revert_action(
     conn: &mut rusqlite::Connection,
     action: &repo::actions::PendingAction,

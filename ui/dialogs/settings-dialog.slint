@@ -403,6 +403,7 @@ export component SettingsDialog inherits Rectangle {
     in-out property <string> reading_pane_position: "right";
     in-out property <string> language_mode: "system";
     in-out property <string> time_format: "automatic";
+    in-out property <string> calendar_week_start: "monday";
     in-out property <string> list_date_format: "smart";
     in property <string> time_format_sample: "13:30";
     in-out property <bool> monochrome_sidebar_icons: false;
@@ -566,6 +567,7 @@ export component SettingsDialog inherits Rectangle {
     callback save_reading_pane_position(string);
     callback save_language(string);
     callback save_time_format(string);
+    callback save_calendar_week_start(string);
     callback save_list_date_format(string);
     callback save_sidebar_icon_style(bool);
     callback save_notification_settings(bool, bool, string);
@@ -690,6 +692,7 @@ export component SettingsDialog inherits Rectangle {
         : root.list_date_format == "iso" ? 3 : 0;
     private property <int> time-format-index: root.time_format == "12h" ? 1
         : root.time_format == "24h" ? 2 : 0;
+    private property <[string]> week-start-options: [@tr("Monday"), @tr("Sunday")];
 
     pure function settings-icon-color(section: string) -> color {
         if root.monochrome_sidebar_icons {
@@ -1322,6 +1325,20 @@ export component SettingsDialog inherits Rectangle {
                                         title-color: root.body-text;
                                         description-color: root.faint-text;
                                         selected(index, value) => { root.select-time-format(index); }
+                                    }
+                                    Rectangle { height: 1px; background: root.border-subtle; }
+                                    SettingsSelectRow {
+                                        compact: root.compact;
+                                        title: @tr("First day of the week");
+                                        description: @tr("Calendar weeks and months start on this day.");
+                                        choices: root.week-start-options;
+                                        selected-index: root.calendar_week_start == "sunday" ? 1 : 0;
+                                        title-color: root.body-text;
+                                        description-color: root.faint-text;
+                                        selected(index, value) => {
+                                            root.calendar_week_start = index == 1 ? "sunday" : "monday";
+                                            root.save_calendar_week_start(root.calendar_week_start);
+                                        }
                                     }
                                     Rectangle { height: 1px; background: root.border-subtle; }
                                     SettingsSelectRow {
@@ -2862,6 +2879,7 @@ export component SettingsDialog inherits Rectangle {
                                 ShortcutRow { title: @tr("Archive"); keys: [Shortcuts.archive]; title-color: root.body-text; separator-color: root.faint-text; }
                                 ShortcutRow { title: @tr("Move to spam"); keys: [Shortcuts.spam]; title-color: root.body-text; separator-color: root.faint-text; }
                                 ShortcutRow { title: @tr("Move to trash"); keys: [Shortcuts.trash]; title-color: root.body-text; separator-color: root.faint-text; }
+                                ShortcutRow { title: @tr("Undo move or delete"); keys: [Shortcuts.undo-mail]; title-color: root.body-text; separator-color: root.faint-text; }
                             }
                             ShortcutSection { vertical-stretch: 0; title: @tr("Navigation"); surface: root.surface; card-border-color: root.border-subtle; heading: root.heading;
                                 ShortcutRow { title: @tr("Move between messages"); keys: [Shortcuts.previous-message, Shortcuts.next-message]; title-color: root.body-text; separator-color: root.faint-text; }

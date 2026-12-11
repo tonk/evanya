@@ -335,6 +335,48 @@ async fn mark_folder_read_marks_only_that_folder() {
 }
 
 #[tokio::test]
+async fn undoing_a_trash_brings_the_mail_back_and_keeps_it_read() {
+    let tmp = tempfile::tempdir().unwrap();
+    let paths = Paths::for_tests(tmp.path());
+    paths.ensure().unwrap();
+    let db = Db::open(&paths.db_file()).unwrap();
+    let (_, thread_id) = seed(&db, dead_port()).await;
+    drop(db);
+
+    let core = Core::start(Paths::for_tests(tmp.path())).await.unwrap();
+    let read = core
+        .perform_action(PerformActionArgs {
+            kind: ActionKind::MarkRead,
+            target: ActionTarget::Threads(vec![thread_id]),
+            params: None,
+        })
+        .await
+        .unwrap();
+    let trashed = core
+        .perform_action(PerformActionArgs {
+            kind: ActionKind::Trash,
+            target: ActionTarget::Threads(vec![thread_id]),
+            params: None,
+        })
+        .await
+        .unwrap();
+    let inbox = || async {
+        core.list_threads(View::Inbox, None, None, None, None, (None, 10))
+            .await
+            .unwrap()
+            .threads
+    };
+    assert!(inbox().await.is_empty(), "trashed at once");
+
+    // Marking read is no move: undoing it changes nothing.
+    assert_eq!(core.undo_actions(read.action_ids).await.unwrap(), 0);
+    assert_eq!(core.undo_actions(trashed.action_ids).await.unwrap(), 1);
+    let back = inbox().await;
+    assert_eq!(back.len(), 1, "back in the Inbox");
+    assert_eq!(back[0].unread_count, 0, "and still read");
+}
+
+#[tokio::test]
 async fn an_ics_file_imports_once_with_its_recurrence() {
     let tmp = tempfile::tempdir().unwrap();
     let core = Core::start(Paths::for_tests(tmp.path())).await.unwrap();

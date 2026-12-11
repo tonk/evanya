@@ -1,6 +1,6 @@
 import { InfiniteScrollController } from "../components/infinite-scroll-controller.slint";
 import { HorizontalBox, ListView, VerticalBox } from "std-widgets.slint";
-import { EmailRow, ListAttachment, MailAttachments, MailDragApi, MailListEntry, MailListNavigation, MailNavigationTarget, TableColumn, TableColumnChoice } from "../models.slint";
+import { EmailRow, ListAttachment, MailAttachments, MailDragApi, MailUndo, MailListEntry, MailListNavigation, MailNavigationTarget, TableColumn, TableColumnChoice } from "../models.slint";
 import { Avatar } from "../components/avatar.slint";
 import { Button } from "../components/button.slint";
 import { FloatingActionButton, SelectionCheckBox, ToolbarIconButton } from "../components/controls.slint";
@@ -537,6 +537,10 @@ export component MailListPane inherits FocusScope {
     KeyBinding {
         keys: Shortcuts.trash;
         activated => { root.act-on-messages(root.trash_view ? "delete_permanently" : "trash"); }
+    }
+    KeyBinding {
+        keys: Shortcuts.undo-mail;
+        activated => { MailUndo.undo(); }
     }
 
     function pointer-focus(id: int) {

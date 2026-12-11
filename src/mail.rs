@@ -2064,7 +2064,7 @@ impl CoreMailSource {
         &self,
         target: MailTarget,
         action: &str,
-    ) -> Result<(), String> {
+    ) -> Result<Vec<i64>, String> {
         let kind = ActionKind::parse(action)
             .ok_or_else(|| format!("unsupported message action: {action}"))?;
         self.core
@@ -2074,7 +2074,15 @@ impl CoreMailSource {
                 params: None,
             })
             .await
-            .map(|_| ())
+            .map(|result| result.action_ids)
+            .map_err(|error| error.to_string())
+    }
+
+    /// Take back these queued moves; how many were undone.
+    pub async fn undo_actions(&self, action_ids: Vec<i64>) -> Result<usize, String> {
+        self.core
+            .undo_actions(action_ids)
+            .await
             .map_err(|error| error.to_string())
     }
 
@@ -2086,11 +2094,11 @@ impl CoreMailSource {
             .map_err(|error| error.to_string())
     }
 
-    pub async fn empty_folder(&self, folder_id: i64) -> Result<(), String> {
+    pub async fn empty_folder(&self, folder_id: i64) -> Result<Vec<i64>, String> {
         self.core
             .empty_folder(folder_id)
             .await
-            .map(|_| ())
+            .map(|result| result.action_ids)
             .map_err(|error| error.to_string())
     }
 
@@ -2117,7 +2125,7 @@ impl CoreMailSource {
         target: MailTarget,
         label_id: i64,
         add: bool,
-    ) -> Result<(), String> {
+    ) -> Result<Vec<i64>, String> {
         self.core
             .perform_action(PerformActionArgs {
                 kind: if add {
@@ -2134,7 +2142,7 @@ impl CoreMailSource {
                 }),
             })
             .await
-            .map(|_| ())
+            .map(|result| result.action_ids)
             .map_err(|error| error.to_string())
     }
 
@@ -2142,7 +2150,7 @@ impl CoreMailSource {
         &self,
         target: MailTarget,
         target_folder_id: i64,
-    ) -> Result<(), String> {
+    ) -> Result<Vec<i64>, String> {
         self.core
             .perform_action(PerformActionArgs {
                 kind: ActionKind::Move,
@@ -2155,7 +2163,7 @@ impl CoreMailSource {
                 }),
             })
             .await
-            .map(|_| ())
+            .map(|result| result.action_ids)
             .map_err(|error| error.to_string())
     }
 
@@ -2167,7 +2175,7 @@ impl CoreMailSource {
         label_id: i64,
         source_folder_id: Option<i64>,
         source_label_id: Option<i64>,
-    ) -> Result<(), String> {
+    ) -> Result<Vec<i64>, String> {
         self.core
             .move_to_label(
                 target.action_target(),
@@ -2176,7 +2184,7 @@ impl CoreMailSource {
                 source_label_id,
             )
             .await
-            .map(|_| ())
+            .map(|result| result.action_ids)
             .map_err(|error| error.to_string())
     }
 

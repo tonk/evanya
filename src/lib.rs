@@ -2210,6 +2210,15 @@ pub fn run(platform: PlatformContext) -> Result<(), Box<dyn std::error::Error>> 
 
     attachment_controller::register(&app, &state, &runtime, platform.documents.clone());
 
+    let app_weak = app.as_weak();
+    let state_for_undo = Rc::clone(&state);
+    let runtime_for_undo = Rc::clone(&runtime);
+    app.global::<MailUndo>().on_undo(move || {
+        if let Some(app) = app_weak.upgrade() {
+            mail_work::undo(&app, &state_for_undo, &runtime_for_undo);
+        }
+    });
+
     let state_for_mail_drag = Rc::clone(&state);
     app.global::<MailDragApi>()
         .on_make_transfer(move |message_id, account_id| {
@@ -3116,6 +3125,8 @@ pub fn run(platform: PlatformContext) -> Result<(), Box<dyn std::error::Error>> 
     let calendar_state = Rc::new(RefCell::new(LocalCalendarState::new(calendar_today)));
     app.set_calendar_sources(Rc::clone(&calendar_state.borrow().source_rows).into());
     let calendar_editing_event_id = Rc::new(Cell::new(None::<i64>));
+    // The start of the occurrence being edited, so a series moves by as much.
+    let calendar_editing_occurrence = Rc::new(Cell::new(None::<i64>));
 
     // Counts group their digits the way the UI language does.
     app.global::<Numbers>()
@@ -3137,6 +3148,34 @@ pub fn run(platform: PlatformContext) -> Result<(), Box<dyn std::error::Error>> 
             Local::now().date_naive(),
         );
         apply_contact_rows(&app, &contacts_for_dates);
+    });
+
+    let app_weak = app.as_weak();
+    let calendar_for_week_start = Rc::clone(&calendar_state);
+    let state_for_week_start = Rc::clone(&state);
+    let runtime_for_week_start = Rc::clone(&runtime);
+    app.on_save_calendar_week_start(move |day| {
+        let Some(app) = app_weak.upgrade() else {
+            return;
+        };
+        calendar::apply_week_start(&app, &day);
+        apply_calendar(
+            &app,
+            &calendar_for_week_start.borrow(),
+            Local::now().date_naive(),
+        );
+        let sunday = calendar::week_starts_sunday();
+        let core = state_for_week_start.borrow().core.clone();
+        if let Some(core) = core
+            && let Err(error) = runtime_for_week_start.block_on(core.update_settings(|settings| {
+                settings.calendar_week_start = if sunday { "sunday" } else { "monday" }.into();
+            }))
+        {
+            app.set_sync_status(UiMessage::detail(
+                "Could not save the first day of the week: {}",
+                error,
+            ));
+        }
     });
 
     let app_weak = app.as_weak();
@@ -3596,6 +3635,7 @@ pub fn run(platform: PlatformContext) -> Result<(), Box<dyn std::error::Error>> 
     let app_weak = app.as_weak();
     let calendar_for_edit = Rc::clone(&calendar_state);
     let editing_event_for_edit = Rc::clone(&calendar_editing_event_id);
+    let editing_occurrence_for_edit = Rc::clone(&calendar_editing_occurrence);
     let repeat_date_for_event = Rc::clone(&repeat_date);
     app.on_calendar_edit_event(move |event_id| {
         let Some(app) = app_weak.upgrade() else {
@@ -3605,15 +3645,16 @@ pub fn run(platform: PlatformContext) -> Result<(), Box<dyn std::error::Error>> 
             .borrow()
             .events
             .iter()
-            .find(|event| event.id == event_id && event.is_local)
+            .find(|event| event.id == event_id && event.editable)
             .cloned();
         let Some(event) = event else {
             app.set_sync_status(UiMessage::plain(
-                "Only events created in Evanya can be edited.",
+                "Invitations and events in read-only calendars cannot be edited.",
             ));
             return;
         };
         editing_event_for_edit.set(Some(i64::from(event.id)));
+        editing_occurrence_for_edit.set(Some(event.occurrence_start));
         app.set_calendar_event_editing(true);
         app.set_calendar_event_title(event.title.into());
         app.set_calendar_event_date(event.date.format("%Y-%m-%d").to_string().into());
@@ -3661,14 +3702,14 @@ pub fn run(platform: PlatformContext) -> Result<(), Box<dyn std::error::Error>> 
         let Some(app) = app_weak.upgrade() else {
             return;
         };
-        let is_local = calendar_for_delete
+        let editable = calendar_for_delete
             .borrow()
             .events
             .iter()
-            .any(|event| event.id == event_id && event.is_local);
-        if !is_local {
+            .any(|event| event.id == event_id && event.editable);
+        if !editable {
             app.set_sync_status(UiMessage::plain(
-                "Only events created in Evanya can be deleted.",
+                "Invitations and events in read-only calendars cannot be deleted.",
             ));
             return;
         }
@@ -3749,6 +3790,7 @@ pub fn run(platform: PlatformContext) -> Result<(), Box<dyn std::error::Error>> 
     let runtime_for_calendar_save = Rc::clone(&runtime);
     let inbox_for_calendar_save = Rc::clone(&state);
     let editing_event_for_save = Rc::clone(&calendar_editing_event_id);
+    let editing_occurrence_for_save = Rc::clone(&calendar_editing_occurrence);
     let targets_for_save = Rc::clone(&event_targets);
     let last_target_for_save = Rc::clone(&last_event_target);
     app.on_calendar_save_event(move |title, date, time, duration, target| {
@@ -3816,7 +3858,7 @@ pub fn run(platform: PlatformContext) -> Result<(), Box<dyn std::error::Error>> 
                 .borrow()
                 .events
                 .iter()
-                .find(|event| i64::from(event.id) == event_id && event.is_local)
+                .find(|event| i64::from(event.id) == event_id && event.editable)
                 .cloned()
         });
         let optional = |value: slint::SharedString| {
@@ -3838,6 +3880,7 @@ pub fn run(platform: PlatformContext) -> Result<(), Box<dyn std::error::Error>> 
                     attendees: event.attendee_addresses,
                     notify: false,
                     rrule: rule,
+                    occurrence_start: editing_occurrence_for_save.get(),
                 }))
                 .map(|_| ())
         } else {
@@ -9229,7 +9272,10 @@ pub fn run(platform: PlatformContext) -> Result<(), Box<dyn std::error::Error>> 
     );
     runtime.spawn(async move {
         while let Some((core, target)) = mark_read_rx.recv().await {
-            let result = core.perform_message_action(target, "mark_read").await;
+            let result = core
+                .perform_message_action(target, "mark_read")
+                .await
+                .map(|_| ());
             let _ = read_results.send((target, result)).await;
         }
     });

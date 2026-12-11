@@ -1314,6 +1314,7 @@ mod tests {
             }],
             notify: true,
             rrule: None,
+            occurrence_start: None,
         };
         let atts = vec![EventAttendee {
             email: "bob@test.dev".into(),

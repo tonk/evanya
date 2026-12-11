@@ -2274,6 +2274,7 @@ pub(super) fn register_data_management_callbacks(
                     app.set_list_date_format("smart".into());
                     app.set_mail_list_layout("cards".into());
                     app.set_calendar_zoom(1.0);
+                    crate::calendar::apply_week_start(&app, "monday");
                     crate::settings_controller::apply_area_fonts(
                         &app,
                         &evanya_core::models::Settings::default(),

@@ -4,7 +4,7 @@
 //! calendar-level METHOD, and building REQUEST (new invite) / REPLY (RSVP)
 //! calendars for outbound mail.
 
-use crate::models::Address;
+use crate::models::{Address, Calendar};
 use chrono::{Datelike, Duration, NaiveDate, NaiveDateTime, TimeZone, Utc, Weekday};
 use std::{borrow::Cow, collections::HashMap};
 
@@ -549,6 +549,148 @@ pub(crate) fn fmt_utc(ms: i64) -> String {
         .to_string()
 }
 
+/// Google's stand-in organizer for events that have none of their own.
+const GOOGLE_UNKNOWN_ORGANIZER: &str = "unknownorganizer@calendar.google.com";
+
+/// The addresses that are the account's own in a calendar: the account's
+/// address, and for a Google calendar its owner, as a calendar of another
+/// account the user has added holds that account's events.
+pub fn own_addresses(account_email: Option<&str>, calendar: Option<&Calendar>) -> Vec<String> {
+    account_email
+        .map(str::to_owned)
+        .into_iter()
+        .chain(
+            calendar
+                .and_then(|calendar| crate::caldav::google_calendar_id(&calendar.url))
+                .filter(|id| id.contains('@')),
+        )
+        .collect()
+}
+
+/// Whether an event can be changed here and the change sent to its calendar:
+/// one made here, or one in a calendar the account may write that is not an
+/// invitation from someone else. Events made in Google or another calendar
+/// program usually have no organizer, and are the account's own.
+pub fn event_editable(
+    is_local: bool,
+    writable_calendar: bool,
+    organizer: Option<&str>,
+    own: &[String],
+) -> bool {
+    if is_local {
+        return true;
+    }
+    if !writable_calendar {
+        return false;
+    }
+    let organizer = organizer.unwrap_or_default().trim();
+    let organizer = organizer
+        .get(..7)
+        .filter(|scheme| scheme.eq_ignore_ascii_case("mailto:"))
+        .map_or(organizer, |_| &organizer[7..]);
+    organizer.is_empty()
+        || organizer.eq_ignore_ascii_case(GOOGLE_UNKNOWN_ORGANIZER)
+        || own
+            .iter()
+            .any(|address| address.eq_ignore_ascii_case(organizer))
+}
+
+/// The time zone a stored event's master DTSTART is written in, as defined
+/// by the VTIMEZONE its iCalendar object carries. Writing an edit back in that
+/// zone, rather than in UTC, keeps a repeating event at the same wall-clock
+/// time across daylight saving changes.
+pub(crate) struct EventZone {
+    pub(crate) tzid: String,
+    /// The VTIMEZONE component as it came, folded, ending in CRLF.
+    pub(crate) definition: String,
+    observances: Vec<TzObservance>,
+}
+
+impl EventZone {
+    /// The zone of the master VEVENT in `raw`, when its DTSTART names one and
+    /// the object defines it.
+    pub(crate) fn of(raw: &str) -> Option<Self> {
+        let lines = unfold(raw);
+        let mut in_event = false;
+        let mut tzid = None;
+        for line in &lines {
+            let Some((key, params, value)) = split_prop(line) else {
+                continue;
+            };
+            match key.as_str() {
+                "BEGIN" if value.eq_ignore_ascii_case("VEVENT") => in_event = true,
+                "END" if value.eq_ignore_ascii_case("VEVENT") => {
+                    // Only the first, master VEVENT counts.
+                    if tzid.is_some() {
+                        break;
+                    }
+                    in_event = false;
+                }
+                "RECURRENCE-ID" if in_event => {
+                    tzid = None;
+                    in_event = false;
+                }
+                "DTSTART" if in_event && !value.ends_with('Z') && value.contains('T') => {
+                    tzid = param(&params, "TZID").map(str::to_owned);
+                }
+                _ => {}
+            }
+        }
+        let tzid = tzid?;
+        let observances = parse_vtimezones(&lines).remove(&tzid)?;
+        let definition = vtimezone_block(raw, &tzid)?;
+        Some(Self {
+            tzid,
+            definition,
+            observances,
+        })
+    }
+
+    /// `ms` as this zone's wall-clock time, such as "20261110T090000".
+    pub(crate) fn local(&self, ms: i64) -> Option<String> {
+        let utc = Utc.timestamp_millis_opt(ms).single()?.naive_utc();
+        // The wall-clock time whose offset maps back to this instant.
+        let mut offsets: Vec<i32> = self.observances.iter().map(|o| o.offset_to).collect();
+        offsets.dedup();
+        offsets
+            .into_iter()
+            .map(|offset| utc + Duration::seconds(offset as i64))
+            .find(|local| {
+                offset_for(&self.observances, *local)
+                    .is_some_and(|offset| *local - Duration::seconds(offset as i64) == utc)
+            })
+            .map(|local| local.format("%Y%m%dT%H%M%S").to_string())
+    }
+}
+
+/// The raw VTIMEZONE component named `tzid`, its lines kept as they were.
+fn vtimezone_block(raw: &str, tzid: &str) -> Option<String> {
+    let mut block = String::new();
+    let mut inside = false;
+    for line in raw.lines() {
+        let line = line.strip_suffix('\r').unwrap_or(line);
+        if line.eq_ignore_ascii_case("BEGIN:VTIMEZONE") {
+            inside = true;
+            block.clear();
+        }
+        if inside {
+            block.push_str(line);
+            block.push_str("\r\n");
+        }
+        if inside && line.eq_ignore_ascii_case("END:VTIMEZONE") {
+            inside = false;
+            let named = unfold(&block).iter().any(|line| {
+                split_prop(line)
+                    .is_some_and(|(key, _, value)| key == "TZID" && value.trim() == tzid)
+            });
+            if named {
+                return Some(block);
+            }
+        }
+    }
+    None
+}
+
 /// Fold a content line at 74 octets per RFC 5545 §3.1 (continuations get a
 /// leading space). Splits on char boundaries, so multi-byte text stays valid.
 pub(crate) fn fold(line: &str, out: &mut String) {
@@ -763,6 +905,46 @@ mod tests {
         assert_eq!(ev.organizer.as_deref(), Some("alice@example.com"));
         assert!(!ev.all_day);
         assert_eq!(ev.ends_at_ms.unwrap() - ev.starts_at_ms, 3_600_000);
+    }
+
+    #[test]
+    fn own_events_in_a_writable_calendar_can_be_edited_invitations_cannot() {
+        let calendar = Calendar {
+            id: 7,
+            account_id: 3,
+            connection_id: 1,
+            kind: crate::models::CalendarConnectionKind::Google,
+            url: "https://apidata.googleusercontent.com/caldav/v2/work%40example.com/events".into(),
+            display_name: None,
+            color: None,
+            read_only: false,
+            enabled: true,
+            is_default: false,
+            last_synced_at: None,
+        };
+        let own = own_addresses(Some("me@gmail.com"), Some(&calendar));
+        assert_eq!(own, ["me@gmail.com", "work@example.com"]);
+        // Made in Google: no organizer, or Google's stand-in.
+        assert!(event_editable(false, true, None, &own));
+        assert!(event_editable(
+            false,
+            true,
+            Some("unknownorganizer@calendar.google.com"),
+            &own
+        ));
+        // Organized by the account, or by the owner of the calendar it added.
+        assert!(event_editable(
+            false,
+            true,
+            Some("mailto:Me@Gmail.com"),
+            &own
+        ));
+        assert!(event_editable(false, true, Some("work@example.com"), &own));
+        // Someone else's invitation, or a calendar that cannot be written.
+        assert!(!event_editable(false, true, Some("boss@example.com"), &own));
+        assert!(!event_editable(false, false, None, &own));
+        // Made here, always.
+        assert!(event_editable(true, false, Some("boss@example.com"), &own));
     }
 
     #[test]

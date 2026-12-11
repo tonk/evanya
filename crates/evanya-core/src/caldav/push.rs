@@ -3,7 +3,7 @@
 //! the server wins - its copy replaces the local row and the user's edit is
 //! preserved as a detached local-only duplicate (nobody is emailed).
 
-use crate::calendar::{escape, fmt_utc, fold, parse_ics, push_prop};
+use crate::calendar::{EventZone, escape, fmt_utc, fold, parse_ics, push_prop};
 use crate::db::Db;
 use crate::db::repo;
 use crate::db::repo::calendar::SyncRow;
@@ -272,10 +272,17 @@ fn sanitize_uid(uid: &str) -> String {
 /// carried over verbatim from the last known server copy.
 pub fn build_put_body(row: &SyncRow, self_email: Option<&str>) -> String {
     let ev = &row.event;
+    // A timed event the server wrote in a zone stays in it.
+    let zone = (!ev.all_day)
+        .then(|| row.ical_raw.as_deref().and_then(EventZone::of))
+        .flatten();
     let mut out = String::new();
     push_prop(&mut out, "BEGIN", "VCALENDAR");
     push_prop(&mut out, "PRODID", "-//Evanya//Evanya Calendar//EN");
     push_prop(&mut out, "VERSION", "2.0");
+    if let Some(zone) = &zone {
+        out.push_str(&zone.definition);
+    }
     push_prop(&mut out, "BEGIN", "VEVENT");
     push_prop(&mut out, "UID", &row.ical_uid);
     push_prop(&mut out, "DTSTAMP", &fmt_utc(now_ms()));
@@ -293,12 +300,20 @@ pub fn build_put_body(row: &SyncRow, self_email: Option<&str>) -> String {
             &mut out,
         );
     } else {
-        push_prop(&mut out, "DTSTART", &fmt_utc(ev.starts_at));
-        push_prop(
-            &mut out,
-            "DTEND",
-            &fmt_utc(ev.ends_at.unwrap_or(ev.starts_at + 1_800_000)),
-        );
+        let ends_at = ev.ends_at.unwrap_or(ev.starts_at + 1_800_000);
+        let zoned = zone
+            .as_ref()
+            .and_then(|zone| Some((zone, zone.local(ev.starts_at)?, zone.local(ends_at)?)));
+        match zoned {
+            Some((zone, start, end)) => {
+                fold(&format!("DTSTART;TZID={}:{start}", zone.tzid), &mut out);
+                fold(&format!("DTEND;TZID={}:{end}", zone.tzid), &mut out);
+            }
+            None => {
+                push_prop(&mut out, "DTSTART", &fmt_utc(ev.starts_at));
+                push_prop(&mut out, "DTEND", &fmt_utc(ends_at));
+            }
+        }
     }
     if let Some(s) = &ev.summary {
         push_prop(&mut out, "SUMMARY", &escape(s));
@@ -526,6 +541,68 @@ mod tests {
         .unwrap()
     }
 
+    #[tokio::test]
+    async fn an_edit_keeps_the_zone_the_server_wrote_the_event_in() {
+        let (db, _dir) = seed_db().await;
+        let vtimezone = "BEGIN:VTIMEZONE\r\nTZID:Europe/Amsterdam\r\n\
+BEGIN:DAYLIGHT\r\nTZOFFSETFROM:+0100\r\nTZOFFSETTO:+0200\r\nDTSTART:19700329T020000\r\n\
+RRULE:FREQ=YEARLY;BYMONTH=3;BYDAY=-1SU\r\nEND:DAYLIGHT\r\n\
+BEGIN:STANDARD\r\nTZOFFSETFROM:+0200\r\nTZOFFSETTO:+0100\r\nDTSTART:19701025T030000\r\n\
+RRULE:FREQ=YEARLY;BYMONTH=10;BYDAY=-1SU\r\nEND:STANDARD\r\nEND:VTIMEZONE\r\n";
+        let raw = format!(
+            "BEGIN:VCALENDAR\r\n{vtimezone}BEGIN:VEVENT\r\nUID:weekly@google\r\n\
+DTSTART;TZID=Europe/Amsterdam:20260714T090000\r\nDTEND;TZID=Europe/Amsterdam:20260714T100000\r\n\
+RRULE:FREQ=WEEKLY;BYDAY=TU\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n"
+        );
+        let ev = crate::calendar::parse_ics(&raw).remove(0);
+        // 09:00 in Amsterdam's summer is 07:00 UTC.
+        assert_eq!(ev.starts_at_ms, 1_784_012_400_000);
+        let id = db
+            .write(move |c| {
+                repo::calendar::upsert_remote(c, 1, 10, "/cal/me/work/w.ics", "\"e0\"", &raw, &ev)?;
+                Ok(c.query_row(
+                    "SELECT id FROM calendar_events WHERE ical_uid = 'weekly@google'",
+                    [],
+                    |r| r.get::<_, i64>(0),
+                )?)
+            })
+            .await
+            .unwrap();
+        // Moved an hour later, to 10:00 Amsterdam time.
+        db.write(move |c| {
+            c.execute(
+                "UPDATE calendar_events SET starts_at = starts_at + 3600000,
+                        ends_at = ends_at + 3600000 WHERE id = ?1",
+                [id],
+            )?;
+            Ok(())
+        })
+        .await
+        .unwrap();
+        let row = db
+            .read(move |c| repo::calendar::sync_row_for(c, id))
+            .await
+            .unwrap()
+            .unwrap();
+
+        let body = build_put_body(&row, None);
+        assert!(
+            body.contains("DTSTART;TZID=Europe/Amsterdam:20260714T100000\r\n"),
+            "{body}"
+        );
+        assert!(
+            body.contains("DTEND;TZID=Europe/Amsterdam:20260714T110000\r\n"),
+            "{body}"
+        );
+        assert!(
+            body.contains("BEGIN:VTIMEZONE\r\nTZID:Europe/Amsterdam\r\n"),
+            "{body}"
+        );
+        assert!(body.contains("RRULE:FREQ=WEEKLY;BYDAY=TU\r\n"), "{body}");
+        let back = crate::calendar::parse_ics(&body).remove(0);
+        assert_eq!(back.starts_at_ms, 1_784_012_400_000 + 3_600_000);
+    }
+
     fn edit(db_id: i64) -> UpdateEventArgs {
         UpdateEventArgs {
             event_id: db_id,
@@ -539,6 +616,7 @@ mod tests {
             attendees: vec![],
             notify: false,
             rrule: None,
+            occurrence_start: None,
         }
     }
 

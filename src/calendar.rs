@@ -2,7 +2,7 @@
 
 use crate::{
     AppWindow, CalendarAgendaFilterRow, CalendarAgendaRow, CalendarDay, CalendarEventRow,
-    CalendarSourceRow, CalendarWeekDay, I18n,
+    CalendarPrefs, CalendarSourceRow, CalendarWeekDay, I18n,
     date_format::{self, DateFormats, DateStyle},
 };
 use chrono::{
@@ -39,6 +39,9 @@ pub(crate) struct LocalCalendarEvent {
     pub(crate) recurrence: String,
     pub(crate) status: String,
     pub(crate) is_local: bool,
+    /// Can be changed and deleted here: made here, or the account's own
+    /// event in a calendar it may write, such as one made in Google.
+    pub(crate) editable: bool,
 }
 
 #[derive(Clone)]
@@ -327,6 +330,7 @@ pub(crate) fn core_calendar_event(event: CalendarEvent) -> LocalCalendarEvent {
         recurrence: event.rrule.unwrap_or_default(),
         status: event.status.unwrap_or_default(),
         is_local: event.is_local,
+        editable: event.is_local,
     }
 }
 
@@ -343,9 +347,32 @@ pub(crate) fn refresh_calendar_events(
             core.load_calendars(None),
         )
     });
-    state.events = events?.into_iter().map(core_calendar_event).collect();
+    let calendars = calendars?;
+    state.events = events?
+        .into_iter()
+        .map(|event| {
+            let calendar = event
+                .calendar_id
+                .and_then(|id| calendars.iter().find(|calendar| calendar.id == id));
+            let email = accounts
+                .iter()
+                .find(|account| account.id == event.account_id)
+                .map(|account| account.email.as_str());
+            let own = evanya_core::calendar::own_addresses(email, calendar);
+            let editable = evanya_core::calendar::event_editable(
+                event.is_local,
+                calendar.is_some_and(|calendar| !calendar.read_only),
+                event.organizer.as_deref(),
+                &own,
+            );
+            LocalCalendarEvent {
+                editable,
+                ..core_calendar_event(event)
+            }
+        })
+        .collect();
     state.accounts = calendar_accounts(accounts);
-    state.sources = calendar_sources(calendars?);
+    state.sources = calendar_sources(calendars);
     Ok(())
 }
 
@@ -876,8 +903,56 @@ fn layout_month(events: Vec<CalendarEventRow>) -> (Vec<CalendarEventRow>, Vec<(i
     (chips, days)
 }
 
+/// Whether weeks start on Sunday rather than Monday, from the calendar
+/// setting. Rows, headers and week views all follow it.
+static WEEK_STARTS_SUNDAY: std::sync::atomic::AtomicBool =
+    std::sync::atomic::AtomicBool::new(false);
+
+pub(crate) fn set_week_starts_sunday(sunday: bool) {
+    WEEK_STARTS_SUNDAY.store(sunday, std::sync::atomic::Ordering::Relaxed);
+}
+
+/// Apply the stored first day of the week, "sunday" or "monday", to the
+/// calendar's rows and headings and to Settings.
+pub(crate) fn apply_week_start(app: &AppWindow, value: &str) {
+    let sunday = value == "sunday";
+    set_week_starts_sunday(sunday);
+    app.global::<CalendarPrefs>().set_week_starts_sunday(sunday);
+    app.set_calendar_week_start(if sunday { "sunday" } else { "monday" }.into());
+}
+
+pub(crate) fn week_starts_sunday() -> bool {
+    WEEK_STARTS_SUNDAY.load(std::sync::atomic::Ordering::Relaxed)
+}
+
+/// The first day of the week `date` falls in, by the setting.
 pub(crate) fn start_of_week(date: NaiveDate) -> NaiveDate {
-    date - ChronoDuration::days(date.weekday().num_days_from_monday() as i64)
+    week_start_for(date, week_starts_sunday())
+}
+
+fn week_start_for(date: NaiveDate, sunday: bool) -> NaiveDate {
+    let days = if sunday {
+        date.weekday().num_days_from_sunday()
+    } else {
+        date.weekday().num_days_from_monday()
+    };
+    date - ChronoDuration::days(days as i64)
+}
+
+/// The ISO week number shown for the row `date` is in. A week from Sunday
+/// shows the number of its Monday, which six of its days share.
+pub(crate) fn week_number(date: NaiveDate) -> u32 {
+    week_number_for(date, week_starts_sunday())
+}
+
+fn week_number_for(date: NaiveDate, sunday: bool) -> u32 {
+    let start = week_start_for(date, sunday);
+    let monday = if sunday {
+        start + ChronoDuration::days(1)
+    } else {
+        start
+    };
+    monday.iso_week().week()
 }
 
 pub(crate) fn shift_month(date: NaiveDate, delta: i32) -> NaiveDate {
@@ -1185,7 +1260,7 @@ fn event_row(
         .find(|account| account.id == event.account_id);
     CalendarEventRow {
         id: event.id,
-        editable: event.is_local,
+        editable: event.editable,
         title: if event.title.is_empty() {
             app.global::<I18n>().invoke_untitled_event()
         } else {
@@ -1287,7 +1362,7 @@ pub(crate) fn apply_calendar(app: &AppWindow, state: &LocalCalendarState, today:
                 is_today: date == today,
                 is_selected: date == state.selected_date,
                 has_events: state.events.iter().any(|event| event.date == date),
-                week: date.iso_week().week().to_string().into(),
+                week: week_number(date).to_string().into(),
                 ..Default::default()
             }
         })
@@ -1396,7 +1471,7 @@ pub(crate) fn apply_calendar(app: &AppWindow, state: &LocalCalendarState, today:
             .into(),
     );
     app.set_calendar_period_title(calendar_period_title(&formats, state).into());
-    app.set_calendar_week_label(format!("W{:02}", state.selected_date.iso_week().week()).into());
+    app.set_calendar_week_label(format!("W{:02}", week_number(state.selected_date)).into());
     app.set_calendar_selected_date(state.selected_date.format("%Y-%m-%d").to_string().into());
     app.set_calendar_selected_date_label(
         formats
@@ -1431,6 +1506,18 @@ mod tests {
 
     fn date(day: u32) -> NaiveDate {
         NaiveDate::from_ymd_opt(2026, 10, day).unwrap()
+    }
+
+    #[test]
+    fn a_week_starts_on_the_chosen_day_and_keeps_its_iso_number() {
+        // Sunday 2026-10-18 ends ISO week 42 and starts the next Sunday week.
+        assert_eq!(week_start_for(date(18), false), date(12));
+        assert_eq!(week_start_for(date(18), true), date(18));
+        assert_eq!(week_start_for(date(17), true), date(11));
+        assert_eq!(week_number_for(date(18), false), 42);
+        // The Sunday row 18–24 holds Monday to Saturday of week 43.
+        assert_eq!(week_number_for(date(18), true), 43);
+        assert_eq!(week_number_for(date(24), true), 43);
     }
 
     #[test]
@@ -1483,6 +1570,7 @@ mod tests {
             recurrence: String::new(),
             status: String::new(),
             is_local: true,
+            editable: true,
         }
     }
 
