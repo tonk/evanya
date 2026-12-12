@@ -5,7 +5,7 @@
 msgid ""
 msgstr ""
 "Project-Id-Version: evanya 0.1.0\n"
-"POT-Creation-Date: 2026-12-12 13:22+0000\n"
+"POT-Creation-Date: 2026-12-12 14:30+0000\n"
 "PO-Revision-Date: 2026-10-08 15:11+0000\n"
 "Last-Translator: Flectar contributors\n"
 "Language-Team: Russian <ru@li.org>\n"
@@ -5357,13 +5357,13 @@ msgstr "Сохранение…"
 msgid "Save settings"
 msgstr "Сохранить настройки"
 
-#: ui/dialogs/rendering-info-dialog.slint:25
+#: ui/dialogs/rendering-info-dialog.slint:28
 #: ui/views/mail-reading-pane.slint:419 ui/views/mail-reading-pane.slint:457
 #: ui/views/mail-reading-pane.slint:2151
 msgid "About email rendering"
 msgstr "Об отрисовке писем"
 
-#: ui/dialogs/rendering-info-dialog.slint:124
+#: ui/dialogs/rendering-info-dialog.slint:127
 msgid ""
 "Evanya uses a completely new email renderer built in Rust. It is still in "
 "its early stages, so some emails may not render correctly."
@@ -5372,7 +5372,7 @@ msgstr ""
 "Rust. Он ещё на ранней стадии, поэтому некоторые письма могут отображаться "
 "некорректно."
 
-#: ui/dialogs/rendering-info-dialog.slint:142
+#: ui/dialogs/rendering-info-dialog.slint:145
 msgid ""
 "Want to help us fix this email? Copy its HTML source and include it in a "
 "GitHub issue. Remove private or sensitive information before submitting it."
@@ -5381,11 +5381,11 @@ msgstr ""
 "приложите к задаче на GitHub. Удалите личную или конфиденциальную информацию "
 "перед отправкой."
 
-#: ui/dialogs/rendering-info-dialog.slint:166
+#: ui/dialogs/rendering-info-dialog.slint:172
 msgid "Copy source"
 msgstr "Копировать исходный код"
 
-#: ui/dialogs/rendering-info-dialog.slint:176
+#: ui/dialogs/rendering-info-dialog.slint:183
 msgid "Report issue"
 msgstr "Сообщить о проблеме"
 

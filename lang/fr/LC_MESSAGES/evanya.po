@@ -2,7 +2,7 @@
 msgid ""
 msgstr ""
 "Project-Id-Version: evanya 0.1.0\n"
-"POT-Creation-Date: 2026-12-12 13:22+0000\n"
+"POT-Creation-Date: 2026-12-12 14:30+0000\n"
 "PO-Revision-Date: 2026-10-14 08:37+0000\n"
 "Last-Translator: Cyril Hansen <cyril.hansen@gmail.com>\n"
 "Language-Team: French <https://translate.flectar.com/projects/flectar-mail/"
@@ -5915,14 +5915,14 @@ msgstr "Enregistrement…"
 msgid "Save settings"
 msgstr "Enregistrer les paramètres"
 
-#: ui/dialogs/rendering-info-dialog.slint:25
+#: ui/dialogs/rendering-info-dialog.slint:28
 #: ui/views/mail-reading-pane.slint:419 ui/views/mail-reading-pane.slint:457
 #: ui/views/mail-reading-pane.slint:2151
 #, fuzzy
 msgid "About email rendering"
 msgstr "À propos du rendu des e-mails"
 
-#: ui/dialogs/rendering-info-dialog.slint:124
+#: ui/dialogs/rendering-info-dialog.slint:127
 #, fuzzy
 msgid ""
 "Evanya uses a completely new email renderer built in Rust. It is still in "
@@ -5931,7 +5931,7 @@ msgstr ""
 "Evanya utilise un tout nouveau moteur de rendu d’e-mails écrit en Rust. Il "
 "est encore en développement ; certains messages peuvent donc mal s’afficher."
 
-#: ui/dialogs/rendering-info-dialog.slint:142
+#: ui/dialogs/rendering-info-dialog.slint:145
 #, fuzzy
 msgid ""
 "Want to help us fix this email? Copy its HTML source and include it in a "
@@ -5941,12 +5941,12 @@ msgstr ""
 "et joignez-le à un ticket GitHub. Supprimez toute information privée ou "
 "sensible avant de l’envoyer."
 
-#: ui/dialogs/rendering-info-dialog.slint:166
+#: ui/dialogs/rendering-info-dialog.slint:172
 #, fuzzy
 msgid "Copy source"
 msgstr "Copier la source"
 
-#: ui/dialogs/rendering-info-dialog.slint:176
+#: ui/dialogs/rendering-info-dialog.slint:183
 #, fuzzy
 msgid "Report issue"
 msgstr "Signaler un problème"

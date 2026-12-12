@@ -17,6 +17,9 @@ export component RenderingInfoDialog inherits Rectangle {
     callback copy-source;
     callback report-issue;
     private property <int> selected-action: 2;
+    // In a window too narrow for the three actions side by side they stack,
+    // so no label is squeezed.
+    private property <bool> stacked: rendering-actions.preferred-width + (root.compact ? 40px : 48px) > panel.width;
 
     visible: root.open;
     background: #00000088;
@@ -150,10 +153,12 @@ export component RenderingInfoDialog inherits Rectangle {
                 Rectangle { vertical-stretch: 1; }
 
                 rendering-actions := HorizontalBox {
-                    height: 36px;
+                    visible: !root.stacked;
+                    height: root.stacked ? 0px : 36px;
                     spacing: 8px;
                     Button {
-                        width: max(root.compact ? 64px : 76px, self.content-width);
+                        min-width: self.content-width;
+                        preferred-width: max(root.compact ? 64px : 76px, self.content-width);
                         height: 36px;
                         text: @tr("Close");
                         selected: root.selected-action == 0;
@@ -161,7 +166,8 @@ export component RenderingInfoDialog inherits Rectangle {
                     }
                     Rectangle { horizontal-stretch: 1; }
                     Button {
-                        width: max(root.compact ? 104px : 112px, self.content-width);
+                        min-width: self.content-width;
+                        preferred-width: max(root.compact ? 104px : 112px, self.content-width);
                         height: 36px;
                         text: @tr("Copy source");
                         selected: root.selected-action == 1;
@@ -171,7 +177,8 @@ export component RenderingInfoDialog inherits Rectangle {
                         }
                     }
                     Button {
-                        width: max(root.compact ? 118px : 112px, self.content-width);
+                        min-width: self.content-width;
+                        preferred-width: max(root.compact ? 118px : 112px, self.content-width);
                         height: 36px;
                         text: @tr("Report issue");
                         primary: true;
@@ -180,6 +187,35 @@ export component RenderingInfoDialog inherits Rectangle {
                             root.selected-action = 2;
                             root.report-issue();
                         }
+                    }
+                }
+                if root.stacked : VerticalBox {
+                    padding: 0px;
+                    spacing: 8px;
+                    Button {
+                        height: 36px;
+                        text: @tr("Report issue");
+                        primary: true;
+                        selected: root.selected-action == 2;
+                        clicked => {
+                            root.selected-action = 2;
+                            root.report-issue();
+                        }
+                    }
+                    Button {
+                        height: 36px;
+                        text: @tr("Copy source");
+                        selected: root.selected-action == 1;
+                        clicked => {
+                            root.selected-action = 1;
+                            root.copy-source();
+                        }
+                    }
+                    Button {
+                        height: 36px;
+                        text: @tr("Close");
+                        selected: root.selected-action == 0;
+                        clicked => { root.close(); }
                     }
                 }
             }

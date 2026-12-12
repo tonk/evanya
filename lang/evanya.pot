@@ -2,7 +2,7 @@
 msgid ""
 msgstr ""
 "Project-Id-Version: evanya 0.1.0\n"
-"POT-Creation-Date: 2026-12-12 13:22+0000\n"
+"POT-Creation-Date: 2026-12-12 14:30+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -2783,6 +2783,7 @@ msgstr ""
 #: ui/components/account-mail-preferences.slint:358
 #: ui/components/account-mail-preferences.slint:358 ui/dialogs/import-dialog.slint:317
 #: ui/components/account-mail-preferences.slint:358 ui/dialogs/import-dialog.slint:317
+#: ui/components/account-mail-preferences.slint:358 ui/dialogs/import-dialog.slint:317
 #: ui/components/account-mail-preferences.slint:358 ui/dialogs/import-dialog.slint:317 ui/dialogs/settings-dialog.slint:3430
 #: ui/components/account-mail-preferences.slint:358 ui/dialogs/import-dialog.slint:317 ui/dialogs/settings-dialog.slint:3430 ui/views/files-view.slint:524
 #: ui/components/account-mail-preferences.slint:358 ui/dialogs/import-dialog.slint:317 ui/dialogs/settings-dialog.slint:3430 ui/views/files-view.slint:524 ui/views/files-view.slint:714
@@ -5324,32 +5325,34 @@ msgstr ""
 msgid "Save settings"
 msgstr ""
 
-#: ui/dialogs/rendering-info-dialog.slint:25
-#: ui/dialogs/rendering-info-dialog.slint:25
-#: ui/dialogs/rendering-info-dialog.slint:25 ui/views/mail-reading-pane.slint:419
-#: ui/dialogs/rendering-info-dialog.slint:25 ui/views/mail-reading-pane.slint:419 ui/views/mail-reading-pane.slint:457
-#: ui/dialogs/rendering-info-dialog.slint:25 ui/views/mail-reading-pane.slint:419 ui/views/mail-reading-pane.slint:457 ui/views/mail-reading-pane.slint:2151
+#: ui/dialogs/rendering-info-dialog.slint:28
+#: ui/dialogs/rendering-info-dialog.slint:28
+#: ui/dialogs/rendering-info-dialog.slint:28 ui/views/mail-reading-pane.slint:419
+#: ui/dialogs/rendering-info-dialog.slint:28 ui/views/mail-reading-pane.slint:419 ui/views/mail-reading-pane.slint:457
+#: ui/dialogs/rendering-info-dialog.slint:28 ui/views/mail-reading-pane.slint:419 ui/views/mail-reading-pane.slint:457 ui/views/mail-reading-pane.slint:2151
 msgid "About email rendering"
 msgstr ""
 
-#: ui/dialogs/rendering-info-dialog.slint:124
+#: ui/dialogs/rendering-info-dialog.slint:127
 msgid ""
 "Evanya uses a completely new email renderer built in Rust. It is still in "
 "its early stages, so some emails may not render correctly."
 msgstr ""
 
-#: ui/dialogs/rendering-info-dialog.slint:142
+#: ui/dialogs/rendering-info-dialog.slint:145
 msgid ""
 "Want to help us fix this email? Copy its HTML source and include it in a "
 "GitHub issue. Remove private or sensitive information before submitting it."
 msgstr ""
 
-#: ui/dialogs/rendering-info-dialog.slint:166
-#: ui/dialogs/rendering-info-dialog.slint:166
+#: ui/dialogs/rendering-info-dialog.slint:172
+#: ui/dialogs/rendering-info-dialog.slint:172
+#: ui/dialogs/rendering-info-dialog.slint:172
 msgid "Copy source"
 msgstr ""
 
-#: ui/dialogs/rendering-info-dialog.slint:176
+#: ui/dialogs/rendering-info-dialog.slint:183
+#: ui/dialogs/rendering-info-dialog.slint:183
 msgid "Report issue"
 msgstr ""
 

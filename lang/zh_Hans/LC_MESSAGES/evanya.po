@@ -2,7 +2,7 @@
 msgid ""
 msgstr ""
 "Project-Id-Version: evanya 0.1.0\n"
-"POT-Creation-Date: 2026-12-12 13:22+0000\n"
+"POT-Creation-Date: 2026-12-12 14:30+0000\n"
 "PO-Revision-Date: 2026-10-15 02:03+0000\n"
 "Last-Translator: Taivas Jumala <taivas_jumala@yafoss.org>\n"
 "Language-Team: Chinese (Simplified Han script) <https://"
@@ -5151,13 +5151,13 @@ msgstr "正在保存…"
 msgid "Save settings"
 msgstr "保存设置"
 
-#: ui/dialogs/rendering-info-dialog.slint:25
+#: ui/dialogs/rendering-info-dialog.slint:28
 #: ui/views/mail-reading-pane.slint:419 ui/views/mail-reading-pane.slint:457
 #: ui/views/mail-reading-pane.slint:2151
 msgid "About email rendering"
 msgstr "关于邮件渲染"
 
-#: ui/dialogs/rendering-info-dialog.slint:124
+#: ui/dialogs/rendering-info-dialog.slint:127
 msgid ""
 "Evanya uses a completely new email renderer built in Rust. It is still in "
 "its early stages, so some emails may not render correctly."
@@ -5165,7 +5165,7 @@ msgstr ""
 "Evanya 使用全新的 Rust 邮件渲染器。该渲染器仍处于早期阶段，部分邮件可能无法正"
 "确显示。"
 
-#: ui/dialogs/rendering-info-dialog.slint:142
+#: ui/dialogs/rendering-info-dialog.slint:145
 msgid ""
 "Want to help us fix this email? Copy its HTML source and include it in a "
 "GitHub issue. Remove private or sensitive information before submitting it."
@@ -5173,11 +5173,11 @@ msgstr ""
 "想帮助我们修复这封邮件的显示问题？请复制其 HTML 源码并附在 GitHub issue 中。"
 "提交前请先移除隐私或敏感信息。"
 
-#: ui/dialogs/rendering-info-dialog.slint:166
+#: ui/dialogs/rendering-info-dialog.slint:172
 msgid "Copy source"
 msgstr "复制源码"
 
-#: ui/dialogs/rendering-info-dialog.slint:176
+#: ui/dialogs/rendering-info-dialog.slint:183
 msgid "Report issue"
 msgstr "报告问题"
 

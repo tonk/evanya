@@ -2,7 +2,7 @@
 msgid ""
 msgstr ""
 "Project-Id-Version: evanya 0.1.0\n"
-"POT-Creation-Date: 2026-12-12 13:22+0000\n"
+"POT-Creation-Date: 2026-12-12 14:30+0000\n"
 "PO-Revision-Date: 2026-09-15 12:00+0000\n"
 "Last-Translator: Flectar contributors\n"
 "Language-Team: Turkish\n"
@@ -5234,13 +5234,13 @@ msgstr "Kaydediliyor…"
 msgid "Save settings"
 msgstr "Ayarları kaydet"
 
-#: ui/dialogs/rendering-info-dialog.slint:25
+#: ui/dialogs/rendering-info-dialog.slint:28
 #: ui/views/mail-reading-pane.slint:419 ui/views/mail-reading-pane.slint:457
 #: ui/views/mail-reading-pane.slint:2151
 msgid "About email rendering"
 msgstr "E-posta görüntüleme hakkında"
 
-#: ui/dialogs/rendering-info-dialog.slint:124
+#: ui/dialogs/rendering-info-dialog.slint:127
 msgid ""
 "Evanya uses a completely new email renderer built in Rust. It is still in "
 "its early stages, so some emails may not render correctly."
@@ -5249,7 +5249,7 @@ msgstr ""
 "kullanır. Henüz erken aşamada olduğu için bazı e-postalar doğru "
 "görüntülenmeyebilir."
 
-#: ui/dialogs/rendering-info-dialog.slint:142
+#: ui/dialogs/rendering-info-dialog.slint:145
 msgid ""
 "Want to help us fix this email? Copy its HTML source and include it in a "
 "GitHub issue. Remove private or sensitive information before submitting it."
@@ -5258,11 +5258,11 @@ msgstr ""
 "kopyalayın ve bir GitHub sorun kaydına ekleyin. Göndermeden önce özel veya "
 "hassas bilgileri kaldırın."
 
-#: ui/dialogs/rendering-info-dialog.slint:166
+#: ui/dialogs/rendering-info-dialog.slint:172
 msgid "Copy source"
 msgstr "Kaynağı kopyala"
 
-#: ui/dialogs/rendering-info-dialog.slint:176
+#: ui/dialogs/rendering-info-dialog.slint:183
 msgid "Report issue"
 msgstr "Sorun bildir"
 
