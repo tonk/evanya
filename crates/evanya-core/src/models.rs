@@ -2291,6 +2291,13 @@ pub struct Settings {
     /// Whether the calendar shows the list of upcoming events on the right.
     #[serde(default = "default_true")]
     pub calendar_upcoming_open: bool,
+    /// Whether the mail view shows the days ahead, under a small month, to the
+    /// right of the message.
+    #[serde(default = "default_true")]
+    pub mail_upcoming_open: bool,
+    /// How wide that panel is, in logical pixels.
+    #[serde(default = "default_mail_upcoming_width")]
+    pub mail_upcoming_width: i64,
     /// The order of the workspaces in the navigation, by id ("mail",
     /// "calendar", "files", "contacts"). Empty is the default order; an id
     /// missing from it is shown after the others.
@@ -2637,6 +2644,17 @@ fn default_reading_pane_position() -> String {
 fn default_workspace_layout() -> String {
     "default".into()
 }
+pub const MIN_MAIL_UPCOMING_WIDTH: i64 = 220;
+pub const MAX_MAIL_UPCOMING_WIDTH: i64 = 520;
+
+fn default_mail_upcoming_width() -> i64 {
+    280
+}
+
+pub fn normalized_mail_upcoming_width(width: i64) -> i64 {
+    width.clamp(MIN_MAIL_UPCOMING_WIDTH, MAX_MAIL_UPCOMING_WIDTH)
+}
+
 pub const MIN_WORKSPACE_LIST_PANE_WIDTH: i64 = 390;
 pub const MAX_WORKSPACE_LIST_PANE_WIDTH: i64 = 8192;
 
@@ -2728,6 +2746,8 @@ impl Default for Settings {
             list_date_format: default_list_date_format(),
             calendar_zoom: default_calendar_zoom(),
             calendar_upcoming_open: true,
+            mail_upcoming_open: true,
+            mail_upcoming_width: default_mail_upcoming_width(),
             nav_order: Vec::new(),
             calendar_week_start: default_calendar_week_start(),
             undo_send_seconds: 10,
@@ -3318,6 +3338,19 @@ mod tests {
             MIN_WORKSPACE_LIST_PANE_WIDTH
         );
         assert!(serialized.get("mailLayout").is_none());
+    }
+
+    #[test]
+    fn mail_upcoming_width_is_bounded() {
+        assert_eq!(normalized_mail_upcoming_width(10), MIN_MAIL_UPCOMING_WIDTH);
+        assert_eq!(normalized_mail_upcoming_width(300), 300);
+        assert_eq!(
+            normalized_mail_upcoming_width(9000),
+            MAX_MAIL_UPCOMING_WIDTH
+        );
+        let defaults = Settings::default();
+        assert!(defaults.mail_upcoming_open);
+        assert_eq!(defaults.mail_upcoming_width, 280);
     }
 
     #[test]

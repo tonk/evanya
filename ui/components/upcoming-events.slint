@@ -1,0 +1,241 @@
+import { ScrollView } from "std-widgets.slint";
+import { CalendarAgendaRow, CalendarDay, CalendarEventRow, CalendarPrefs } from "../models.slint";
+import { AppTheme, LayoutMetrics } from "../design-system.slint";
+import { AreaFonts, TypeScale } from "../typography.slint";
+import { IconButton } from "controls.slint";
+
+// The list of the days ahead, grouped by day. The calendar shows it beside its
+// month and the mail view beside the reading pane.
+export component UpcomingEventList inherits Rectangle {
+    in property <[CalendarAgendaRow]> rows: [];
+    in property <color> title-color: AppTheme.title;
+    in property <color> secondary-color: AppTheme.secondary;
+    in property <color> muted-color: AppTheme.muted;
+    in property <color> accent-color: AppTheme.accent;
+    in property <color> hover-color: AppTheme.accent-soft;
+    callback clicked(CalendarEventRow);
+
+    // The lines grow with the platform font, so a title never spills.
+    private property <length> title-line: max(18px, title-probe.preferred-height);
+    private property <length> time-line: max(16px, time-probe.preferred-height);
+    title-probe := Text { visible: false; text: "Ag"; font-family: AreaFonts.calendar-family; font-size: TypeScale.body * AreaFonts.calendar-scale; }
+    time-probe := Text { visible: false; text: "Ag"; font-family: AreaFonts.calendar-family; font-size: TypeScale.caption * AreaFonts.calendar-scale; }
+
+    Text {
+        visible: root.rows.length == 0;
+        x: 16px;
+        y: 16px;
+        width: parent.width - 32px;
+        text: @tr("No upcoming events");
+        color: root.muted-color;
+        font-family: AreaFonts.calendar-family;
+        font-size: TypeScale.body * AreaFonts.calendar-scale;
+        wrap: word-wrap;
+    }
+    ScrollView {
+        x: 0px;
+        y: 0px;
+        width: parent.width;
+        height: parent.height;
+        VerticalLayout {
+            alignment: start;
+            for row in root.rows : Rectangle {
+                height: row.kind == "day" ? 34px : root.title-line + root.time-line + 12px;
+                if row.kind == "day" : Text {
+                    x: 16px;
+                    y: 8px;
+                    width: parent.width - 32px;
+                    text: row.is-today ? @tr("Today") + " · " + row.date-label : row.date-label;
+                    color: row.is-today ? root.accent-color : root.secondary-color;
+                    font-family: AreaFonts.calendar-family;
+                    font-size: TypeScale.caption * AreaFonts.calendar-scale;
+                    font-weight: 700;
+                    vertical-alignment: center;
+                    overflow: elide;
+                }
+                if row.kind == "event" : Rectangle {
+                    accessible-role: button;
+                    accessible-label: row.time-label + " " + row.event.title;
+                    accessible-action-default => { root.clicked(row.event); }
+                    Rectangle { visible: hit.has-hover; background: root.hover-color; }
+                    Rectangle { x: 16px; y: 6px; width: 4px; height: parent.height - 12px; border-radius: 2px; background: row.event.color; }
+                    Text {
+                        x: 28px;
+                        y: 5px;
+                        width: parent.width - 44px;
+                        height: root.title-line;
+                        text: row.event.title;
+                        color: root.title-color;
+                        font-family: AreaFonts.calendar-family;
+                        font-size: TypeScale.body * AreaFonts.calendar-scale;
+                        vertical-alignment: center;
+                        overflow: elide;
+                    }
+                    Text {
+                        x: 28px;
+                        y: 5px + root.title-line;
+                        width: parent.width - 44px;
+                        height: root.time-line;
+                        text: row.time-label;
+                        color: root.muted-color;
+                        font-family: AreaFonts.calendar-family;
+                        font-size: TypeScale.caption * AreaFonts.calendar-scale;
+                        vertical-alignment: center;
+                        overflow: elide;
+                    }
+                    hit := TouchArea {
+                        mouse-cursor: pointer;
+                        clicked => { root.clicked(row.event); }
+                    }
+                }
+            }
+        }
+    }
+}
+
+// The panel beside the message: a small month on top, then the days ahead.
+// It has no calendar of its own; choosing a day or an event is left to whoever
+// shows it, which takes the person to the calendar.
+export component UpcomingPanel inherits Rectangle {
+    in property <[CalendarDay]> days: [];
+    in property <string> month-title;
+    in property <[CalendarAgendaRow]> rows: [];
+    callback navigate-month(int);
+    callback select-date(string);
+    callback open-event(CalendarEventRow);
+    callback close;
+
+    private property <length> inset: 12px;
+    private property <length> day-width: max(0px, (root.width - 2 * root.inset) / 7);
+    private property <length> grid-y: 64px;
+
+    background: AppTheme.surface;
+    clip: true;
+    accessible-role: groupbox;
+    accessible-label: @tr("Upcoming events");
+
+    Text {
+        x: root.inset;
+        y: 8px;
+        width: max(0px, parent.width - 2 * root.inset - 3 * 28px - 4px);
+        height: 30px;
+        text: root.month-title;
+        color: AppTheme.title;
+        font-family: AreaFonts.calendar-family;
+        font-size: TypeScale.body-large * AreaFonts.calendar-scale;
+        font-weight: 700;
+        vertical-alignment: center;
+        overflow: elide;
+    }
+    for icon[index] in [
+        @image-url("../icons/lucide/outline/chevron-left.svg"),
+        @image-url("../icons/lucide/outline/chevron-right.svg"),
+        @image-url("../icons/lucide/outline/x.svg")
+    ] : IconButton {
+        x: parent.width - root.inset - (3 - index) * 28px;
+        y: 9px;
+        width: 28px;
+        height: 28px;
+        icon-size: 14px;
+        icon: icon;
+        icon-color: AppTheme.secondary;
+        idle-background: transparent;
+        hover-background: AppTheme.accent-soft;
+        tooltip-text: index == 0 ? @tr("Previous month") : index == 1 ? @tr("Next month") : @tr("Hide upcoming events");
+        clicked => {
+            if index == 0 { root.navigate-month(-1); }
+            else if index == 1 { root.navigate-month(1); }
+            else { root.close(); }
+        }
+    }
+
+    for name[index] in [
+        @tr("Monday initial" => "M"),
+        @tr("Tuesday initial" => "T"),
+        @tr("Wednesday initial" => "W"),
+        @tr("Thursday initial" => "T"),
+        @tr("Friday initial" => "F"),
+        @tr("Saturday initial" => "S"),
+        @tr("Sunday initial" => "S")
+    ] : Text {
+        x: root.inset + CalendarPrefs.weekday-column(index) * root.day-width;
+        y: 40px;
+        width: root.day-width;
+        height: 22px;
+        text: name;
+        color: AppTheme.muted;
+        font-family: AreaFonts.calendar-family;
+        font-size: TypeScale.caption * AreaFonts.calendar-scale;
+        font-weight: 700;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+    }
+    for day[index] in root.days : Rectangle {
+        x: root.inset + mod(index, 7) * root.day-width;
+        y: root.grid-y + floor(index / 7) * 28px;
+        width: root.day-width;
+        height: 26px;
+        Rectangle {
+            x: (parent.width - 26px) / 2;
+            width: 26px;
+            height: 26px;
+            border-radius: 13px;
+            background: day.is-selected ? AppTheme.accent : day-hit.has-hover ? AppTheme.accent-soft : transparent;
+            Text {
+                text: day.day;
+                color: day.is-selected ? white : day.outside-month ? AppTheme.muted : AppTheme.body;
+                font-family: AreaFonts.calendar-family;
+                font-size: TypeScale.caption * AreaFonts.calendar-scale;
+                font-weight: day.is-today || day.is-selected ? 700 : 500;
+                horizontal-alignment: center;
+                vertical-alignment: center;
+            }
+            Rectangle {
+                visible: day.has-events && !day.is-selected;
+                x: (parent.width - 3px) / 2;
+                y: parent.height - 4px;
+                width: 3px;
+                height: 3px;
+                border-radius: 2px;
+                background: AppTheme.accent;
+            }
+            day-hit := TouchArea {
+                accessible-role: button;
+                accessible-label: @tr("Select {}", day.date-label);
+                accessible-checked: day.is-selected;
+                accessible-action-default => { root.select-date(day.iso-date); }
+                clicked => { root.select-date(day.iso-date); }
+                mouse-cursor: pointer;
+            }
+        }
+    }
+
+    Rectangle {
+        x: root.inset;
+        y: root.grid-y + 6 * 28px + 6px;
+        width: parent.width - 2 * root.inset;
+        height: 1px;
+        background: AppTheme.border-subtle;
+    }
+    Text {
+        x: 16px;
+        y: root.grid-y + 6 * 28px + 14px;
+        width: parent.width - 32px;
+        height: 24px;
+        text: @tr("Upcoming events");
+        color: AppTheme.title;
+        font-family: AreaFonts.calendar-family;
+        font-size: TypeScale.body * AreaFonts.calendar-scale;
+        font-weight: 600;
+        vertical-alignment: center;
+        overflow: elide;
+    }
+    UpcomingEventList {
+        x: 0px;
+        y: root.grid-y + 6 * 28px + 42px;
+        width: parent.width;
+        height: max(0px, parent.height - self.y);
+        rows: root.rows;
+        clicked(event) => { root.open-event(event); }
+    }
+}

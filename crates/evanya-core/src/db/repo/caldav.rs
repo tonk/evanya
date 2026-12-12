@@ -655,12 +655,20 @@ pub(crate) mod tests {
         )
         .unwrap();
         assert_eq!(
-            get_calendar(&c, a).unwrap().unwrap().display_name.as_deref(),
+            get_calendar(&c, a)
+                .unwrap()
+                .unwrap()
+                .display_name
+                .as_deref(),
             Some("Werk")
         );
         set_calendar_name(&c, a, Some("  ")).unwrap();
         assert_eq!(
-            get_calendar(&c, a).unwrap().unwrap().display_name.as_deref(),
+            get_calendar(&c, a)
+                .unwrap()
+                .unwrap()
+                .display_name
+                .as_deref(),
             Some("A4")
         );
 

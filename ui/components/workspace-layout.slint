@@ -122,6 +122,8 @@ export component WorkspacePaneResizeHandle inherits Rectangle {
     in property <color> divider-color: AppTheme.border;
     in property <color> active-color: AppTheme.accent;
     in property <string> accessibility-label;
+    // The pane is on the right of the handle: dragging left widens it.
+    in property <bool> trailing: false;
     callback resizing(length);
     callback resize-finished(length);
 
@@ -129,6 +131,7 @@ export component WorkspacePaneResizeHandle inherits Rectangle {
     private property <length> drag-start-width: root.leading-width;
     private property <length> drag-start-pointer-x: 0px;
     private property <length> last-requested-width: root.leading-width;
+    private property <float> direction: root.trailing ? -1 : 1;
     private property <bool> dragging: false;
 
     function request-width(value: length) {
@@ -177,17 +180,17 @@ export component WorkspacePaneResizeHandle inherits Rectangle {
             }
         }
         accessible-action-increment => {
-            root.commit-width(root.leading-width + LayoutMetrics.pane-resize-keyboard-step);
+            root.commit-width(root.leading-width + root.direction * LayoutMetrics.pane-resize-keyboard-step);
         }
         accessible-action-decrement => {
-            root.commit-width(root.leading-width - LayoutMetrics.pane-resize-keyboard-step);
+            root.commit-width(root.leading-width - root.direction * LayoutMetrics.pane-resize-keyboard-step);
         }
         key-pressed(event) => {
             let step = event.modifiers.shift ? 40px : LayoutMetrics.pane-resize-keyboard-step;
             if event.text == Key.LeftArrow {
-                root.request-width(root.leading-width - step);
+                root.request-width(root.leading-width - root.direction * step);
             } else if event.text == Key.RightArrow {
-                root.request-width(root.leading-width + step);
+                root.request-width(root.leading-width + root.direction * step);
             } else if event.text == Key.Home {
                 root.request-width(root.minimum-leading-width);
             } else if event.text == Key.End {
@@ -218,7 +221,7 @@ export component WorkspacePaneResizeHandle inherits Rectangle {
                     root.drag-start-pointer-x = self.absolute-position.x + self.mouse-x;
                 } else if event.kind == PointerEventKind.move && root.dragging {
                     let pointer-x = self.absolute-position.x + self.mouse-x;
-                    root.request-width(root.drag-start-width + pointer-x - root.drag-start-pointer-x);
+                    root.request-width(root.drag-start-width + root.direction * (pointer-x - root.drag-start-pointer-x));
                 } else if (event.kind == PointerEventKind.up || event.kind == PointerEventKind.cancel)
                         && root.dragging {
                     root.dragging = false;

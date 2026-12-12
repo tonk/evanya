@@ -4728,7 +4728,8 @@ pub fn run(platform: PlatformContext) -> Result<(), Box<dyn std::error::Error>> 
         }
         if pending.calendar_changed
             && let Some(app) = mail_update_app.upgrade()
-            && app.get_active_view() == "calendar"
+            && (app.get_active_view() == "calendar"
+                || (app.get_active_view() == "mail" && app.get_mail_upcoming_open()))
             && let Some(core) = mail_update_state.borrow().core.clone()
         {
             let today = Local::now().date_naive();
@@ -5293,11 +5294,19 @@ pub fn run(platform: PlatformContext) -> Result<(), Box<dyn std::error::Error>> 
                     calendar_connections,
                     carddav_connections,
                     calendar_events,
+                    calendar_upcoming,
                     calendar_accounts,
                     calendar_sources,
                 }} => {
+                    // The calendar asks for this, and so does the mail view
+                    // while it shows the days ahead beside the message.
+                    let wanted = match app.get_active_view().as_str() {
+                        "calendar" => true,
+                        "mail" => app.get_mail_upcoming_open(),
+                        _ => false,
+                    };
                     if generation != startup_product_generation.get()
-                        || app.get_active_view() != "calendar"
+                        || !wanted
                         || month != startup_calendar.borrow().visible_month
                     {
                         continue;
@@ -5310,6 +5319,7 @@ pub fn run(platform: PlatformContext) -> Result<(), Box<dyn std::error::Error>> 
                     {
                         let mut calendar = startup_calendar.borrow_mut();
                         calendar.events = calendar_events;
+                        calendar.upcoming = calendar_upcoming;
                         calendar.accounts = calendar_accounts;
                         calendar.sources = calendar_sources;
                         apply_calendar(&app, &calendar, Local::now().date_naive());
@@ -5364,6 +5374,48 @@ pub fn run(platform: PlatformContext) -> Result<(), Box<dyn std::error::Error>> 
         });
     });
 
+    // The mail view shows the days ahead beside the message: load what the
+    // calendar needs for that, as entering the calendar does.
+    let request_mail_upcoming = {
+        let app_weak = app.as_weak();
+        let state = state.clone();
+        let calendar = calendar_state.clone();
+        let runtime = runtime.clone();
+        let updates = startup_tx.clone();
+        let generation = product_generation.clone();
+        Rc::new(move || {
+            let Some(app) = app_weak.upgrade() else {
+                return;
+            };
+            if app.get_active_view() != "mail" || !app.get_mail_upcoming_open() {
+                return;
+            }
+            let Some(core) = state.borrow().core.clone() else {
+                return;
+            };
+            let request = generation.get().wrapping_add(1);
+            generation.set(request);
+            let month = calendar.borrow().visible_month;
+            let accounts = state.borrow().connected_accounts.clone();
+            let updates = updates.clone();
+            runtime.spawn(async move {
+                let snapshot = load_startup_calendar_snapshot(&core, &accounts, month).await;
+                let _ = updates
+                    .send(StartupUpdate::Calendar {
+                        generation: request,
+                        month,
+                        snapshot,
+                    })
+                    .await;
+            });
+        })
+    };
+    {
+        let request = Rc::clone(&request_mail_upcoming);
+        app.on_load_mail_upcoming(move || request());
+    }
+    let product_request_mail_upcoming = Rc::clone(&request_mail_upcoming);
+
     let previous_product = Rc::new(RefCell::new(String::from("mail")));
     app.on_product_changed(move |view| {
         let Some(app) = product_app.upgrade() else {
@@ -5384,7 +5436,9 @@ pub fn run(platform: PlatformContext) -> Result<(), Box<dyn std::error::Error>> 
                 app.set_selected_source("".into());
                 app.set_selected_plain_text("".into());
             }
-            if previous == "calendar" {
+            // What the calendar loaded is released when neither it nor the
+            // mail view's days ahead needs it.
+            if previous == "calendar" || (previous == "mail" && view != "calendar") {
                 let mut calendar = product_calendar.borrow_mut();
                 calendar.events = Vec::new();
                 calendar.sources = Vec::new();
@@ -5464,6 +5518,7 @@ pub fn run(platform: PlatformContext) -> Result<(), Box<dyn std::error::Error>> 
         } else if view == "mail" {
             app.invoke_drain_core_updates();
             let _ = render_current(&app, &product_state, &product_runtime);
+            product_request_mail_upcoming();
         }
     });
 

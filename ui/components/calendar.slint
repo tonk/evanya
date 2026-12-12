@@ -9,6 +9,7 @@ import { AreaFonts, TypeScale } from "../typography.slint";
 import { LayoutMetrics } from "../design-system.slint";
 import { CollapsibleWorkspaceSidebar, CompactPageHeader, WorkspaceMiniHeading, WorkspacePaneResizeHandle } from "workspace-layout.slint";
 import { CalendarAgenda, CalendarAgendaFilter } from "calendar-agenda.slint";
+import { UpcomingEventList } from "upcoming-events.slint";
 import { CalendarAgendaRow, CalendarAgendaFilterRow } from "../models.slint";
 import { ScrollFade } from "scroll-fade.slint";
 import { WindowControlsClearance } from "../window-chrome.slint";
@@ -1141,75 +1142,18 @@ export component FunctionalCalendarView inherits Rectangle {
             overflow: elide;
         }
         Rectangle { x: 0px; y: LayoutMetrics.desktop-mail-toolbar-height - LayoutMetrics.divider-width; height: LayoutMetrics.divider-width; width: parent.width; background: root.ui-border-color; }
-        Text {
-            visible: root.upcoming-rows.length == 0;
-            x: 16px;
-            y: LayoutMetrics.desktop-mail-toolbar-height + 16px;
-            width: parent.width - 32px;
-            text: @tr("No upcoming events");
-            color: root.muted-color;
-            font-family: AreaFonts.calendar-family;
-            font-size: TypeScale.body * AreaFonts.calendar-scale;
-            wrap: word-wrap;
-        }
-        ScrollView {
+        UpcomingEventList {
             x: 0px;
             y: LayoutMetrics.desktop-mail-toolbar-height;
             width: parent.width;
             height: parent.height - self.y;
-            VerticalLayout {
-                alignment: start;
-                for row in root.upcoming-rows : Rectangle {
-                    height: row.kind == "day" ? 34px : 46px;
-                    if row.kind == "day" : Text {
-                        x: 16px;
-                        y: 8px;
-                        width: parent.width - 32px;
-                        text: row.is-today ? @tr("Today") + " · " + row.date-label : row.date-label;
-                        color: row.is-today ? root.accent-color : root.secondary-color;
-                        font-family: AreaFonts.calendar-family;
-                        font-size: TypeScale.caption * AreaFonts.calendar-scale;
-                        font-weight: 700;
-                        vertical-alignment: center;
-                        overflow: elide;
-                    }
-                    if row.kind == "event" : Rectangle {
-                        accessible-role: button;
-                        accessible-label: row.time-label + " " + row.event.title;
-                        accessible-action-default => { root.show-event(row.event); }
-                        Rectangle { visible: hit.has-hover; background: root.control-hover-color; }
-                        Rectangle { x: 16px; y: 6px; width: 4px; height: parent.height - 12px; border-radius: 2px; background: row.event.color; }
-                        Text {
-                            x: 28px;
-                            y: 5px;
-                            width: parent.width - 44px;
-                            height: 18px;
-                            text: row.event.title;
-                            color: root.title-color;
-                            font-family: AreaFonts.calendar-family;
-                            font-size: TypeScale.body * AreaFonts.calendar-scale;
-                            vertical-alignment: center;
-                            overflow: elide;
-                        }
-                        Text {
-                            x: 28px;
-                            y: 23px;
-                            width: parent.width - 44px;
-                            height: 16px;
-                            text: row.time-label;
-                            color: root.muted-color;
-                            font-family: AreaFonts.calendar-family;
-                            font-size: TypeScale.caption * AreaFonts.calendar-scale;
-                            vertical-alignment: center;
-                            overflow: elide;
-                        }
-                        hit := TouchArea {
-                            mouse-cursor: pointer;
-                            clicked => { root.show-event(row.event); }
-                        }
-                    }
-                }
-            }
+            rows: root.upcoming-rows;
+            title-color: root.title-color;
+            secondary-color: root.secondary-color;
+            muted-color: root.muted-color;
+            accent-color: root.accent-color;
+            hover-color: root.control-hover-color;
+            clicked(event) => { root.show-event(event); }
         }
     }
 

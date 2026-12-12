@@ -563,6 +563,8 @@ pub(crate) struct StartupCalendarSnapshot {
     pub(crate) calendar_connections: Vec<CalendarConnection>,
     pub(crate) carddav_connections: Vec<CardDavConnection>,
     pub(crate) calendar_events: Vec<LocalCalendarEvent>,
+    /// The days ahead, for the list beside the month and beside the mail.
+    pub(crate) calendar_upcoming: Vec<LocalCalendarEvent>,
     pub(crate) calendar_accounts: Vec<LocalCalendarAccount>,
     pub(crate) calendar_sources: Vec<LocalCalendarSource>,
 }
@@ -688,11 +690,18 @@ pub(crate) async fn load_startup_calendar_snapshot(
     visible_month: chrono::NaiveDate,
 ) -> StartupCalendarSnapshot {
     let calendar_range = calendar_range_millis(visible_month);
-    let (connections, carddav_connections, events, calendars) = tokio::join!(
+    let upcoming_range = crate::calendar::upcoming_range_millis();
+    let (connections, carddav_connections, events, upcoming, calendars) = tokio::join!(
         core.load_calendar_connections(),
         core.load_carddav_connections(),
         async {
             match calendar_range {
+                Ok((start_ms, end_ms)) => core.load_events(start_ms, end_ms).await,
+                Err(error) => Err(error),
+            }
+        },
+        async {
+            match upcoming_range {
                 Ok((start_ms, end_ms)) => core.load_events(start_ms, end_ms).await,
                 Err(error) => Err(error),
             }
@@ -704,6 +713,11 @@ pub(crate) async fn load_startup_calendar_snapshot(
         calendar_connections: connections.unwrap_or_default(),
         carddav_connections: carddav_connections.unwrap_or_default(),
         calendar_events: events
+            .unwrap_or_default()
+            .into_iter()
+            .map(core_calendar_event)
+            .collect(),
+        calendar_upcoming: upcoming
             .unwrap_or_default()
             .into_iter()
             .map(core_calendar_event)
@@ -917,6 +931,10 @@ pub(crate) fn apply_presentation(app: &AppWindow, settings: &Settings) {
     crate::sidebar_model::restore_open_state(&settings.sidebar_open);
     app.set_calendar_zoom(settings.calendar_zoom.clamp(0.4, 4.0));
     app.set_calendar_upcoming_open(settings.calendar_upcoming_open);
+    app.set_mail_upcoming_width(evanya_core::models::normalized_mail_upcoming_width(
+        settings.mail_upcoming_width,
+    ) as f32);
+    app.set_mail_upcoming_open(settings.mail_upcoming_open);
     crate::settings_controller::apply_nav_order(app, &settings.nav_order);
     crate::calendar::apply_week_start(app, &settings.calendar_week_start);
     app.set_mail_list_layout(

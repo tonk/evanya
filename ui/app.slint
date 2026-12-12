@@ -487,6 +487,7 @@ export global I18n {
         if (key == "Could not delete event: {}") { return @tr("Could not delete event: {}", argument); }
         if (key == "Event deleted, but refresh failed: {}") { return @tr("Event deleted, but refresh failed: {}", argument); }
         if (key == "Event deleted.") { return @tr("Event deleted."); }
+        if (key == "Calendar name saved.") { return @tr("Calendar name saved."); }
         if (key == "Response sent.") { return @tr("Response sent."); }
         if (key == "Response noted in the calendar.") { return @tr("Response noted in the calendar."); }
         if (key == "Event removed from the calendar.") { return @tr("Event removed from the calendar."); }
@@ -916,6 +917,11 @@ export component AppWindow inherits Window {
     callback calendar-set-source-enabled(int, bool);
     callback save_calendar_zoom(float);
     callback save_calendar_upcoming_open(bool);
+    // The days ahead beside the messages: shown or not, how wide, and the
+    // request to load the calendar data it needs while in mail.
+    callback save_mail_upcoming_open(bool);
+    callback save_mail_upcoming_width(length);
+    callback load_mail_upcoming();
     // The workspaces in the order the navigation shows them.
     in-out property <[string]> nav_order: ["mail", "calendar", "files", "contacts"];
     // Move a workspace up (-1) or down (1) in the navigation.
@@ -1013,6 +1019,12 @@ export component AppWindow inherits Window {
     in property <[CalendarAgendaRow]> calendar_agenda_rows: [];
     in property <[CalendarAgendaRow]> calendar_upcoming_rows: [];
     in-out property <bool> calendar_upcoming_open: true;
+    in-out property <bool> mail_upcoming_open: false;
+    in-out property <length> mail_upcoming_width: 280px;
+    changed mail_upcoming_open => {
+        if root.mail_upcoming_open { root.load_mail_upcoming(); }
+        root.save_mail_upcoming_open(root.mail_upcoming_open);
+    }
     in property <[CalendarAgendaFilterRow]> calendar_agenda_filters: [];
     in property <int> calendar_agenda_filter_count: 0;
     in property <int> calendar_agenda_event_count: 0;
@@ -1794,6 +1806,21 @@ export component AppWindow inherits Window {
             available-height: parent.height;
 
         MailView {
+            upcoming-days: root.calendar_month_days;
+            upcoming-month-title: root.calendar_month_title;
+            upcoming-rows: root.calendar_upcoming_rows;
+            upcoming-open <=> root.mail_upcoming_open;
+            upcoming-width <=> root.mail_upcoming_width;
+            upcoming-width-committed(width) => { root.save_mail_upcoming_width(width); }
+            upcoming-navigate-month(direction) => { root.calendar-navigate("month", direction); }
+            upcoming-select-date(date) => {
+                root.calendar-select-date(date);
+                root.active_view = "calendar";
+            }
+            upcoming-open-event(event) => {
+                root.calendar-select-date(event.iso-date);
+                root.active_view = "calendar";
+            }
             changed email-viewport-width => { root.email-viewport-width = self.email-viewport-width; }
             changed email-viewport-height => { root.email-viewport-height = self.email-viewport-height; }
             changed email-scroll-document-height => { root.email-scroll-document-height = self.email-scroll-document-height; }

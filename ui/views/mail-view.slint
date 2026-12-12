@@ -1,8 +1,10 @@
 import { HorizontalBox } from "std-widgets.slint";
-import { EmailLink, EmailRow, EmailTile, EmailReader, MailProfileRow, SidebarRow, MailLabelRow, MailListEntry, ThreadMessageRow, RecipientRow, TableColumn, TableColumnChoice } from "../models.slint";
+import { CalendarAgendaRow, CalendarDay, CalendarEventRow, EmailLink, EmailRow, EmailTile, EmailReader, MailProfileRow, SidebarRow, MailLabelRow, MailListEntry, ThreadMessageRow, RecipientRow, TableColumn, TableColumnChoice } from "../models.slint";
 import { LayoutMetrics } from "../design-system.slint";
 import { MailSidebar } from "../components/sidebar.slint";
 import { WorkspacePaneResizeHandle } from "../components/workspace-layout.slint";
+import { UpcomingPanel } from "../components/upcoming-events.slint";
+import { AppTheme } from "../design-system.slint";
 import { MailListPane } from "mail-list-pane.slint";
 import { MailReadingPane } from "mail-reading-pane.slint";
 import { TabsUi } from "../components/workspace-navigation.slint";
@@ -38,6 +40,23 @@ export component MailView inherits FocusScope {
     private property <length> bottom-list-height: max(160px, min(pane-area.height * root.bottom-list-fraction, pane-area.height - 200px));
     in-out property <length> list-pane-width: LayoutMetrics.list-pane-width;
     callback list-pane-width-committed(length);
+    // The days ahead beside the message, under a small month. Choosing a day or
+    // an event goes to the calendar.
+    in property <[CalendarDay]> upcoming-days: [];
+    in property <string> upcoming-month-title;
+    in property <[CalendarAgendaRow]> upcoming-rows: [];
+    in-out property <bool> upcoming-open: false;
+    in-out property <length> upcoming-width: 280px;
+    callback upcoming-width-committed(length);
+    callback upcoming-navigate-month(int);
+    callback upcoming-select-date(string);
+    callback upcoming-open-event(CalendarEventRow);
+    private property <length> upcoming-minimum-width: 220px;
+    private property <length> upcoming-maximum-width: max(root.upcoming-minimum-width, min(520px, root.available-width * 0.4));
+    private property <length> effective-upcoming-width: root.upcoming-width.clamp(root.upcoming-minimum-width, root.upcoming-maximum-width);
+    private property <length> upcoming-strip-width: 20px;
+    // What the right edge takes from the message area, handle included.
+    private property <length> desktop-upcoming-width: (root.upcoming-open ? root.effective-upcoming-width : root.upcoming-strip-width) + LayoutMetrics.divider-width;
     in property <bool> show-avatars: true;
     // Mail list as a table with sortable, resizable columns.
     in property <bool> mail-table: false;
@@ -137,6 +156,7 @@ export component MailView inherits FocusScope {
     private property <length> list-pane-maximum-width: max(
         LayoutMetrics.list-pane-width,
         root.available-width - root.desktop-sidebar-width - LayoutMetrics.divider-width - LayoutMetrics.detail-pane-min-width
+            - (root.single-pane ? 0px : root.desktop-upcoming-width)
     );
     private property <length> effective-list-pane-width: root.list-pane-width.clamp(
         LayoutMetrics.list-pane-width,
@@ -601,6 +621,58 @@ export component MailView inherits FocusScope {
                 }
                 select-email-text => { root.select-email-text(); }
             }
+            }
+
+            if root.active_view == "mail" && !root.single-pane && root.upcoming-open : WorkspacePaneResizeHandle {
+                trailing: true;
+                leading-width: root.effective-upcoming-width;
+                minimum-leading-width: root.upcoming-minimum-width;
+                maximum-leading-width: root.upcoming-maximum-width;
+                divider-color: root.border;
+                active-color: root.accent;
+                accessibility-label: @tr("Upcoming events width");
+                resizing(width) => { root.upcoming-width = width; }
+                resize-finished(width) => {
+                    root.upcoming-width = width;
+                    root.upcoming-width-committed(width);
+                }
+            }
+            if root.active_view == "mail" && !root.single-pane && root.upcoming-open : UpcomingPanel {
+                min-width: root.effective-upcoming-width;
+                preferred-width: root.effective-upcoming-width;
+                max-width: root.effective-upcoming-width;
+                horizontal-stretch: 0;
+                days: root.upcoming-days;
+                month-title: root.upcoming-month-title;
+                rows: root.upcoming-rows;
+                navigate-month(direction) => { root.upcoming-navigate-month(direction); }
+                select-date(date) => { root.upcoming-select-date(date); }
+                open-event(event) => { root.upcoming-open-event(event); }
+                close => { root.upcoming-open = false; }
+            }
+            // Closed, a thin strip at the right edge brings it back.
+            if root.active_view == "mail" && !root.single-pane && !root.upcoming-open : Rectangle {
+                min-width: root.upcoming-strip-width;
+                preferred-width: root.upcoming-strip-width;
+                max-width: root.upcoming-strip-width;
+                horizontal-stretch: 0;
+                background: AppTheme.surface;
+                accessible-role: button;
+                accessible-label: @tr("Show upcoming events");
+                accessible-action-default => { root.upcoming-open = true; }
+                Rectangle { width: LayoutMetrics.divider-width; background: root.border; }
+                Image {
+                    x: (parent.width - 14px) / 2;
+                    y: 12px;
+                    width: 14px;
+                    height: 14px;
+                    source: @image-url("../icons/lucide/outline/chevron-left.svg");
+                    colorize: strip-hit.has-hover ? AppTheme.accent : AppTheme.secondary;
+                }
+                strip-hit := TouchArea {
+                    mouse-cursor: pointer;
+                    clicked => { root.upcoming-open = true; }
+                }
             }
         }
 

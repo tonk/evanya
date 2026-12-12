@@ -1355,6 +1355,27 @@ pub(super) fn register_settings_preference_callbacks(
         }
     });
 
+    let state_for_mail_upcoming = Rc::clone(state);
+    let runtime_for_mail_upcoming = Rc::clone(runtime);
+    app.on_save_mail_upcoming_open(move |open| {
+        let core = state_for_mail_upcoming.borrow().core.clone();
+        if let Some(core) = core {
+            let _ = runtime_for_mail_upcoming
+                .block_on(core.update_settings(|settings| settings.mail_upcoming_open = open));
+        }
+    });
+
+    let state_for_mail_upcoming_width = Rc::clone(state);
+    let runtime_for_mail_upcoming_width = Rc::clone(runtime);
+    app.on_save_mail_upcoming_width(move |width| {
+        let width = evanya_core::models::normalized_mail_upcoming_width(width.round() as i64);
+        let core = state_for_mail_upcoming_width.borrow().core.clone();
+        if let Some(core) = core {
+            let _ = runtime_for_mail_upcoming_width
+                .block_on(core.update_settings(|settings| settings.mail_upcoming_width = width));
+        }
+    });
+
     let app_weak_for_nav = app.as_weak();
     let state_for_nav = Rc::clone(state);
     let runtime_for_nav = Rc::clone(runtime);
@@ -1375,7 +1396,8 @@ pub(super) fn register_settings_preference_callbacks(
         apply_nav_order(&app, &order);
         let core = state_for_nav.borrow().core.clone();
         if let Some(core) = core {
-            let _ = runtime_for_nav.block_on(core.update_settings(|settings| settings.nav_order = order));
+            let _ = runtime_for_nav
+                .block_on(core.update_settings(|settings| settings.nav_order = order));
         }
     });
 

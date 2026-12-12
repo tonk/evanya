@@ -1078,6 +1078,41 @@ fn states() -> Vec<State> {
             app.set_active_view("calendar".into());
             app.set_calendar_view_mode("agenda".into());
         }),
+        // The days ahead beside the message, under a small month, with titles
+        // that are too long for the panel.
+        state("mail upcoming events", |app| {
+            app.set_mail_upcoming_open(true);
+            app.set_calendar_month_title("October 2026".into());
+            let rows = [
+                (
+                    0,
+                    "Quarterly planning review with the whole platform team",
+                    "09:00 – 10:00",
+                ),
+                (1, "Design critique", "11:00 – 12:00"),
+            ]
+            .into_iter()
+            .flat_map(|(index, title, time)| {
+                [
+                    CalendarAgendaRow {
+                        key: format!("day-{index}").into(),
+                        kind: "day".into(),
+                        date_label: "Monday, October 19".into(),
+                        is_today: index == 0,
+                        ..Default::default()
+                    },
+                    CalendarAgendaRow {
+                        key: format!("event-{index}").into(),
+                        kind: "event".into(),
+                        time_label: time.into(),
+                        event: calendar_event(index + 1, title, index, 9 * 60),
+                        ..Default::default()
+                    },
+                ]
+            })
+            .collect();
+            app.set_calendar_upcoming_rows(model(rows));
+        }),
         state("calendar event editor", |app| {
             app.set_active_view("calendar".into());
             app.set_calendar_event_title("Quarterly planning review".into());

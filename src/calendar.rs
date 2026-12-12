@@ -391,7 +391,7 @@ pub(crate) fn refresh_calendar_events(
 const UPCOMING_DAYS: i64 = 14;
 
 /// From the start of today to the end of the upcoming days.
-fn upcoming_range_millis() -> Result<(i64, i64), String> {
+pub(crate) fn upcoming_range_millis() -> Result<(i64, i64), String> {
     let today = Local::now().date_naive();
     let local = |date: NaiveDate| {
         Local
