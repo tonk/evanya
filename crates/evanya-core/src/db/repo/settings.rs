@@ -39,6 +39,8 @@ mod tests {
         assert!(d.auto_advance);
         assert!(d.auto_labels_enabled);
         assert!(d.mark_read_on_open);
+        assert!(!d.check_for_updates);
+        assert_eq!(d.update_checked_at, 0);
         assert!(!d.load_remote_images);
         assert!(!d.monochrome_sidebar_icons);
         assert_eq!(d.app_icon, crate::models::AppIcon::Orange);
@@ -161,6 +163,7 @@ mod tests {
         assert_eq!(s.undo_send_seconds, 20);
         assert!(s.load_remote_images);
         assert!(s.mark_read_on_open);
+        assert!(!s.check_for_updates);
         assert!(!s.monochrome_sidebar_icons);
         assert_eq!(s.app_icon, crate::models::AppIcon::Orange);
         assert!(s.show_avatars);

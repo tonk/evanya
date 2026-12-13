@@ -94,6 +94,7 @@ mod text_links;
 mod theme;
 mod ui_dispatch;
 mod ui_message;
+mod update_check;
 mod window_chrome;
 mod window_controller;
 
@@ -5224,6 +5225,9 @@ pub fn run(platform: PlatformContext) -> Result<(), Box<dyn std::error::Error>> 
 
                     if let Some(settings) = settings.as_ref() {
                         apply_settings(&app, settings);
+                        if settings.check_for_updates {
+                            update_check::run(&app, core.clone(), startup_runtime.handle(), true);
+                        }
                         #[cfg(any(mobile, feature = "flatpak"))]
                         app.set_close_to_tray(false);
                         if let Some(tray) =

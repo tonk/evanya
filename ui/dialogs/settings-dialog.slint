@@ -412,6 +412,10 @@ export component SettingsDialog inherits Rectangle {
     in-out property <string> notification_scope: "important";
     in-out property <int> sync_interval_minutes: 5;
     in-out property <bool> mark_read_on_open: true;
+    in-out property <bool> check_for_updates: false;
+    in property <bool> update_check_available: false;
+    in property <string> update_status: "";
+    in property <string> update_latest: "";
     in-out property <bool> collect_outgoing_contacts: true;
     in-out property <bool> collect_incoming_contacts: false;
     in-out property <bool> contact_suggest_all_accounts: false;
@@ -573,6 +577,8 @@ export component SettingsDialog inherits Rectangle {
     callback save_notification_settings(bool, bool, string);
     callback save_sync_interval(int);
     callback save_mark_read_on_open(bool);
+    callback save_check_for_updates(bool);
+    callback check_for_updates_now();
     callback save_contact_discovery_settings(bool, bool, bool, bool);
     callback clear_contact_suggestions() -> bool;
     callback set_close_to_tray(bool);
@@ -3065,6 +3071,66 @@ export component SettingsDialog inherits Rectangle {
                                     font-size: TypeScale.caption;
                                     horizontal-alignment: center;
                                     vertical-alignment: center;
+                                }
+                            }
+
+                            if root.update_check_available : Rectangle {
+                                height: updates-box.preferred-height;
+                                background: root.surface;
+                                border-radius: 8px;
+                                border-width: 1px;
+                                border-color: root.border-subtle;
+                                updates-box := VerticalBox {
+                                    padding-top: 15px;
+                                    padding-right: 20px;
+                                    padding-bottom: 15px;
+                                    padding-left: 20px;
+                                    spacing: 8px;
+                                    Text { text: @tr("Updates"); color: root.heading; font-size: TypeScale.subtitle; font-weight: 700; wrap: word-wrap; }
+                                    SettingsSwitchRow {
+                                        compact: root.compact;
+                                        title: @tr("Check for updates automatically");
+                                        description: @tr("Once a day, ask GitHub whether a newer release exists. Nothing is downloaded or installed, and nothing about you or your mail is sent. Off by default.");
+                                        checked: root.check_for_updates;
+                                        title-color: root.body-text;
+                                        description-color: root.faint-text;
+                                        toggled(checked) => {
+                                            root.check_for_updates = checked;
+                                            root.save_check_for_updates(checked);
+                                        }
+                                    }
+                                    Rectangle { height: 1px; background: root.border-subtle; }
+                                    HorizontalBox {
+                                        padding: 0px;
+                                        spacing: 12px;
+                                        Button {
+                                            text: @tr("Check now");
+                                            enabled: root.update_status != "checking";
+                                            clicked => { root.check_for_updates_now(); }
+                                        }
+                                        Text {
+                                            horizontal-stretch: 1;
+                                            vertical-alignment: center;
+                                            wrap: word-wrap;
+                                            font-size: TypeScale.secondary;
+                                            color: root.update_status == "available" ? root.accent : root.faint-text;
+                                            text: root.update_status == "checking" ? @tr("Checking…")
+                                                : root.update_status == "current" ? @tr("You have the latest version.")
+                                                : root.update_status == "available" ? @tr("Version {} is available.", root.update_latest)
+                                                : root.update_status == "failed" ? @tr("Could not check for updates.")
+                                                : "";
+                                        }
+                                    }
+                                    if root.update_status == "available" : SettingsLinkRow {
+                                        text: @tr("View the release");
+                                        description: @tr("Opens the releases page on GitHub");
+                                        icon: @image-url("../icons/lucide/outline/code.svg");
+                                        accent: root.accent;
+                                        body-text: root.body-text;
+                                        muted-text: root.faint-text;
+                                        hover-background: root.accent-soft;
+                                        clicked => { root.open-link("https://github.com/tonk/evanya/releases"); }
+                                    }
                                 }
                             }
 

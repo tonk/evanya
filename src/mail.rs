@@ -1414,6 +1414,24 @@ impl CoreMailSource {
             .map_err(|e| e.to_string())
     }
 
+    pub async fn set_check_for_updates(&self, enabled: bool) -> Result<(), String> {
+        let mut settings = self.load_settings().await?;
+        settings.check_for_updates = enabled;
+        self.core
+            .set_settings(settings)
+            .await
+            .map_err(|error| error.to_string())
+    }
+
+    pub async fn record_update_check(&self, at_ms: i64) -> Result<(), String> {
+        let mut settings = self.load_settings().await?;
+        settings.update_checked_at = at_ms;
+        self.core
+            .set_settings(settings)
+            .await
+            .map_err(|error| error.to_string())
+    }
+
     pub async fn set_mark_read_on_open(&self, enabled: bool) -> Result<(), String> {
         let mut settings = self.load_settings().await?;
         settings.mark_read_on_open = enabled;

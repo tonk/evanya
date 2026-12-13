@@ -289,6 +289,56 @@ pub(super) fn register_settings_preference_callbacks(
     });
 
     let app_weak = app.as_weak();
+    let state_for_update_check = Rc::clone(state);
+    let runtime_for_update_check = Rc::clone(runtime);
+    app.on_save_check_for_updates(move |enabled| {
+        let Some(app) = app_weak.upgrade() else {
+            return;
+        };
+        if !crate::update_check::supported() {
+            app.set_check_for_updates(false);
+            return;
+        }
+        let Some(core) = state_for_update_check.borrow().core.clone() else {
+            app.set_sync_status(UiMessage::plain(
+                "Update check preference updated for this session.",
+            ));
+            return;
+        };
+        match runtime_for_update_check.block_on(core.set_check_for_updates(enabled)) {
+            Ok(()) => {
+                if enabled {
+                    // Never checked before, so this one runs at once.
+                    crate::update_check::run(&app, core, runtime_for_update_check.handle(), true);
+                } else {
+                    app.set_update_status("".into());
+                    app.set_update_latest("".into());
+                }
+            }
+            Err(error) => {
+                app.set_check_for_updates(!enabled);
+                app.set_sync_status(UiMessage::detail(
+                    "Could not save update check preference: {}",
+                    error,
+                ));
+            }
+        }
+    });
+
+    let app_weak = app.as_weak();
+    let state_for_update_now = Rc::clone(state);
+    let runtime_for_update_now = Rc::clone(runtime);
+    app.on_check_for_updates_now(move || {
+        let Some(app) = app_weak.upgrade() else {
+            return;
+        };
+        let Some(core) = state_for_update_now.borrow().core.clone() else {
+            return;
+        };
+        crate::update_check::run(&app, core, runtime_for_update_now.handle(), false);
+    });
+
+    let app_weak = app.as_weak();
     let state_for_read_on_open = Rc::clone(state);
     let runtime_for_read_on_open = Rc::clone(runtime);
     app.on_save_mark_read_on_open(move |enabled| {

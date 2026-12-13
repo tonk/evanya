@@ -2379,6 +2379,15 @@ pub struct Settings {
     /// closed. Disabled by default so close retains normal desktop semantics.
     #[serde(default)]
     pub close_to_tray: bool,
+    /// Ask GitHub once a day whether a newer release exists. Off by default:
+    /// it is the only connection Evanya makes that is not to a mail, calendar
+    /// or contacts server the user configured.
+    #[serde(default)]
+    pub check_for_updates: bool,
+    /// When the last update check ran (ms epoch; 0 = never). Keeps the
+    /// automatic check to once a day across restarts.
+    #[serde(default)]
+    pub update_checked_at: i64,
     /// After archiving from a conversation, open the next thread (vs. back to list).
     #[serde(default = "default_true")]
     pub auto_advance: bool,
@@ -2753,6 +2762,8 @@ impl Default for Settings {
             undo_send_seconds: 10,
             load_remote_images: false,
             mark_read_on_open: true,
+            check_for_updates: false,
+            update_checked_at: 0,
             download_directory: String::new(),
             ai_base_url: default_ai_base_url(),
             ai_model_instant: default_ai_model(),

@@ -254,6 +254,8 @@ export global I18n {
         if (key == "Message-opening preference updated for this session.") { return @tr("Message-opening preference updated for this session."); }
         if (key == "Message-opening preference saved.") { return @tr("Message-opening preference saved."); }
         if (key == "Could not save message-opening preference: {}") { return @tr("Could not save message-opening preference: {}", argument); }
+        if (key == "Update check preference updated for this session.") { return @tr("Update check preference updated for this session."); }
+        if (key == "Could not save update check preference: {}") { return @tr("Could not save update check preference: {}", argument); }
         if (key == "Contact suggestion preferences are active for this session.") { return @tr("Contact suggestion preferences are active for this session."); }
         if (key == "Contact suggestion preferences saved.") { return @tr("Contact suggestion preferences saved."); }
         if (key == "Could not save contact suggestion preferences: {}") { return @tr("Could not save contact suggestion preferences: {}", argument); }
@@ -829,6 +831,8 @@ export component AppWindow inherits Window {
     callback save_notification_settings(bool, bool, string);
     callback save_sync_interval(int);
     callback save_mark_read_on_open(bool);
+    callback save_check_for_updates(bool);
+    callback check_for_updates_now();
     callback save_contact_discovery_settings(bool, bool, bool, bool);
     callback clear_contact_suggestions() -> bool;
     callback set_close_to_tray(bool);
@@ -1297,6 +1301,11 @@ export component AppWindow inherits Window {
     in-out property <string> notification_scope: "important";
     in-out property <int> sync_interval_minutes: 5;
     in-out property <bool> mark_read_on_open: true;
+    in-out property <bool> check_for_updates: false;
+    in property <bool> update_check_available: false;
+    // "", "checking", "current", "available" or "failed".
+    in property <string> update_status: "";
+    in property <string> update_latest: "";
     in-out property <bool> collect_outgoing_contacts: true;
     in-out property <bool> collect_incoming_contacts: false;
     in-out property <bool> contact_suggest_all_accounts: false;
@@ -2495,6 +2504,10 @@ export component AppWindow inherits Window {
             notification_scope <=> root.notification_scope;
             sync_interval_minutes <=> root.sync_interval_minutes;
             mark_read_on_open <=> root.mark_read_on_open;
+            check_for_updates <=> root.check_for_updates;
+            update_check_available: root.update_check_available;
+            update_status: root.update_status;
+            update_latest: root.update_latest;
             collect_outgoing_contacts <=> root.collect_outgoing_contacts;
             collect_incoming_contacts <=> root.collect_incoming_contacts;
             contact_suggest_all_accounts <=> root.contact_suggest_all_accounts;
@@ -2616,6 +2629,8 @@ export component AppWindow inherits Window {
             }
             save_sync_interval(minutes) => { root.save_sync_interval(minutes); }
             save_mark_read_on_open(enabled) => { root.save_mark_read_on_open(enabled); }
+            save_check_for_updates(enabled) => { root.save_check_for_updates(enabled); }
+            check_for_updates_now() => { root.check_for_updates_now(); }
             save_group_mail_by_date(enabled) => { root.save_group_mail_by_date(enabled); }
             save_conversation_view(enabled) => { root.save_conversation_view(enabled); }
             save_compose_plain_text(enabled) => { root.save_compose_plain_text(enabled); }
