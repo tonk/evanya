@@ -225,8 +225,14 @@ fn css_tokens_excessive(parser: &mut cssparser::Parser<'_>, depth: usize) -> boo
     if depth > 64 {
         return true;
     }
+    // Word/Outlook emit identifiers such as `mso-list-id:1611627008`. These
+    // are inert, so numbers in an `mso-*` declaration say nothing about layout.
+    let mut in_mso = false;
     while let Ok(token) = parser.next() {
         match token {
+            CssToken::Ident(name) => in_mso = name.len() > 4 && name[..4].eq_ignore_ascii_case("mso-"),
+            CssToken::Semicolon => in_mso = false,
+            CssToken::Number { .. } | CssToken::Dimension { .. } if in_mso => {}
             // Bound numeric magnitude, not decimal precision or digits in URLs,
             // selectors, comments, strings, and colors. Marketing generators
             // routinely emit widths such as 172.89473684210526px.
@@ -460,6 +466,7 @@ mod tests {
             "background:url('https://example.test/12345678901234567890.png')",
             "content:'12345678901234567890'; /* ((([[[ 999999999999999 */",
             "max-width:NaNpx;padding:auto;font-size:max(16px,1rem)",
+            "@list l0 {mso-list-id:1611627008; mso-list-template-ids:849913672;}",
         ] {
             assert!(!excessive_css(css), "{css}");
         }
