@@ -653,6 +653,13 @@ export component MailReadingPane inherits FocusScope {
         if !root.source_mode { EmailReader.raw-mode = false; }
     }
 
+    // The labels popup, as the toolbar button opens it.
+    public function open-label-picker() {
+        root.label-search-query = "";
+        root.search-mail-labels("");
+        label-popup.show();
+    }
+
     public function focus-content() {
         if root.source_mode { source-editor.focus(); }
         else if root.text_mode { plain-text-editor.focus(); }

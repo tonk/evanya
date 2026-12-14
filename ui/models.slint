@@ -248,6 +248,9 @@ export global MailListNavigation {
     // Ids of the shown messages from one id to another, both included, in
     // list order whichever comes first.
     pure callback range([MailListEntry], int, int) -> [int];
+    // What a ribbon action points at: the first checked message, else the
+    // open one. The id is -1 when neither exists.
+    pure callback action-target([MailListEntry]) -> MailNavigationTarget;
 }
 
 export struct MailProfileRow {

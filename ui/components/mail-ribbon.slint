@@ -183,6 +183,8 @@ export component MailRibbon inherits Rectangle {
     callback message-action(string);
     callback sync;
     callback undo;
+    callback move-to;
+    callback labels;
     callback open-settings(string);
     callback toggle-reading-pane;
     callback toggle-folder-pane;
@@ -262,6 +264,13 @@ export component MailRibbon inherits Rectangle {
                 clicked => { root.message-action("archive"); }
             }
             RibbonButton {
+                icon: @image-url("../icons/lucide/outline/file-directory.svg");
+                text: @tr("Move to");
+                tooltip: @tr("Move the selected messages to another folder");
+                enabled: root.can-act;
+                clicked => { root.move-to(); }
+            }
+            RibbonButton {
                 icon: @image-url("../icons/lucide/outline/alert.svg");
                 text: @tr("Junk");
                 tooltip: @tr("Report the selected messages as junk");
@@ -303,6 +312,13 @@ export component MailRibbon inherits Rectangle {
                 button-width: 70px;
                 enabled: root.has-selected && !root.selected-draft;
                 clicked => { root.message-action(root.selected-unread ? "mark_read" : "mark_unread"); }
+            }
+            RibbonButton {
+                icon: @image-url("../icons/lucide/filled/tag.svg");
+                text: @tr("Labels");
+                tooltip: @tr("Choose the labels of this message");
+                enabled: root.has-selected && !root.selected-draft;
+                clicked => { root.labels(); }
             }
             RibbonButton {
                 icon: root.selected-starred ? @image-url("../icons/lucide/filled/star.svg") : @image-url("../icons/lucide/outline/star.svg");

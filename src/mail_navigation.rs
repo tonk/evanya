@@ -73,6 +73,15 @@ pub(super) fn target(
     }
 }
 
+/// The first checked message in list order, else the open one.
+pub(super) fn action_target(entries: ModelRc<MailListEntry>) -> MailNavigationTarget {
+    let checked = (0..entries.row_count())
+        .filter_map(|index| entries.row_data(index))
+        .find(|entry| !entry.is_header && entry.show_row && entry.email.checked)
+        .map(|entry| entry.email.id);
+    target(entries, checked.unwrap_or(-1), "current".into(), 1)
+}
+
 /// Ids of the shown messages between two ids, both included, in list order.
 /// An id that is not shown gives an empty range.
 pub(super) fn range(entries: ModelRc<MailListEntry>, from_id: i32, to_id: i32) -> ModelRc<i32> {
@@ -173,5 +182,26 @@ mod tests {
         assert_eq!(ids(4, 4), vec![4]);
         assert!(ids(3, 5).is_empty());
         assert!(ids(9, 5).is_empty());
+    }
+
+    #[test]
+    fn action_target_prefers_the_first_checked_message_over_the_open_one() {
+        let message = |id, checked, selected| MailListEntry {
+            show_row: true,
+            email: crate::EmailRow {
+                id,
+                checked,
+                selected,
+                ..Default::default()
+            },
+            ..Default::default()
+        };
+        let rows = |entries| ModelRc::new(slint::VecModel::from(entries));
+        let both = rows(vec![message(1, false, true), message(2, true, false), message(3, true, false)]);
+        assert_eq!(action_target(both).id, 2);
+        let open_only = rows(vec![message(1, false, false), message(2, false, true)]);
+        assert_eq!(action_target(open_only).id, 2);
+        let none = rows(vec![message(1, false, false)]);
+        assert_eq!(action_target(none).id, 1);
     }
 }

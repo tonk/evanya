@@ -238,6 +238,11 @@ export component MailView inherits FocusScope {
         }
     }
 
+    public function open-label-picker() {
+        if root.single-pane { compact-reading-pane.open-label-picker(); }
+        else { desktop-reading-pane.open-label-picker(); }
+    }
+
     public function focus-list(show-focus: bool) {
         if root.single-pane { compact-list-pane.focus-list(show-focus); }
         else { desktop-list-pane.focus-list(show-focus); }

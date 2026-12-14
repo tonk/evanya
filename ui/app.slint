@@ -21,7 +21,7 @@ import { Button } from "components/button.slint";
 import { LoadingSkeletonBlock } from "components/loading-skeleton.slint";
 import { StatusBar } from "components/status-bar.slint";
 import { MailRibbon } from "components/mail-ribbon.slint";
-import { EmailReader, MailUndo } from "models.slint";
+import { EmailReader, MailListNavigation, MailUndo } from "models.slint";
 export { SyncStatusLine } from "components/status-bar.slint";
 import { SyncStatusLine } from "components/status-bar.slint";
 import { AccountRow, CalendarAgendaRow, CalendarAgendaFilterRow, CalendarDay, CalendarEventRow, CalendarSourceRow, CalendarWeekDay, ComposeAttachment, ComposeContact, ParkedComposeRow, ComposeEditorTile, ContactSidebarRow, ContactRow, ContactSyncState, ContactValueRow, EmailLink, EmailRow, EmailTemplateRow, EmailTile, LocalizedMessage, MailListEntry, MailProfileRow, ProfileMemberRow, SidebarRow, MailLabelRow, SpellLanguageRow, StorageUsageRow, SubscriptionRow, FontChoice, TableColumn, TableColumnChoice, ThreadMessageRow, RecipientRow, AreaFontRow } from "models.slint";
@@ -1848,6 +1848,16 @@ export component AppWindow inherits Window {
             }
             sync => { root.sync_mail(); }
             undo => { MailUndo.undo(); }
+            move-to => {
+                let target = MailListNavigation.action-target(root.mail_list_entries);
+                if target.id >= 0 {
+                    root.move_picker_message_id = target.id;
+                    root.move_picker_account_id = root.mail_list_entries[target.entry_index].email.account_id;
+                    root.prepare_move_targets("");
+                    root.move_picker_open = true;
+                }
+            }
+            labels => { mail-view.open-label-picker(); }
             reading-pane-bottom: root.reading_pane_position == "bottom";
             folder-pane-open: !root.mail_sidebar_collapsed;
             table-layout: root.mail_list_layout == "table";
@@ -1899,7 +1909,7 @@ export component AppWindow inherits Window {
             }
         }
 
-        MailView {
+        mail-view := MailView {
             upcoming-days: root.calendar_month_days;
             upcoming-month-title: root.calendar_month_title;
             upcoming-rows: root.calendar_upcoming_rows;

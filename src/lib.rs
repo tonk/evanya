@@ -1873,6 +1873,8 @@ pub fn run(platform: PlatformContext) -> Result<(), Box<dyn std::error::Error>> 
         .on_target(mail_navigation::target);
     app.global::<MailListNavigation>()
         .on_range(mail_navigation::range);
+    app.global::<MailListNavigation>()
+        .on_action_target(mail_navigation::action_target);
     app.global::<KeyboardKeys>().on_chord(keyboard_keys::chord);
     emoji_catalog::install(&app);
     if let Some(width) = startup_presentation.workspace_list_pane_width {
