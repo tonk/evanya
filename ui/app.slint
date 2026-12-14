@@ -20,6 +20,8 @@ import { AppTheme, LayoutMetrics } from "design-system.slint";
 import { Button } from "components/button.slint";
 import { LoadingSkeletonBlock } from "components/loading-skeleton.slint";
 import { StatusBar } from "components/status-bar.slint";
+import { MailRibbon } from "components/mail-ribbon.slint";
+import { EmailReader, MailUndo } from "models.slint";
 export { SyncStatusLine } from "components/status-bar.slint";
 import { SyncStatusLine } from "components/status-bar.slint";
 import { AccountRow, CalendarAgendaRow, CalendarAgendaFilterRow, CalendarDay, CalendarEventRow, CalendarSourceRow, CalendarWeekDay, ComposeAttachment, ComposeContact, ParkedComposeRow, ComposeEditorTile, ContactSidebarRow, ContactRow, ContactSyncState, ContactValueRow, EmailLink, EmailRow, EmailTemplateRow, EmailTile, LocalizedMessage, MailListEntry, MailProfileRow, ProfileMemberRow, SidebarRow, MailLabelRow, SpellLanguageRow, StorageUsageRow, SubscriptionRow, FontChoice, TableColumn, TableColumnChoice, ThreadMessageRow, RecipientRow, AreaFontRow } from "models.slint";
@@ -767,6 +769,7 @@ export component AppWindow inherits Window {
     callback save_avatar_visibility(bool);
     callback save_show_tabs(bool);
     callback save_show_status_bar(bool);
+    callback save_show_ribbon(bool);
     callback save_folder_unread_counts(bool);
     callback save_tray_unread_mark(bool);
     callback save_start_maximized(bool);
@@ -1249,6 +1252,7 @@ export component AppWindow inherits Window {
     in-out property <bool> show_tabs: true;
     // The status line along the bottom of the window, with sync progress.
     in-out property <bool> show_status_bar: true;
+    in-out property <bool> show_ribbon: false;
     // Unread counts beside every folder in the sidebar.
     in-out property <bool> show_folder_unread_counts: false;
     // A red dot on the tray icon while the inbox has unread mail.
@@ -1495,6 +1499,9 @@ export component AppWindow inherits Window {
     private property <length> content-width: root.width - root.safe-area-insets.left - root.safe-area-insets.right;
     private property <bool> status-bar-shown: root.show_status_bar && root.has-mail && !root.compact-layout;
     private property <length> status-bar-height: root.status-bar-shown ? 22px : 0px;
+    // The ribbon needs the room of a desktop window; a narrow one keeps the toolbars.
+    private property <bool> ribbon-shown: root.show_ribbon && root.has-mail && !root.compact-layout && root.active_view == "mail";
+    private property <length> ribbon-height: root.ribbon-shown ? 96px : 0px;
     private property <length> content-height: root.height - root.content-y - root.safe-area-insets.bottom - root.status-bar-height;
     // Linux draws the whole frame, so it also provides the resize border and
     // window outline that the window manager would otherwise draw.
@@ -1815,6 +1822,83 @@ export component AppWindow inherits Window {
             available-width: parent.width;
             available-height: parent.height;
 
+        if root.ribbon-shown : MailRibbon {
+            x: 0px;
+            y: 0px;
+            // Above the mailbox, so a tooltip reaches over it.
+            z: 100;
+            width: parent.width;
+            has-selected: root.has_selected;
+            has-checked: root.mail_selection_count > 0;
+            selected-unread: root.selected_unread;
+            selected-starred: root.selected_starred;
+            selected-draft: root.selected_is_draft;
+            trash-view: root.trash_view;
+            can-send: LocalMailUi.can-send;
+            local-mail: LocalMailUi.selected;
+            syncing: root.sync_in_progress;
+            compose => { root.open_compose(); }
+            compose-action(action) => { root.compose_message_action(action); }
+            message-action(action) => {
+                if root.mail_selection_count > 0 && (action == "archive" || action == "spam" || action == "trash" || action == "delete_permanently") {
+                    root.bulk_message_action(action);
+                } else {
+                    root.message_action(action);
+                }
+            }
+            sync => { root.sync_mail(); }
+            undo => { MailUndo.undo(); }
+            reading-pane-bottom: root.reading_pane_position == "bottom";
+            folder-pane-open: !root.mail_sidebar_collapsed;
+            table-layout: root.mail_list_layout == "table";
+            conversations: root.conversation_view;
+            group-by-date: root.group_mail_by_date;
+            sort-key: root.mail_sort;
+            text-mode: root.text_mode;
+            source-mode: root.source_mode;
+            theme-mode: root.theme_mode;
+            open-settings(tab) => {
+                root.settings_tab = tab;
+                root.settings_open = true;
+            }
+            toggle-reading-pane => {
+                root.reading_pane_position = root.reading_pane_position == "bottom" ? "right" : "bottom";
+                root.save_reading_pane_position(root.reading_pane_position);
+            }
+            toggle-folder-pane => { root.mail_sidebar_collapsed = !root.mail_sidebar_collapsed; }
+            toggle-table-layout => {
+                root.mail_list_layout = root.mail_list_layout == "table" ? "cards" : "table";
+                root.save_mail_list_layout(root.mail_list_layout);
+            }
+            toggle-conversations => {
+                root.conversation_view = !root.conversation_view;
+                root.save_conversation_view(root.conversation_view);
+            }
+            toggle-group-by-date => {
+                root.group_mail_by_date = !root.group_mail_by_date;
+                root.save_group_mail_by_date(root.group_mail_by_date);
+            }
+            sort(key) => { root.sort_mail_list(key); }
+            toggle-text-mode => {
+                root.text_mode = !root.text_mode;
+                if root.text_mode { root.source_mode = false; EmailReader.reader-mode = false; }
+            }
+            toggle-source-mode => {
+                if root.source_mode && !EmailReader.raw-mode {
+                    root.source_mode = false;
+                } else {
+                    EmailReader.raw-mode = false;
+                    root.source_mode = true;
+                    root.text_mode = false;
+                    EmailReader.reader-mode = false;
+                }
+            }
+            cycle-theme => {
+                root.theme_mode = root.theme_mode == "system" ? "light" : root.theme_mode == "light" ? "dark" : "system";
+                root.save_theme(root.theme_mode);
+            }
+        }
+
         MailView {
             upcoming-days: root.calendar_month_days;
             upcoming-month-title: root.calendar_month_title;
@@ -1838,9 +1922,9 @@ export component AppWindow inherits Window {
             folders-open <=> root.mail-folders-open;
             loading: !root.startup_hydrated || root.mail_page_loading;
             x: 0px;
-            y: 0px;
+            y: root.ribbon-height;
             width: parent.width;
-            height: parent.height;
+            height: parent.height - root.ribbon-height;
             available-width: parent.width;
             compact: root.compact-layout;
             layout-mode: root.workspace_layout;
@@ -2464,6 +2548,7 @@ export component AppWindow inherits Window {
             show_avatars <=> root.show_avatars;
             show_tabs <=> root.show_tabs;
             show_status_bar <=> root.show_status_bar;
+            show_ribbon <=> root.show_ribbon;
             show_folder_unread_counts <=> root.show_folder_unread_counts;
             tray_unread_mark <=> root.tray_unread_mark;
             start_maximized <=> root.start_maximized;
@@ -2590,6 +2675,7 @@ export component AppWindow inherits Window {
             save_avatar_visibility(enabled) => { root.save_avatar_visibility(enabled); }
             save_show_tabs(enabled) => { root.save_show_tabs(enabled); }
             save_show_status_bar(enabled) => { root.save_show_status_bar(enabled); }
+            save_show_ribbon(enabled) => { root.save_show_ribbon(enabled); }
             save_folder_unread_counts(enabled) => { root.save_folder_unread_counts(enabled); }
             save_tray_unread_mark(enabled) => { root.save_tray_unread_mark(enabled); }
             save_start_maximized(enabled) => { root.save_start_maximized(enabled); }

@@ -699,6 +699,7 @@ pub(super) fn account_backup_value(
                 "showAvatars": settings.show_avatars,
                 "showTabs": settings.show_tabs,
                 "showStatusBar": settings.show_status_bar,
+                "showRibbon": settings.show_ribbon,
                 "showFolderUnreadCounts": settings.show_folder_unread_counts,
                 "trayUnreadMark": settings.tray_unread_mark,
                 "startMaximized": settings.start_maximized,
@@ -872,6 +873,12 @@ pub(super) fn restore_account_backup(
                 .and_then(|value| value.as_bool())
             {
                 settings.show_status_bar = enabled;
+            }
+            if let Some(enabled) = preferences
+                .get("showRibbon")
+                .and_then(|value| value.as_bool())
+            {
+                settings.show_ribbon = enabled;
             }
             if let Some(enabled) = preferences
                 .get("showFolderUnreadCounts")
@@ -2252,6 +2259,7 @@ pub(super) fn register_data_management_callbacks(
                     app.set_show_avatars(true);
                     app.set_show_tabs(true);
                     app.set_show_status_bar(true);
+                    app.set_show_ribbon(false);
                     crate::mail::set_folder_unread_counts(false);
                     crate::mail::set_folder_layout(&[], &[]);
                     app.set_show_folder_unread_counts(false);

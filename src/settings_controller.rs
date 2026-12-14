@@ -804,6 +804,16 @@ pub(super) fn register_settings_preference_callbacks(
         }
     });
 
+    let state_for_ribbon = Rc::clone(state);
+    let runtime_for_ribbon = Rc::clone(runtime);
+    app.on_save_show_ribbon(move |enabled| {
+        let core = state_for_ribbon.borrow().core.clone();
+        if let Some(core) = core {
+            let _ = runtime_for_ribbon
+                .block_on(core.update_settings(|settings| settings.show_ribbon = enabled));
+        }
+    });
+
     let app_weak = app.as_weak();
     let state_for_grouping = Rc::clone(state);
     let runtime_for_grouping = Rc::clone(runtime);

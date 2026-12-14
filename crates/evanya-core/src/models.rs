@@ -2150,6 +2150,10 @@ pub struct Settings {
     /// of mail synchronization.
     #[serde(default = "default_true")]
     pub show_status_bar: bool,
+    /// Show a ribbon with the everyday mail actions above the mail view.
+    /// Off by default; the toolbar in the reading pane stays either way.
+    #[serde(default)]
+    pub show_ribbon: bool,
     /// Show the number of unread messages beside every folder in the
     /// sidebar, not only beside Inbox, Starred and Drafts.
     #[serde(default)]
@@ -2717,6 +2721,7 @@ impl Default for Settings {
             group_mail_by_date: true,
             show_tabs: true,
             show_status_bar: true,
+            show_ribbon: false,
             show_folder_unread_counts: false,
             favorite_folders: Vec::new(),
             folder_order: Vec::new(),

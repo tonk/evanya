@@ -924,6 +924,7 @@ pub(crate) fn apply_presentation(app: &AppWindow, settings: &Settings) {
     app.set_group_mail_by_date(settings.group_mail_by_date);
     app.set_show_tabs(settings.show_tabs);
     app.set_show_status_bar(settings.show_status_bar);
+    app.set_show_ribbon(settings.show_ribbon);
     crate::mail::set_folder_unread_counts(settings.show_folder_unread_counts);
     crate::mail::set_folder_layout(&settings.favorite_folders, &settings.folder_order);
     app.set_show_folder_unread_counts(settings.show_folder_unread_counts);

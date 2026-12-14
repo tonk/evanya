@@ -47,6 +47,7 @@ mod tests {
         assert!(d.show_avatars);
         assert!(d.group_mail_by_date);
         assert!(d.show_tabs);
+        assert!(!d.show_ribbon);
         assert!(d.conversation_view);
         assert!(d.collect_outgoing_contacts);
         assert!(!d.collect_incoming_contacts);

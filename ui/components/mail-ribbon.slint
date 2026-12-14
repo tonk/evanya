@@ -1,0 +1,486 @@
+import { AppTheme } from "../design-system.slint";
+import { TypeScale } from "../typography.slint";
+import { FocusVisibleScope } from "focus-visible-scope.slint";
+
+// One large ribbon button: an icon above a label.
+component RibbonButton inherits Rectangle {
+    in property <image> icon;
+    in property <string> text;
+    in property <string> tooltip;
+    in property <bool> enabled: true;
+    in property <bool> active: false;
+    in property <bool> primary: false;
+    in property <length> button-width: 58px;
+    callback clicked;
+
+    width: root.button-width;
+    border-radius: 4px;
+    border-width: keyboard.focus-visible ? 2px : 0px;
+    border-color: AppTheme.accent;
+    background: !root.enabled ? transparent
+        : area.pressed ? AppTheme.muted-control-bg
+        : area.has-hover ? AppTheme.muted-control-bg.mix(AppTheme.surface, 0.5)
+        : root.active ? AppTheme.accent-soft : transparent;
+    opacity: root.enabled ? 1 : 0.4;
+    forward-focus: keyboard;
+    accessible-role: button;
+    accessible-label: root.text;
+    accessible-enabled: root.enabled;
+    accessible-action-default => { if root.enabled { root.clicked(); } }
+
+    VerticalLayout {
+        padding-top: 6px;
+        padding-bottom: 4px;
+        spacing: 4px;
+        alignment: center;
+        Image {
+            source: root.icon;
+            width: 22px;
+            height: 22px;
+            horizontal-alignment: center;
+            colorize: root.primary || root.active ? AppTheme.accent : AppTheme.body;
+            accessible-role: none;
+        }
+        Text {
+            text: root.text;
+            color: AppTheme.body;
+            font-size: TypeScale.caption;
+            horizontal-alignment: center;
+            overflow: elide;
+            accessible-role: none;
+        }
+    }
+
+    keyboard := FocusVisibleScope {
+        enabled: root.enabled;
+        accessible-role: none;
+        key-pressed(event) => {
+            if event.text == Key.Return || event.text == Key.Space { root.clicked(); return accept; }
+            reject
+        }
+    }
+    area := TouchArea {
+        enabled: root.enabled;
+        mouse-cursor: pointer;
+        clicked => { keyboard.focus(); keyboard.pointer-activated(); root.clicked(); }
+    }
+
+    // Drawn in the scene rather than as a native popup, as IconButton does;
+    // some compositors do not present popups consistently.
+    Rectangle {
+        visible: root.tooltip != "" && (area.has-hover || keyboard.focus-visible);
+        x: max(4px - root.absolute-position.x, (parent.width - self.width) / 2);
+        y: parent.height + 2px;
+        width: tooltip-label.preferred-width + 16px;
+        height: 28px;
+        border-radius: 5px;
+        background: #292929;
+        z: 10000;
+
+        tooltip-label := Text {
+            text: root.tooltip;
+            color: white;
+            font-size: TypeScale.secondary;
+            horizontal-alignment: center;
+            vertical-alignment: center;
+        }
+    }
+}
+
+// A tab of the strip.
+component RibbonTab inherits Rectangle {
+    in property <string> text;
+    in property <bool> active;
+    callback clicked;
+
+    width: label.preferred-width + 24px;
+    height: 24px;
+    background: area.has-hover && !root.active ? AppTheme.muted-control-bg.mix(AppTheme.surface, 0.5) : transparent;
+    border-radius: 4px;
+    accessible-role: tab;
+    accessible-label: root.text;
+    accessible-checked: root.active;
+    accessible-action-default => { root.clicked(); }
+
+    label := Text {
+        text: root.text;
+        color: root.active ? AppTheme.accent : AppTheme.body;
+        font-size: TypeScale.secondary;
+        font-weight: root.active ? 600 : 400;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+        accessible-role: none;
+    }
+    Rectangle {
+        visible: root.active;
+        y: parent.height - 2px;
+        height: 2px;
+        background: AppTheme.accent;
+    }
+    area := TouchArea {
+        mouse-cursor: pointer;
+        clicked => { root.clicked(); }
+    }
+}
+
+// A named group of buttons, set off from the next by a rule.
+component RibbonGroup inherits Rectangle {
+    in property <string> title;
+    width: content.preferred-width + 12px;
+
+    content := HorizontalLayout {
+        x: 6px;
+        spacing: 2px;
+        padding-top: 4px;
+        padding-bottom: 16px;
+        @children
+    }
+    Text {
+        y: parent.height - self.height - 2px;
+        width: parent.width;
+        text: root.title;
+        color: AppTheme.muted;
+        font-size: TypeScale.micro;
+        horizontal-alignment: center;
+        overflow: elide;
+        accessible-role: none;
+    }
+    Rectangle {
+        x: parent.width - 1px;
+        y: 6px;
+        width: 1px;
+        height: parent.height - 12px;
+        background: AppTheme.border-subtle;
+    }
+}
+
+// The mail ribbon: Home, Send / Receive and View. The buttons call the same
+// actions as the message toolbar, the settings and the shortcuts, so the
+// ways of doing one thing never differ.
+export component MailRibbon inherits Rectangle {
+    in property <bool> has-selected;
+    in property <bool> has-checked;
+    in property <bool> selected-unread;
+    in property <bool> selected-starred;
+    in property <bool> selected-draft;
+    in property <bool> trash-view;
+    in property <bool> can-send: true;
+    in property <bool> local-mail;
+    in property <bool> syncing;
+    // View.
+    in property <bool> reading-pane-bottom;
+    in property <bool> folder-pane-open;
+    in property <bool> table-layout;
+    in property <bool> conversations;
+    in property <bool> group-by-date;
+    in property <string> sort-key: "date-desc";
+    in property <bool> text-mode;
+    in property <bool> source-mode;
+    in property <string> theme-mode: "system";
+    in-out property <string> tab: "home";
+    callback compose;
+    callback compose-action(string);
+    callback message-action(string);
+    callback sync;
+    callback undo;
+    callback open-settings(string);
+    callback toggle-reading-pane;
+    callback toggle-folder-pane;
+    callback toggle-table-layout;
+    callback toggle-conversations;
+    callback toggle-group-by-date;
+    callback sort(string);
+    callback toggle-text-mode;
+    callback toggle-source-mode;
+    callback cycle-theme;
+
+    public pure function height-needed() -> length { return 96px; }
+    private property <bool> can-act: root.has-selected || root.has-checked;
+    private property <string> sort-field: root.sort-key == "sender-asc" || root.sort-key == "sender-desc" ? "sender"
+        : root.sort-key == "subject-asc" || root.sort-key == "subject-desc" ? "subject"
+        : root.sort-key == "size-asc" || root.sort-key == "size-desc" ? "size"
+        : root.sort-key == "date-asc" || root.sort-key == "date-desc" ? "date" : "other";
+    private property <bool> sort-descending: root.sort-key != "date-asc" && root.sort-key != "sender-asc"
+        && root.sort-key != "subject-asc" && root.sort-key != "size-asc"
+        && root.sort-key != "recipients-asc" && root.sort-key != "importance-asc";
+
+    height: root.height-needed();
+    background: AppTheme.sidebar-tint;
+    accessible-role: tab-panel;
+    accessible-label: @tr("Ribbon");
+
+    Rectangle {
+        y: parent.height - 1px;
+        height: 1px;
+        background: AppTheme.border;
+    }
+    HorizontalLayout {
+        x: 8px;
+        y: 0px;
+        height: 24px;
+        spacing: 2px;
+        alignment: start;
+        RibbonTab { text: @tr("Home"); active: root.tab == "home"; clicked => { root.tab = "home"; } }
+        RibbonTab { text: @tr("Send / Receive"); active: root.tab == "send-receive"; clicked => { root.tab = "send-receive"; } }
+        RibbonTab { text: @tr("View"); active: root.tab == "view"; clicked => { root.tab = "view"; } }
+    }
+
+    // Home.
+    if root.tab == "home" : HorizontalLayout {
+        y: 26px;
+        height: parent.height - 27px;
+        padding-left: 6px;
+        spacing: 0px;
+        alignment: start;
+
+        RibbonGroup {
+            title: @tr("New");
+            RibbonButton {
+                icon: @image-url("../icons/lucide/outline/compose.svg");
+                text: @tr("New mail");
+                tooltip: @tr("Write a new message");
+                primary: true;
+                enabled: root.can-send;
+                button-width: 64px;
+                clicked => { root.compose(); }
+            }
+        }
+        RibbonGroup {
+            title: @tr("Delete");
+            RibbonButton {
+                icon: @image-url("../icons/lucide/outline/trash.svg");
+                text: root.trash-view ? @tr("Delete…") : @tr("Delete");
+                tooltip: root.trash-view ? @tr("Delete the selected messages permanently") : @tr("Move the selected messages to Trash");
+                enabled: root.can-act;
+                clicked => { root.message-action(root.trash-view ? "delete_permanently" : "trash"); }
+            }
+            RibbonButton {
+                icon: @image-url("../icons/lucide/outline/archive.svg");
+                text: @tr("Archive");
+                tooltip: @tr("Move the selected messages out of the inbox to the archive");
+                enabled: root.can-act && !root.local-mail && !root.selected-draft;
+                clicked => { root.message-action("archive"); }
+            }
+            RibbonButton {
+                icon: @image-url("../icons/lucide/outline/alert.svg");
+                text: @tr("Junk");
+                tooltip: @tr("Report the selected messages as junk");
+                button-width: 52px;
+                enabled: root.can-act && !root.local-mail && !root.selected-draft;
+                clicked => { root.message-action("spam"); }
+            }
+        }
+        RibbonGroup {
+            title: @tr("Respond");
+            RibbonButton {
+                icon: @image-url("../icons/lucide/outline/reply.svg");
+                text: @tr("Reply");
+                tooltip: @tr("Reply to the sender");
+                enabled: root.has-selected && root.can-send && !root.selected-draft;
+                clicked => { root.compose-action("reply"); }
+            }
+            RibbonButton {
+                icon: @image-url("../icons/lucide/outline/reply-all.svg");
+                text: @tr("Reply all");
+                tooltip: @tr("Reply to the sender and everyone else on the message");
+                enabled: root.has-selected && root.can-send && !root.selected-draft;
+                clicked => { root.compose-action("reply_all"); }
+            }
+            RibbonButton {
+                icon: @image-url("../icons/lucide/outline/forward.svg");
+                text: @tr("Forward");
+                tooltip: @tr("Send this message on to someone else");
+                enabled: root.has-selected && root.can-send && !root.selected-draft;
+                clicked => { root.compose-action("forward"); }
+            }
+        }
+        RibbonGroup {
+            title: @tr("Tags");
+            RibbonButton {
+                icon: root.selected-unread ? @image-url("../icons/lucide/outline/mail-open.svg") : @image-url("../icons/lucide/outline/mail.svg");
+                text: root.selected-unread ? @tr("Mark read") : @tr("Mark unread");
+                tooltip: root.selected-unread ? @tr("Mark this message as read") : @tr("Mark this message as unread");
+                button-width: 70px;
+                enabled: root.has-selected && !root.selected-draft;
+                clicked => { root.message-action(root.selected-unread ? "mark_read" : "mark_unread"); }
+            }
+            RibbonButton {
+                icon: root.selected-starred ? @image-url("../icons/lucide/filled/star.svg") : @image-url("../icons/lucide/outline/star.svg");
+                text: root.selected-starred ? @tr("Unstar") : @tr("Star");
+                tooltip: root.selected-starred ? @tr("Remove the star from this message") : @tr("Star this message to find it again");
+                active: root.selected-starred;
+                enabled: root.has-selected;
+                clicked => { root.message-action(root.selected-starred ? "unstar" : "star"); }
+            }
+        }
+        RibbonGroup {
+            title: @tr("Mailbox");
+            RibbonButton {
+                icon: @image-url("../icons/lucide/outline/sync.svg");
+                text: @tr("Sync");
+                tooltip: @tr("Fetch new mail and send what is waiting");
+                active: root.syncing;
+                clicked => { root.sync(); }
+            }
+            RibbonButton {
+                icon: @image-url("../icons/lucide/outline/undo.svg");
+                text: @tr("Undo");
+                tooltip: @tr("Take back the last move or deletion");
+                clicked => { root.undo(); }
+            }
+        }
+    }
+
+    // Send / Receive.
+    if root.tab == "send-receive" : HorizontalLayout {
+        y: 26px;
+        height: parent.height - 27px;
+        padding-left: 6px;
+        spacing: 0px;
+        alignment: start;
+
+        RibbonGroup {
+            title: @tr("Send & Receive");
+            RibbonButton {
+                icon: @image-url("../icons/lucide/outline/sync.svg");
+                text: @tr("All accounts");
+                tooltip: @tr("Fetch new mail and send what is waiting, for every account");
+                active: root.syncing;
+                button-width: 74px;
+                clicked => { root.sync(); }
+            }
+        }
+        RibbonGroup {
+            title: @tr("Preferences");
+            RibbonButton {
+                icon: @image-url("../icons/lucide/outline/people.svg");
+                text: @tr("Accounts");
+                tooltip: @tr("Add, change or remove mail accounts");
+                clicked => { root.open-settings("Accounts"); }
+            }
+            RibbonButton {
+                icon: @image-url("../icons/lucide/outline/gear.svg");
+                text: @tr("Settings");
+                tooltip: @tr("Open the settings");
+                clicked => { root.open-settings("General"); }
+            }
+        }
+    }
+
+    // View.
+    if root.tab == "view" : HorizontalLayout {
+        y: 26px;
+        height: parent.height - 27px;
+        padding-left: 6px;
+        spacing: 0px;
+        alignment: start;
+
+        RibbonGroup {
+            title: @tr("Layout");
+            RibbonButton {
+                icon: @image-url("../icons/lucide/outline/screen-full.svg");
+                text: root.reading-pane-bottom ? @tr("Pane below") : @tr("Pane right");
+                tooltip: root.reading-pane-bottom ? @tr("The message reads below the list. Click to read beside it.") : @tr("The message reads beside the list. Click to read below it.");
+                button-width: 70px;
+                clicked => { root.toggle-reading-pane(); }
+            }
+            RibbonButton {
+                icon: root.folder-pane-open ? @image-url("../icons/lucide/outline/sidebar-collapse.svg") : @image-url("../icons/lucide/outline/sidebar-expand.svg");
+                text: @tr("Folders");
+                tooltip: root.folder-pane-open ? @tr("Hide the folder pane") : @tr("Show the folder pane");
+                active: root.folder-pane-open;
+                clicked => { root.toggle-folder-pane(); }
+            }
+            RibbonButton {
+                icon: @image-url("../icons/lucide/outline/list-unordered.svg");
+                text: @tr("Table");
+                tooltip: @tr("List the messages as a table with columns");
+                active: root.table-layout;
+                clicked => { root.toggle-table-layout(); }
+            }
+        }
+        RibbonGroup {
+            title: @tr("Messages");
+            RibbonButton {
+                icon: @image-url("../icons/lucide/outline/files.svg");
+                text: @tr("Threads");
+                tooltip: @tr("Group replies with the messages they answer");
+                active: root.conversations;
+                clicked => { root.toggle-conversations(); }
+            }
+            RibbonButton {
+                icon: @image-url("../icons/lucide/outline/calendar.svg");
+                text: @tr("By date");
+                tooltip: @tr("Show collapsible date sections in the list");
+                active: root.group-by-date;
+                clicked => { root.toggle-group-by-date(); }
+            }
+        }
+        RibbonGroup {
+            title: @tr("Arrange by");
+            RibbonButton {
+                icon: @image-url("../icons/lucide/outline/history.svg");
+                text: @tr("Date");
+                tooltip: @tr("Sort the list by date");
+                active: root.sort-field == "date";
+                clicked => { root.sort("date-" + (root.sort-descending ? "desc" : "asc")); }
+            }
+            RibbonButton {
+                icon: @image-url("../icons/lucide/outline/people.svg");
+                text: @tr("From");
+                tooltip: @tr("Sort the list by sender");
+                active: root.sort-field == "sender";
+                clicked => { root.sort("sender-" + (root.sort-descending ? "desc" : "asc")); }
+            }
+            RibbonButton {
+                icon: @image-url("../icons/lucide/outline/typography.svg");
+                text: @tr("Subject");
+                tooltip: @tr("Sort the list by subject");
+                active: root.sort-field == "subject";
+                clicked => { root.sort("subject-" + (root.sort-descending ? "desc" : "asc")); }
+            }
+            RibbonButton {
+                icon: @image-url("../icons/lucide/outline/database.svg");
+                text: @tr("Size");
+                tooltip: @tr("Sort the list by message size");
+                active: root.sort-field == "size";
+                clicked => { root.sort("size-" + (root.sort-descending ? "desc" : "asc")); }
+            }
+            RibbonButton {
+                icon: root.sort-descending ? @image-url("../icons/lucide/outline/chevron-down.svg") : @image-url("../icons/lucide/outline/chevron-up.svg");
+                text: root.sort-descending ? @tr("Newest first") : @tr("Oldest first");
+                tooltip: @tr("Reverse the sort order");
+                button-width: 72px;
+                clicked => { root.sort(root.sort-field + (root.sort-descending ? "-asc" : "-desc")); }
+            }
+        }
+        RibbonGroup {
+            title: @tr("Message");
+            RibbonButton {
+                icon: @image-url("../icons/lucide/outline/typography.svg");
+                text: @tr("Plain text");
+                tooltip: @tr("Show the message without its formatting");
+                active: root.text-mode;
+                enabled: root.has-selected;
+                clicked => { root.toggle-text-mode(); }
+            }
+            RibbonButton {
+                icon: @image-url("../icons/lucide/outline/code.svg");
+                text: @tr("Source");
+                tooltip: @tr("Show the message as it came, headers and all");
+                active: root.source-mode;
+                enabled: root.has-selected;
+                clicked => { root.toggle-source-mode(); }
+            }
+        }
+        RibbonGroup {
+            title: @tr("Appearance");
+            RibbonButton {
+                icon: @image-url("../icons/lucide/outline/contrast.svg");
+                text: root.theme-mode == "light" ? @tr("Light") : root.theme-mode == "dark" ? @tr("Dark") : @tr("System");
+                tooltip: @tr("Change the theme: system, light or dark");
+                clicked => { root.cycle-theme(); }
+            }
+        }
+    }
+}
