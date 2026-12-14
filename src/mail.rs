@@ -3816,7 +3816,38 @@ pub(crate) fn set_plain_text_font(family: &str, scale: f32) {
         (family.trim().to_owned(), scale.clamp(0.5, 3.0));
 }
 
+/// Replace each tab with spaces up to the next tab stop, eight columns apart.
+/// The renderer has no tab stops and draws a tab as a missing-glyph box.
+fn expand_tabs(text: &str) -> std::borrow::Cow<'_, str> {
+    if !text.contains('\t') {
+        return std::borrow::Cow::Borrowed(text);
+    }
+    const TAB_STOP: usize = 8;
+    let mut expanded = String::with_capacity(text.len() + 16);
+    let mut column = 0;
+    for character in text.chars() {
+        match character {
+            '\t' => {
+                let width = TAB_STOP - column % TAB_STOP;
+                expanded.extend(std::iter::repeat_n(' ', width));
+                column += width;
+            }
+            '\n' => {
+                expanded.push(character);
+                column = 0;
+            }
+            _ => {
+                expanded.push(character);
+                column += 1;
+            }
+        }
+    }
+    std::borrow::Cow::Owned(expanded)
+}
+
 fn text_to_html(text: &str) -> String {
+    let text = expand_tabs(text);
+    let text = text.as_ref();
     let (family, scale) = PLAIN_TEXT_FONT
         .read()
         .unwrap_or_else(std::sync::PoisonError::into_inner)
@@ -4113,6 +4144,14 @@ mod tests {
         assert!(html.contains("white-space:pre-wrap"));
         assert!(html.contains("&gt; Earlier reply\n&gt;&gt; Older reply"));
         assert_eq!(prepared.plain_text, text);
+    }
+
+    #[test]
+    fn tabs_in_plain_text_become_spaces_to_the_next_tab_stop() {
+        assert_eq!(crate::mail::expand_tabs("a\tb"), "a       b");
+        assert_eq!(crate::mail::expand_tabs("\tx\n12345678\ty"), "        x\n12345678        y");
+        let html = crate::mail::text_to_html("a\tb");
+        assert!(!html.contains('\t'));
     }
 
     #[test]
