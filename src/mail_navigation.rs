@@ -73,6 +73,24 @@ pub(super) fn target(
     }
 }
 
+/// Ids of the shown messages between two ids, both included, in list order.
+/// An id that is not shown gives an empty range.
+pub(super) fn range(entries: ModelRc<MailListEntry>, from_id: i32, to_id: i32) -> ModelRc<i32> {
+    let ids = (0..entries.row_count())
+        .filter_map(|index| entries.row_data(index))
+        .filter(|entry| !entry.is_header && entry.show_row)
+        .map(|entry| entry.email.id)
+        .collect::<Vec<_>>();
+    let (Some(a), Some(b)) = (
+        ids.iter().position(|id| *id == from_id),
+        ids.iter().position(|id| *id == to_id),
+    ) else {
+        return ModelRc::new(slint::VecModel::<i32>::default());
+    };
+    let (start, end) = (a.min(b), a.max(b));
+    ModelRc::new(slint::VecModel::from(ids[start..=end].to_vec()))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -126,5 +144,34 @@ mod tests {
         assert_eq!(target(model.clone(), 3, "first".into(), 0).id, 2);
         assert_eq!(target(model, 2, "last".into(), 1).id, 3);
         assert_eq!(target(ModelRc::default(), -1, "next".into(), 1).id, -1);
+    }
+
+    #[test]
+    fn range_includes_both_ends_in_list_order_and_skips_hidden_rows() {
+        let message = |id, show_row| MailListEntry {
+            show_row,
+            email: crate::EmailRow {
+                id,
+                ..Default::default()
+            },
+            ..Default::default()
+        };
+        let rows = ModelRc::new(slint::VecModel::from(vec![
+            message(1, true),
+            MailListEntry {
+                is_header: true,
+                ..Default::default()
+            },
+            message(2, true),
+            message(3, false),
+            message(4, true),
+            message(5, true),
+        ]));
+        let ids = |from, to| range(rows.clone(), from, to).iter().collect::<Vec<_>>();
+        assert_eq!(ids(2, 5), vec![2, 4, 5]);
+        assert_eq!(ids(5, 2), vec![2, 4, 5]);
+        assert_eq!(ids(4, 4), vec![4]);
+        assert!(ids(3, 5).is_empty());
+        assert!(ids(9, 5).is_empty());
     }
 }

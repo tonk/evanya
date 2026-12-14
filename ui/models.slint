@@ -245,6 +245,9 @@ export struct MailNavigationTarget {
 
 export global MailListNavigation {
     pure callback target([MailListEntry], int, string, int) -> MailNavigationTarget;
+    // Ids of the shown messages from one id to another, both included, in
+    // list order whichever comes first.
+    pure callback range([MailListEntry], int, int) -> [int];
 }
 
 export struct MailProfileRow {

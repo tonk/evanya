@@ -211,6 +211,7 @@ export component MailView inherits FocusScope {
     callback request_empty_trash(int);
     callback request_mark_folder_read(int);
     callback set_email_checked(int, bool);
+    callback set_emails_checked([int], bool);
     callback set_all_emails_checked(bool);
     callback toggle_mail_label(int, bool);
     callback save_mail_label(int, int, string, color, bool, int);
@@ -484,6 +485,7 @@ export component MailView inherits FocusScope {
                 bulk_message_action(action) => { root.bulk_message_action(action); }
                 toggle_mail_group(key) => { root.toggle_mail_group(key); }
                 set_email_checked(id, checked) => { root.set_email_checked(id, checked); }
+        set_emails_checked(ids, checked) => { root.set_emails_checked(ids, checked); }
                 set_all_emails_checked(checked) => { root.set_all_emails_checked(checked); }
             }
 
@@ -845,6 +847,7 @@ export component MailView inherits FocusScope {
                 bulk_message_action(action) => { root.bulk_message_action(action); }
                 toggle_mail_group(key) => { root.toggle_mail_group(key); }
                 set_email_checked(id, checked) => { root.set_email_checked(id, checked); }
+        set_emails_checked(ids, checked) => { root.set_emails_checked(ids, checked); }
                 set_all_emails_checked(checked) => { root.set_all_emails_checked(checked); }
             }
 

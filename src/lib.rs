@@ -1871,6 +1871,8 @@ pub fn run(platform: PlatformContext) -> Result<(), Box<dyn std::error::Error>> 
     let app = renderer_preferences::initialize_step(use_wgpu, AppWindow::new)?;
     app.global::<MailListNavigation>()
         .on_target(mail_navigation::target);
+    app.global::<MailListNavigation>()
+        .on_range(mail_navigation::range);
     app.global::<KeyboardKeys>().on_chord(keyboard_keys::chord);
     emoji_catalog::install(&app);
     if let Some(width) = startup_presentation.workspace_list_pane_width {
@@ -6432,6 +6434,31 @@ pub fn run(platform: PlatformContext) -> Result<(), Box<dyn std::error::Error>> 
             state_for_check.borrow_mut().checked_ids.remove(&id);
         }
         refresh_rows_only(&app, &state_for_check, &runtime_for_check);
+    });
+
+    let app_weak = app.as_weak();
+    let state_for_check_many = Rc::clone(&state);
+    let runtime_for_check_many = Rc::clone(&runtime);
+    app.on_set_emails_checked(move |ids, checked| {
+        let Some(app) = app_weak.upgrade() else {
+            return;
+        };
+        let rows = Rc::clone(&state_for_check_many.borrow().email_rows);
+        let visible_ids = (0..rows.row_count())
+            .filter_map(|index| rows.row_data(index))
+            .map(|row| row.id)
+            .collect::<std::collections::HashSet<_>>();
+        {
+            let mut state = state_for_check_many.borrow_mut();
+            for id in ids.iter().filter(|id| visible_ids.contains(id)) {
+                if checked {
+                    state.checked_ids.insert(id);
+                } else {
+                    state.checked_ids.remove(&id);
+                }
+            }
+        }
+        refresh_rows_only(&app, &state_for_check_many, &runtime_for_check_many);
     });
 
     let app_weak = app.as_weak();

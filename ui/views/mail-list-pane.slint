@@ -380,6 +380,7 @@ export component MailListPane inherits FocusScope {
     callback bulk_message_action(string);
     callback toggle_mail_group(string);
     callback set_email_checked(int, bool);
+    callback set_emails_checked([int], bool);
     callback set_all_emails_checked(bool);
 
     out property <int> keyboard-email-id: -1;
@@ -1232,6 +1233,14 @@ export component MailListPane inherits FocusScope {
                                                     // message, to act on several at once.
                                                     root.pointer-focus(mail-data.id);
                                                     root.set_email_checked(mail-data.id, !mail-data.checked);
+                                                } else if (!root.compact && event.kind == PointerEventKind.down
+                                                    && event.button == PointerEventButton.left
+                                                    && event.modifiers.shift) {
+                                                    // Shift-click checks every message from the
+                                                    // last clicked one to this one, both included.
+                                                    let anchor = root.keyboard-email-id >= 0 ? root.keyboard-email-id : mail-data.id;
+                                                    root.set_emails_checked(MailListNavigation.range(root.list_entries, anchor, mail-data.id), true);
+                                                    root.pointer-focus(mail-data.id);
                                                 } else if (event.kind == PointerEventKind.down && event.button == PointerEventButton.left) {
                                                     if root.compact {
                                                         mail-row.touch-start-x = row-hit.mouse-x / 1px;

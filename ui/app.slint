@@ -751,6 +751,7 @@ export component AppWindow inherits Window {
     callback empty_trash(int);
     callback mark_folder_read(int);
     callback set_email_checked(int, bool);
+    callback set_emails_checked([int], bool);
     callback set_all_emails_checked(bool);
     callback toggle_mail_label(int, bool);
     callback save_mail_label(int, int, string, color, bool, int);
@@ -1994,6 +1995,7 @@ export component AppWindow inherits Window {
             request_empty_trash(account-id) => { root.confirm-trash-deletion("empty", account-id); }
             request_mark_folder_read(folder-id) => { root.mark_folder_read(folder-id); }
             set_email_checked(id, checked) => { root.set_email_checked(id, checked); }
+        set_emails_checked(ids, checked) => { root.set_emails_checked(ids, checked); }
             set_all_emails_checked(checked) => { root.set_all_emails_checked(checked); }
             toggle_mail_label(id, applied) => { root.toggle_mail_label(id, applied); }
             save_mail_label(id, account-id, name, color, global, parent-id) => {
