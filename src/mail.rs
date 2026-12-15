@@ -50,6 +50,13 @@ pub struct Invitation {
     pub event_id: i64,
     pub title: String,
     pub organizer: String,
+    /// When the event starts, in milliseconds since the epoch; None for an
+    /// answer to an event that is not stored here.
+    pub starts_at: Option<i64>,
+    pub ends_at: Option<i64>,
+    /// An all-day event's times are midnight UTC of its dates.
+    pub all_day: bool,
+    pub location: String,
     /// Our answer so far: ACCEPTED | TENTATIVE | DECLINED, or empty.
     pub response: String,
     /// False for our own invitation, which has nobody to answer.
@@ -2465,6 +2472,13 @@ impl CoreMailSource {
                 }),
             event_id: event.map_or(0, |event| event.id),
             title: invitation.summary.clone().unwrap_or_default(),
+            starts_at: event.map(|event| event.starts_at),
+            ends_at: event.and_then(|event| event.ends_at),
+            all_day: event.is_some_and(|event| event.all_day),
+            location: event
+                .and_then(|event| event.location.clone())
+                .map(|location| location.trim().to_owned())
+                .unwrap_or_default(),
             organizer: if invitation.answer.is_some() {
                 String::new()
             } else {
@@ -4149,7 +4163,10 @@ mod tests {
     #[test]
     fn tabs_in_plain_text_become_spaces_to_the_next_tab_stop() {
         assert_eq!(crate::mail::expand_tabs("a\tb"), "a       b");
-        assert_eq!(crate::mail::expand_tabs("\tx\n12345678\ty"), "        x\n12345678        y");
+        assert_eq!(
+            crate::mail::expand_tabs("\tx\n12345678\ty"),
+            "        x\n12345678        y"
+        );
         let html = crate::mail::text_to_html("a\tb");
         assert!(!html.contains('\t'));
     }

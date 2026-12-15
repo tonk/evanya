@@ -1454,6 +1454,14 @@ export component MailReadingPane inherits FocusScope {
                                             wrap: word-wrap; color: root.heading; font-weight: 600;
                                             font-family: AreaFonts.reader-family; font-size: TypeScale.secondary * AreaFonts.reader-scale;
                                         }
+                                        if EmailReader.invite-when != "" || EmailReader.invite-location != "" : Text {
+                                            height: self.preferred-height;
+                                            text: EmailReader.invite-when
+                                                + (EmailReader.invite-when != "" && EmailReader.invite-location != "" ? " · " : "")
+                                                + EmailReader.invite-location;
+                                            wrap: word-wrap; color: root.heading;
+                                            font-family: AreaFonts.reader-family; font-size: TypeScale.secondary * AreaFonts.reader-scale;
+                                        }
                                         Text {
                                             height: self.preferred-height;
                                             text: EmailReader.invite-answer == "ACCEPTED" ? @tr("{} accepted your invitation.", EmailReader.invite-answer-from)

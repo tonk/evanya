@@ -15,10 +15,12 @@ use std::{
     },
 };
 
+use chrono::{Local, TimeZone, Timelike, Utc};
 use slint::{ComponentHandle, ModelRc, SharedString, VecModel};
 
 use crate::{
-    AppWindow, EmailReader, InboxState,
+    AppWindow, EmailReader, I18n, InboxState,
+    date_format::{self, DateFormats, DateStyle},
     mail::{CoreMailSource, Invitation},
     raw_message::selected_message_id,
     ui_message::{AppWindowMessages, UiMessage},
@@ -47,6 +49,8 @@ fn clear(reader: &EmailReader<'_>) {
     reader.set_invite_event_id(0);
     reader.set_invite_title("".into());
     reader.set_invite_organizer("".into());
+    reader.set_invite_when("".into());
+    reader.set_invite_location("".into());
     reader.set_invite_response("".into());
     reader.set_invite_can_respond(false);
     reader.set_invite_busy(false);
@@ -62,8 +66,11 @@ fn clear(reader: &EmailReader<'_>) {
 
 /// Show an invitation. The calendar offered first is the one chosen last
 /// time, else the default calendar of the account.
-fn show(reader: &EmailReader<'_>, invitation: Invitation) {
+fn show(app: &AppWindow, invitation: Invitation) {
+    let reader = app.global::<EmailReader>();
     let last_choice = LAST_CHOICE.get();
+    reader.set_invite_when(when(app, &invitation).into());
+    reader.set_invite_location(invitation.location.into());
     reader.set_invite_event_id(i32::try_from(invitation.event_id).unwrap_or(0));
     reader.set_invite_title(invitation.title.into());
     reader.set_invite_organizer(invitation.organizer.into());
@@ -91,6 +98,72 @@ fn show(reader: &EmailReader<'_>, invitation: Invitation) {
     )));
     reader.set_invite_calendar_index(i32::try_from(chosen).unwrap_or(0));
     CALENDAR_IDS.set(invitation.calendars.into_iter().map(|(id, _)| id).collect());
+}
+
+/// When the event is, such as "Thu, Dec 17, 2026, 10:00 – 11:00", or its
+/// dates and "All day" for an all-day event. Empty without an event.
+fn when(app: &AppWindow, invitation: &Invitation) -> String {
+    let Some(starts_at) = invitation.starts_at else {
+        return String::new();
+    };
+    let ends_at = invitation.ends_at.filter(|end| *end > starts_at);
+    when_label(
+        &date_format::current(),
+        &app.global::<I18n>().invoke_calendar_all_day(),
+        starts_at,
+        ends_at,
+        invitation.all_day,
+        &Local,
+    )
+}
+
+fn when_label<Zone: TimeZone>(
+    formats: &DateFormats,
+    all_day_text: &str,
+    starts_at: i64,
+    ends_at: Option<i64>,
+    all_day: bool,
+    zone: &Zone,
+) -> String {
+    if all_day {
+        let day = |millis: i64| {
+            Utc.timestamp_millis_opt(millis)
+                .single()
+                .map(|value| value.naive_utc())
+        };
+        let Some(start) = day(starts_at) else {
+            return String::new();
+        };
+        // The end is the midnight after the last day.
+        let last_day = ends_at
+            .and_then(day)
+            .map(|end| (end - chrono::Duration::nanoseconds(1)).date())
+            .filter(|last| *last > start.date());
+        let dates = match last_day {
+            Some(last) => formats.date_range(start.date(), last),
+            None => formats.date(DateStyle::WeekdayMedium, start.date()),
+        };
+        return format!("{dates} · {all_day_text}");
+    }
+    let moment = |millis: i64| {
+        zone.timestamp_millis_opt(millis)
+            .single()
+            .map(|value| value.naive_local())
+    };
+    let Some(start) = moment(starts_at) else {
+        return String::new();
+    };
+    let start_text = formats.date_time(DateStyle::WeekdayMedium, start);
+    match ends_at.and_then(moment) {
+        Some(end) if end.date() == start.date() => {
+            formats.range(&start_text, &formats.time(end.hour(), end.minute()))
+        }
+        Some(end) => formats.range(
+            &start_text,
+            &formats.date_time(DateStyle::WeekdayMedium, end),
+        ),
+        None => start_text,
+    }
 }
 
 pub(crate) fn register(
@@ -133,10 +206,9 @@ pub(crate) fn register(
                     if generation.load(Ordering::SeqCst) != request {
                         return;
                     }
-                    let reader = app.global::<EmailReader>();
                     match result {
-                        Some(invitation) => show(&reader, invitation),
-                        None => clear(&reader),
+                        Some(invitation) => show(&app, invitation),
+                        None => clear(&app.global::<EmailReader>()),
                     }
                 });
             });
@@ -273,5 +345,69 @@ async fn fetch(core: CoreMailSource, message_id: i64) -> Option<Invitation> {
             tracing::warn!(message_id, %error, "the invitation of the message could not be loaded");
             None
         }
+    }
+}
+
+#[cfg(test)]
+mod when_tests {
+    use super::*;
+    use crate::date_format::HourCycle;
+    use chrono::NaiveDate;
+
+    fn millis(year: i32, month: u32, day: u32, hour: u32, minute: u32) -> i64 {
+        NaiveDate::from_ymd_opt(year, month, day)
+            .unwrap()
+            .and_hms_opt(hour, minute, 0)
+            .unwrap()
+            .and_utc()
+            .timestamp_millis()
+    }
+
+    #[test]
+    fn an_invitation_says_when_the_event_is() {
+        let formats = DateFormats::english(HourCycle::TwentyFour);
+        let label =
+            |start, end, all_day| when_label(&formats, "All day", start, end, all_day, &Utc);
+        let start = millis(2026, 12, 17, 10, 0);
+        let same_day = label(start, Some(millis(2026, 12, 17, 11, 0)), false);
+        assert!(
+            same_day.contains("Dec 17, 2026") && same_day.contains("10:00"),
+            "{same_day}"
+        );
+        assert!(same_day.ends_with("11:00"), "{same_day}");
+        let next_day = label(start, Some(millis(2026, 12, 18, 9, 30)), false);
+        assert!(
+            next_day.contains("Dec 18, 2026") && next_day.contains("09:30"),
+            "{next_day}"
+        );
+        assert_eq!(
+            label(start, None, false),
+            formats.date_time(
+                DateStyle::WeekdayMedium,
+                NaiveDate::from_ymd_opt(2026, 12, 17)
+                    .unwrap()
+                    .and_hms_opt(10, 0, 0)
+                    .unwrap()
+            )
+        );
+        let one_day = label(
+            millis(2026, 12, 17, 0, 0),
+            Some(millis(2026, 12, 18, 0, 0)),
+            true,
+        );
+        assert!(
+            one_day.contains("Dec 17, 2026") && one_day.ends_with(" · All day"),
+            "{one_day}"
+        );
+        assert!(!one_day.contains("18"), "{one_day}");
+        let two_days = label(
+            millis(2026, 12, 17, 0, 0),
+            Some(millis(2026, 12, 19, 0, 0)),
+            true,
+        );
+        assert!(
+            two_days.contains("18") && two_days.ends_with(" · All day"),
+            "{two_days}"
+        );
     }
 }

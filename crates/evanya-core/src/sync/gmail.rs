@@ -2287,6 +2287,52 @@ struct HydratedBody {
     attachments: Vec<HydratedAttachment>,
 }
 
+/// Sorts one fetched part of a message into its body, its invitations and
+/// its attachments.
+fn add_part(hydrated: &mut HydratedBody, spec: PartSpec, bytes: Vec<u8>) {
+    let is_text_body = !spec.is_attachment
+        && !spec.mime_type.eq_ignore_ascii_case("message/rfc822")
+        && (spec.mime_type == "text/plain"
+            || spec.mime_type == "text/html"
+            || spec.mime_type == "text/calendar");
+    if is_text_body {
+        let decoded = decode_text_part(&bytes, spec.charset.as_deref());
+        match spec.mime_type.as_str() {
+            "text/plain" if hydrated.text.is_none() => hydrated.text = Some(decoded),
+            "text/html" if hydrated.html.is_none() => {
+                hydrated.html = Some(crate::mime::sanitize_html(&decoded))
+            }
+            "text/calendar" => hydrated.calendar_parts.push(decoded),
+            _ => {}
+        }
+        return;
+    }
+    // An invitation sent as a named file (Outlook's `invite.ics`) is read
+    // for its event too, and stays visible as an attachment.
+    if spec.mime_type == "text/calendar" && !bytes.is_empty() {
+        hydrated
+            .calendar_parts
+            .push(decode_text_part(&bytes, spec.charset.as_deref()));
+    }
+    let has_provider_attachment = spec.provider_attachment_id.is_some();
+    hydrated.attachments.push(HydratedAttachment {
+        part_id: spec.part_id,
+        provider_attachment_id: spec.provider_attachment_id,
+        filename: spec.filename,
+        mime_type: spec.mime_type,
+        size: if spec.size > 0 {
+            spec.size
+        } else {
+            bytes.len() as i64
+        },
+        content_id: spec.content_id,
+        is_inline: spec.is_inline,
+        // Attachment endpoints can always be fetched again. Preserve bytes
+        // only when Gmail embedded them directly and supplied no opaque id.
+        inline_bytes: (!has_provider_attachment).then_some(bytes),
+    });
+}
+
 async fn hydrate_parts(api: &GmailApi, resource: &Value) -> Result<HydratedBody> {
     let message_id = required_string(resource, "id")?;
     let mut specs = Vec::new();
@@ -2298,40 +2344,7 @@ async fn hydrate_parts(api: &GmailApi, resource: &Value) -> Result<HydratedBody>
             (None, Some(attachment_id)) => api.attachment(message_id, attachment_id).await?,
             (None, None) => Vec::new(),
         };
-        let is_text_body = !spec.is_attachment
-            && !spec.mime_type.eq_ignore_ascii_case("message/rfc822")
-            && (spec.mime_type == "text/plain"
-                || spec.mime_type == "text/html"
-                || spec.mime_type == "text/calendar");
-        if is_text_body {
-            let decoded = decode_text_part(&bytes, spec.charset.as_deref());
-            match spec.mime_type.as_str() {
-                "text/plain" if hydrated.text.is_none() => hydrated.text = Some(decoded),
-                "text/html" if hydrated.html.is_none() => {
-                    hydrated.html = Some(crate::mime::sanitize_html(&decoded))
-                }
-                "text/calendar" => hydrated.calendar_parts.push(decoded),
-                _ => {}
-            }
-            continue;
-        }
-        let has_provider_attachment = spec.provider_attachment_id.is_some();
-        hydrated.attachments.push(HydratedAttachment {
-            part_id: spec.part_id,
-            provider_attachment_id: spec.provider_attachment_id,
-            filename: spec.filename,
-            mime_type: spec.mime_type,
-            size: if spec.size > 0 {
-                spec.size
-            } else {
-                bytes.len() as i64
-            },
-            content_id: spec.content_id,
-            is_inline: spec.is_inline,
-            // Attachment endpoints can always be fetched again. Preserve bytes
-            // only when Gmail embedded them directly and supplied no opaque id.
-            inline_bytes: (!has_provider_attachment).then_some(bytes),
-        });
+        add_part(&mut hydrated, spec, bytes);
     }
     if hydrated.text.is_none() {
         hydrated.text = hydrated.html.as_deref().map(html_to_text);
@@ -4376,6 +4389,45 @@ mod tests {
         );
         assert_eq!(parts[1].filename.as_deref(), Some("pixel.png"));
         assert!(!parts[1].is_inline);
+    }
+
+    #[test]
+    fn a_named_invitation_file_is_read_and_kept_as_attachment() {
+        let payload = json!({
+            "mimeType": "multipart/mixed",
+            "parts": [
+                {
+                    "partId": "1",
+                    "mimeType": "text/plain",
+                    "filename": "",
+                    "body": { "data": "Sm9pbg", "size": 4 }
+                },
+                {
+                    "partId": "2",
+                    "mimeType": "text/calendar",
+                    "filename": "invite.ics",
+                    "headers": [{ "name": "Content-Disposition", "value": "attachment; filename=invite.ics" }],
+                    "body": { "attachmentId": "ics", "size": 15 }
+                }
+            ]
+        });
+        let mut parts = Vec::new();
+        collect_part_specs(&payload, &mut parts).unwrap();
+        let mut hydrated = HydratedBody::default();
+        let mut parts = parts.into_iter();
+        add_part(&mut hydrated, parts.next().unwrap(), b"Join".to_vec());
+        add_part(
+            &mut hydrated,
+            parts.next().unwrap(),
+            b"BEGIN:VCALENDAR".to_vec(),
+        );
+        assert_eq!(hydrated.text.as_deref(), Some("Join"));
+        assert_eq!(hydrated.calendar_parts, ["BEGIN:VCALENDAR"]);
+        assert_eq!(hydrated.attachments.len(), 1);
+        assert_eq!(
+            hydrated.attachments[0].filename.as_deref(),
+            Some("invite.ics")
+        );
     }
 
     #[test]
