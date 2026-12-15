@@ -1774,6 +1774,35 @@ fn save_oauth_settings(
     });
 }
 
+/// The workspaces the navigation can show, in their default order.
+const NAV_VIEWS: [&str; 4] = ["mail", "calendar", "files", "contacts"];
+
+fn nav_order_of(app: &AppWindow) -> Vec<String> {
+    use slint::Model;
+    app.get_nav_order()
+        .iter()
+        .map(|item| item.to_string())
+        .collect()
+}
+
+/// Show the navigation in `saved` order: the known workspaces in the order
+/// given, once each, then any it leaves out in the default order.
+pub(crate) fn apply_nav_order(app: &AppWindow, saved: &[String]) {
+    let mut order: Vec<String> = Vec::new();
+    for id in saved {
+        if NAV_VIEWS.contains(&id.as_str()) && !order.contains(id) {
+            order.push(id.clone());
+        }
+    }
+    for id in NAV_VIEWS {
+        if !order.iter().any(|item| item == id) {
+            order.push(id.to_owned());
+        }
+    }
+    let model: Vec<slint::SharedString> = order.into_iter().map(Into::into).collect();
+    app.set_nav_order(slint::ModelRc::new(slint::VecModel::from(model)));
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -1840,33 +1869,4 @@ mod tests {
         slint::platform::update_timers_and_animations();
         assert_eq!(theme.get_custom_light_primary(), chosen);
     }
-}
-
-/// The workspaces the navigation can show, in their default order.
-const NAV_VIEWS: [&str; 4] = ["mail", "calendar", "files", "contacts"];
-
-fn nav_order_of(app: &AppWindow) -> Vec<String> {
-    use slint::Model;
-    app.get_nav_order()
-        .iter()
-        .map(|item| item.to_string())
-        .collect()
-}
-
-/// Show the navigation in `saved` order: the known workspaces in the order
-/// given, once each, then any it leaves out in the default order.
-pub(crate) fn apply_nav_order(app: &AppWindow, saved: &[String]) {
-    let mut order: Vec<String> = Vec::new();
-    for id in saved {
-        if NAV_VIEWS.contains(&id.as_str()) && !order.contains(id) {
-            order.push(id.clone());
-        }
-    }
-    for id in NAV_VIEWS {
-        if !order.iter().any(|item| item == id) {
-            order.push(id.to_owned());
-        }
-    }
-    let model: Vec<slint::SharedString> = order.into_iter().map(Into::into).collect();
-    app.set_nav_order(slint::ModelRc::new(slint::VecModel::from(model)));
 }

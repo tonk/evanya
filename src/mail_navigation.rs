@@ -197,7 +197,11 @@ mod tests {
             ..Default::default()
         };
         let rows = |entries| ModelRc::new(slint::VecModel::from(entries));
-        let both = rows(vec![message(1, false, true), message(2, true, false), message(3, true, false)]);
+        let both = rows(vec![
+            message(1, false, true),
+            message(2, true, false),
+            message(3, true, false),
+        ]);
         assert_eq!(action_target(both).id, 2);
         let open_only = rows(vec![message(1, false, false), message(2, false, true)]);
         assert_eq!(action_target(open_only).id, 2);

@@ -230,7 +230,9 @@ fn css_tokens_excessive(parser: &mut cssparser::Parser<'_>, depth: usize) -> boo
     let mut in_mso = false;
     while let Ok(token) = parser.next() {
         match token {
-            CssToken::Ident(name) => in_mso = name.len() > 4 && name[..4].eq_ignore_ascii_case("mso-"),
+            CssToken::Ident(name) => {
+                in_mso = name.len() > 4 && name[..4].eq_ignore_ascii_case("mso-")
+            }
             CssToken::Semicolon => in_mso = false,
             CssToken::Number { .. } | CssToken::Dimension { .. } if in_mso => {}
             // Bound numeric magnitude, not decimal precision or digits in URLs,
