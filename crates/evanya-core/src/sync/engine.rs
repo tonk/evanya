@@ -1511,8 +1511,8 @@ pub(crate) async fn discover_folders(
                 .iter()
                 .map(|folder| folder.name.clone())
                 .collect::<std::collections::HashSet<_>>();
-            for rf in &remote {
-                let role = crate::sync::folder_map::detect_role(rf);
+            let roles = crate::sync::folder_map::detect_roles(&remote);
+            for (rf, &role) in remote.iter().zip(&roles) {
                 let selectable = crate::sync::folder_map::should_sync(rf, role);
                 let permissions = crate::sync::folder_map::permissions(rf, role);
                 let id = repo::folders::upsert_discovered(

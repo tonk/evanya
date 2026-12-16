@@ -9,7 +9,34 @@ pub fn detect_role(folder: &RemoteFolder) -> Option<&'static str> {
     if folder.name.eq_ignore_ascii_case("INBOX") {
         return Some(roles::INBOX);
     }
+    special_use_role(folder).or_else(|| name_role(folder))
+}
 
+/// Roles for a whole LIST response. A role the server marks with a
+/// special-use attribute is not also given to a folder that only carries a
+/// matching name: Proton Bridge, for example, flags `Trash` as `\Trash` but
+/// may also list a user label `Labels/Deleted Messages`, and moving mail
+/// there only adds a label and leaves it in the inbox.
+pub fn detect_roles(folders: &[RemoteFolder]) -> Vec<Option<&'static str>> {
+    let flagged: std::collections::HashSet<&'static str> =
+        folders.iter().filter_map(special_use_role).collect();
+    folders
+        .iter()
+        .map(|folder| match detect_role(folder) {
+            Some(role)
+                if flagged.contains(role)
+                    && special_use_role(folder).is_none()
+                    && !folder.name.eq_ignore_ascii_case("INBOX") =>
+            {
+                None
+            }
+            role => role,
+        })
+        .collect()
+}
+
+/// The RFC 6154 special-use role the server gives this folder, if any.
+fn special_use_role(folder: &RemoteFolder) -> Option<&'static str> {
     for attr in &folder.attributes {
         // Attributes are Debug-formatted and lowercased. imap-proto parses
         // RFC 6154 special-use into typed variants ("sent", "junk", ...);
@@ -33,7 +60,14 @@ pub fn detect_role(folder: &RemoteFolder) -> Option<&'static str> {
             return Some(roles::ALL);
         }
     }
+    None
+}
 
+/// A role guessed from the folder's name, for servers without special-use.
+/// Only top-level folders and children of INBOX (`INBOX.Trash`) qualify: a
+/// nested folder such as `Labels/Deleted Messages` or `Projects/Archive` is
+/// the user's own, whatever it is called.
+fn name_role(folder: &RemoteFolder) -> Option<&'static str> {
     let last_segment = folder
         .delimiter
         .as_deref()
@@ -51,6 +85,10 @@ pub fn detect_role(folder: &RemoteFolder) -> Option<&'static str> {
             "all mail" => Some(roles::ALL),
             _ => None, // Starred/Important are views, not folders we sync
         };
+    }
+
+    if parent_name(folder).is_some_and(|parent| !parent.eq_ignore_ascii_case("INBOX")) {
+        return None;
     }
 
     match last_segment.as_str() {
@@ -142,6 +180,70 @@ mod tests {
                 .map(|attribute| (*attribute).into())
                 .collect(),
         }
+    }
+
+    #[test]
+    fn proton_labels_do_not_take_special_use_roles() {
+        // As Proton Bridge lists them: real special-use folders plus user
+        // labels that merely carry such a name.
+        let remote = [
+            folder("INBOX", &[]),
+            folder("Trash", &["trash"]),
+            folder("Sent", &["sent"]),
+            folder("Archive", &["archive"]),
+            folder("Labels", &["noselect"]),
+            folder("Labels/Deleted Messages", &[]),
+            folder("Labels/Sent Messages", &[]),
+            folder("Folders/Projects/Archive", &[]),
+        ];
+        assert_eq!(
+            detect_roles(&remote),
+            [
+                Some(roles::INBOX),
+                Some(roles::TRASH),
+                Some(roles::SENT),
+                Some(roles::ARCHIVE),
+                None,
+                None,
+                None,
+                None,
+            ]
+        );
+    }
+
+    #[test]
+    fn names_still_give_roles_without_special_use() {
+        let dotted = |name: &str| {
+            let mut f = folder(name, &[]);
+            f.delimiter = Some(".".into());
+            f
+        };
+        let remote = [
+            dotted("INBOX"),
+            dotted("Deleted Messages"),
+            dotted("Sent Messages"),
+            dotted("INBOX.Junk"),
+            dotted("Verzamel.Trash"),
+        ];
+        assert_eq!(
+            detect_roles(&remote),
+            [
+                Some(roles::INBOX),
+                Some(roles::TRASH),
+                Some(roles::SENT),
+                Some(roles::SPAM),
+                None,
+            ]
+        );
+    }
+
+    #[test]
+    fn a_name_fills_a_role_the_server_does_not_flag() {
+        let remote = [folder("Trash", &["trash"]), folder("Junk", &[])];
+        assert_eq!(
+            detect_roles(&remote),
+            [Some(roles::TRASH), Some(roles::SPAM)]
+        );
     }
 
     #[test]
