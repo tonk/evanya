@@ -434,6 +434,13 @@ export component SettingsDialog inherits Rectangle {
     in property <string> custom_headers_error;
     // Set after a save; editing the text clears it again.
     in-out property <bool> custom_headers_saved;
+    // Save rules suggested in a message's context menu; see src/save_rules.rs.
+    in property <[string]> save_rules_scopes;
+    in-out property <int> save_rules_scope_index: 0;
+    in-out property <string> save_rules_text;
+    in property <string> save_rules_hint;
+    in property <string> save_rules_error;
+    in-out property <bool> save_rules_saved;
     in property <string> setup_sync_directory;
     in property <bool> setup_sync_busy;
     in property <string> setup_sync_error;
@@ -591,6 +598,9 @@ export component SettingsDialog inherits Rectangle {
     callback choose_account_avatar(int);
     callback select_custom_headers_scope(int);
     callback save_custom_headers(int, string);
+    callback select_save_rules_scope(int);
+    callback save_save_rules(int, string);
+    callback import_save_rules();
     callback remove_account_avatar(int);
     callback choose_setup_sync_directory();
     callback sync_setup_now();
@@ -2735,8 +2745,70 @@ export component SettingsDialog inherits Rectangle {
                                     }
                                 }
                             }
+
+                            // Save rules offered in a message's context menu; see src/save_rules.rs.
+                            Rectangle {
+                                height: rules-box.preferred-height;
+                                background: root.surface;
+                                border-radius: 8px;
+                                border-width: 1px;
+                                border-color: root.border-subtle;
+                                rules-box := VerticalBox {
+                                    padding: 20px;
+                                    spacing: 8px;
+                                    Text { text: @tr("Save folder rules"); color: root.heading; font-size: TypeScale.subtitle; font-weight: 700; wrap: word-wrap; }
+                                    Text {
+                                        text: @tr("Folders suggested when you save a message, as in Mutt. Write one rule per line: from: text | subject: text => folder. Every condition given must match; an empty condition matches anything. Rules for one account come before those for all accounts. Import reads Evanya rules or a Mutt file with save-hooks; review the list, then save it.");
+                                        color: root.faint-text;
+                                        font-size: TypeScale.secondary;
+                                        wrap: word-wrap;
+                                    }
+                                    HorizontalBox {
+                                        padding: 0px;
+                                        spacing: 8px;
+                                        Text { text: @tr("Applies to"); color: root.body-text; font-size: TypeScale.secondary; vertical-alignment: center; }
+                                        SettingsSelect {
+                                            horizontal-stretch: 1;
+                                            choices: root.save_rules_scopes;
+                                            selected-index <=> root.save_rules_scope_index;
+                                            selection-changed(index, value) => { root.select_save_rules_scope(index); }
+                                        }
+                                    }
+                                    TextEdit {
+                                        height: 140px;
+                                        text <=> root.save_rules_text;
+                                        placeholder-text: "from: newsletter => Newsletters\nsubject: invoice => Invoices";
+                                        edited => { root.save_rules_saved = false; }
+                                    }
+                                    Text { text: root.save_rules_hint; color: root.faint-text; font-size: TypeScale.caption; wrap: word-wrap; }
+                                    if root.save_rules_error != "" : Text {
+                                        text: root.save_rules_error;
+                                        color: AppTheme.destructive;
+                                        font-size: TypeScale.caption;
+                                        wrap: word-wrap;
+                                    }
+                                    HorizontalBox {
+                                        padding: 0px;
+                                        spacing: 8px;
+                                        alignment: end;
+                                        if root.save_rules_saved : Text { text: @tr("Saved"); color: root.faint-text; font-size: TypeScale.caption; vertical-alignment: center; }
+                                        Button {
+                                            width: max(112px, self.content-width);
+                                            text: @tr("Import");
+                                            clicked => { root.import_save_rules(); }
+                                        }
+                                        Button {
+                                            width: max(112px, self.content-width);
+                                            text: @tr("Save rules");
+                                            primary: true;
+                                            clicked => { root.save_save_rules(root.save_rules_scope_index, root.save_rules_text); }
+                                        }
+                                    }
+                                }
+                            }
                         }
                     }
+
 
                     data-scroll := ScrollView {
                         visible: root.settings_tab == "Data";

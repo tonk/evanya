@@ -369,6 +369,7 @@ pub(super) fn apply_connected_accounts(
 
 pub(super) fn refresh_connected_accounts(app: &AppWindow, state: &Rc<RefCell<InboxState>>) {
     crate::custom_headers::refresh_scopes(app, &state.borrow());
+    crate::save_rules::refresh_scopes(app, &state.borrow());
     let state = state.borrow();
     apply_connected_accounts(
         app,

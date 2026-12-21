@@ -900,6 +900,9 @@ pub(crate) fn apply_settings(app: &AppWindow, settings: &Settings) {
                 .into(),
         );
     }
+    if app.get_save_rules_scope_index() == 0 {
+        app.set_save_rules_text(crate::save_rules::to_text(&settings.save_rules).into());
+    }
     crate::window_chrome::apply_preference(
         app,
         crate::window_chrome::WindowFrame::parse(&settings.window_frame),

@@ -70,6 +70,7 @@ mod renderer_input_controller;
 mod renderer_preferences;
 mod retained_model;
 mod rich_compose;
+mod save_rules;
 #[cfg(test)]
 mod screenshot_email;
 #[cfg(test)]
@@ -121,7 +122,7 @@ use evanya_core::models::{
     Account, AccountConfig, AddPasswordAccountArgs, CalendarConnection, CardDavConnection,
     ConnectionSecurity, ContactRecord, ContactRecordCursor, ContactRecordPage, CreateEventArgs,
     DraftAttachmentIn, Label, MailConnectionSettings, MailGrouping, MailProfile, MailProtocol,
-    Provider, Settings, Snippet, UpdateEventArgs,
+    Provider, SaveRule, Settings, Snippet, UpdateEventArgs,
 };
 use favicon::{
     FaviconImage, FaviconImages, FaviconLoader, ProfileAvatarImages, ProfileAvatarLoader,
@@ -697,6 +698,8 @@ struct InboxState {
     favicon_tx: UiSender<FaviconUpdate>,
     connected_accounts: Vec<Account>,
     account_configs: Vec<AccountConfig>,
+    /// Rules that suggest folders when saving any account's mail.
+    save_rules: Vec<SaveRule>,
     /// Mail imported into folders on this device, which belongs to no
     /// account.
     local_mail: Option<evanya_core::models::LocalMail>,
@@ -1223,6 +1226,56 @@ fn perform_mail_list_action(
     )
 }
 
+/// A folder suggested by a save rule: move this one message into it.
+fn perform_save_to_folder(
+    state: &Rc<RefCell<InboxState>>,
+    message_id: i32,
+    account_id: i32,
+    folder_id: i32,
+) -> Result<(), String> {
+    let (core, target) = {
+        let state = state.borrow();
+        if !state.using_core {
+            return Err("mail account is not ready".to_owned());
+        }
+        let message = state
+            .messages
+            .iter()
+            .find(|message| message.id == message_id)
+            .ok_or_else(|| "message is no longer available".to_owned())?;
+        if message.account_id != i64::from(account_id) {
+            return Err("message account is stale".to_owned());
+        }
+        let folder_id = i64::from(folder_id);
+        let is_here = state.mailboxes.iter().any(|mailbox| {
+            !mailbox.is_account
+                && mailbox.account_id == message.account_id
+                && mailbox.folder_id == folder_id
+        });
+        if !is_here {
+            return Err("this folder belongs to another account".to_owned());
+        }
+        let target =
+            MailTarget::of(message).ok_or_else(|| "message thread is unavailable".to_owned())?;
+        (
+            state
+                .core
+                .clone()
+                .ok_or_else(|| "mail core is unavailable".to_owned())?,
+            target,
+        )
+    };
+    mail_work::enqueue(
+        state,
+        core,
+        vec![(
+            message_id,
+            target,
+            mail_work::Operation::Drop(MailDropDestination::Folder(folder_id.into())),
+        )],
+    )
+}
+
 #[cfg(any(test, desktop))]
 fn parse_preview_window_size(value: &str) -> Result<slint::LogicalSize, String> {
     let normalized = value.trim().to_ascii_lowercase();
@@ -1391,6 +1444,7 @@ impl InboxState {
             favicon_tx,
             connected_accounts: Vec::new(),
             account_configs: Vec::new(),
+            save_rules: Vec::new(),
             local_mail: None,
             local_mail_reloads: 0,
             account_presentation: AccountPresentationSettings::default(),
@@ -5160,6 +5214,7 @@ pub fn run(platform: PlatformContext) -> Result<(), Box<dyn std::error::Error>> 
                         if let Some(settings) = settings.as_ref() {
                             state.account_presentation =
                                 AccountPresentationSettings::from_settings(settings);
+                            state.save_rules = settings.save_rules.clone();
                         }
                         let _ = state.sync_profile_accounts();
                         // The startup scope was already validated for these
@@ -6563,6 +6618,29 @@ pub fn run(platform: PlatformContext) -> Result<(), Box<dyn std::error::Error>> 
             &action,
             action != "delete_permanently",
         ) {
+            app.set_render_status(UiMessage::detail("Message action failed: {}", error));
+        }
+    });
+
+    let app_weak = app.as_weak();
+    let state_for_save_targets = Rc::clone(&state);
+    app.on_prepare_save_targets(move |message_id| {
+        let Some(app) = app_weak.upgrade() else {
+            return;
+        };
+        let targets = save_rules::targets(&state_for_save_targets, message_id);
+        app.set_save_targets(ModelRc::new(VecModel::from(targets)));
+    });
+
+    let app_weak = app.as_weak();
+    let state_for_saved_mail = Rc::clone(&state);
+    app.on_save_to_folder(move |message_id, account_id, folder_id| {
+        let Some(app) = app_weak.upgrade() else {
+            return;
+        };
+        if let Err(error) =
+            perform_save_to_folder(&state_for_saved_mail, message_id, account_id, folder_id)
+        {
             app.set_render_status(UiMessage::detail("Message action failed: {}", error));
         }
     });
@@ -9102,6 +9180,7 @@ pub fn run(platform: PlatformContext) -> Result<(), Box<dyn std::error::Error>> 
     setup_sync::register(&app, &state, &runtime);
     account_avatars::register(&app, &state, &runtime);
     custom_headers::register(&app, &state, &runtime);
+    save_rules::register(&app, &state, &runtime);
     raw_message::register(&app, &state, &runtime);
     invitation::register(&app, &state, &runtime);
     move_picker::register(&app, &state);

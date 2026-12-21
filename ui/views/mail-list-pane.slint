@@ -1,6 +1,6 @@
 import { InfiniteScrollController } from "../components/infinite-scroll-controller.slint";
 import { HorizontalBox, ListView, VerticalBox } from "std-widgets.slint";
-import { EmailRow, ListAttachment, MailAttachments, MailDragApi, MailUndo, MailListEntry, MailListNavigation, MailNavigationTarget, TableColumn, TableColumnChoice } from "../models.slint";
+import { EmailRow, ListAttachment, MailAttachments, MailDragApi, MailUndo, MailListEntry, MailListNavigation, MailNavigationTarget, SaveTarget, TableColumn, TableColumnChoice } from "../models.slint";
 import { Avatar } from "../components/avatar.slint";
 import { Button } from "../components/button.slint";
 import { FloatingActionButton, SelectionCheckBox, ToolbarIconButton } from "../components/controls.slint";
@@ -330,6 +330,10 @@ export component MailListPane inherits FocusScope {
     callback columns-reset();
     // "Move to folder…" for this message, or the selection it belongs to.
     callback open-move-picker(int, int);
+    // Folders suggested by save rules, filled just before the menu opens.
+    in property <[SaveTarget]> save-targets;
+    callback prepare-save-targets(int);
+    callback save-to-folder(int, int, int);
     in property <bool> loading: false;
     in property <[EmailRow]> emails: [];
     in property <[MailListEntry]> list_entries: [];
@@ -474,6 +478,7 @@ export component MailListPane inherits FocusScope {
         root.keyboard-email-id = target.id;
         root.keyboard-entry-index = target.entry_index;
         root.reveal-target(target);
+        root.prepare-save-targets(target.id);
         if preview && root.preview-on-navigation { root.select_email(target.id); }
         pagination.user-scrolled();
     }
@@ -548,6 +553,7 @@ export component MailListPane inherits FocusScope {
         root.keyboard-email-id = id;
         let target = MailListNavigation.target(root.list_entries, id, "current", 1);
         root.keyboard-entry-index = target.entry_index;
+        root.prepare-save-targets(id);
         list-keyboard.focus();
         list-keyboard.pointer-activated();
     }
@@ -1276,6 +1282,7 @@ export component MailListPane inherits FocusScope {
                                                     mail-row.long-press-triggered = false;
                                                 }
                                                 if (event.kind == PointerEventKind.down && event.button == PointerEventButton.right) {
+                                                    root.prepare-save-targets(mail-data.id);
                                                     row-context.show({ x: row-hit.mouse-x, y: row-hit.mouse-y });
                                                 }
                                             }
@@ -1656,8 +1663,10 @@ export component MailListPane inherits FocusScope {
                                                                     root.copy-code(mail-data.id, mail-data.verification_code, mail-data.verification_code_spelled);
                                                                 }
                                                                 context-menu-requested(x, y) => {
+                                                                    root.prepare-save-targets(mail-data.id);
                                                                     row-context.show({ x: x - row-context.absolute-position.x, y: y - row-context.absolute-position.y });
                                                                 }
+
                                                                 open-in-tab-requested(background) => {
                                                                     if TabsUi.enabled { TabsUi.open-conversation(mail-data.id, background); }
                                                                 }
@@ -1689,8 +1698,10 @@ export component MailListPane inherits FocusScope {
                                                                         mail-data.attachment.id);
                                                                 }
                                                                 context-menu-requested(x, y) => {
+                                                                    root.prepare-save-targets(mail-data.id);
                                                                     row-context.show({ x: x - row-context.absolute-position.x, y: y - row-context.absolute-position.y });
                                                                 }
+
                                                                 open-in-tab-requested(background) => {
                                                                     if TabsUi.enabled { TabsUi.open-conversation(mail-data.id, background); }
                                                                 }
@@ -1771,6 +1782,11 @@ export component MailListPane inherits FocusScope {
                                             if !mail-row.local-mail : MenuItem { title: @tr("Archive"); activated => { root.message_action_for_email(mail-data.id, "archive"); } }
                                             if !mail-row.local-mail : MenuItem { title: @tr("Move to spam"); activated => { root.message_action_for_email(mail-data.id, "spam"); } }
                                             MenuItem { title: @tr("Move to folder…"); activated => { root.open-move-picker(mail-data.id, mail-data.account_id); } }
+                                            if root.save-targets.length > 0 : MenuSeparator {}
+                                            for target in root.save-targets : MenuItem {
+                                                title: @tr("Save to {}", target.label);
+                                                activated => { root.save-to-folder(mail-data.id, target.account_id, target.folder_id); }
+                                            }
                                             MenuItem { title: root.trash_view ? @tr("Delete permanently…") : @tr("Move to trash"); activated => { root.message_action_for_email(mail-data.id, root.trash_view ? "delete_permanently" : "trash"); } }
                                         }
                                     }

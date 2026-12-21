@@ -9,9 +9,9 @@ use super::*;
 use chrono::Utc;
 use evanya_core::accounts::{backup as account_backup, mailbox_key};
 use evanya_core::models::{
-    CustomHeader, CustomTheme, MIN_WORKSPACE_LIST_PANE_WIDTH, MailExport, PendingUnsubscribed,
-    PortableAccountConfig, Settings, Signature, SignatureDefaults, custom_header_problem,
-    normalized_workspace_list_pane_width,
+    CustomHeader, CustomTheme, MAX_SAVE_RULES, MIN_WORKSPACE_LIST_PANE_WIDTH, MailExport,
+    PendingUnsubscribed, PortableAccountConfig, SaveRule, Settings, Signature, SignatureDefaults,
+    custom_header_problem, normalized_workspace_list_pane_width, save_rule_problem,
 };
 use evanya_core::unsubscribed;
 use serde::{Deserialize, Serialize};
@@ -315,6 +315,25 @@ fn portable_custom_headers(preferences: &serde_json::Value) -> Option<Vec<Custom
                     name: name.to_owned(),
                     value: value.to_owned(),
                 })
+        })
+        .collect()
+}
+
+/// Save rules for every account, when all of them can be used.
+fn portable_save_rules(preferences: &serde_json::Value) -> Option<Vec<SaveRule>> {
+    let rules =
+        serde_json::from_value::<Vec<SaveRule>>(preferences.get("saveRules")?.clone()).ok()?;
+    if rules.len() > MAX_SAVE_RULES {
+        return None;
+    }
+    rules
+        .into_iter()
+        .map(|rule| {
+            save_rule_problem(&rule).is_none().then(|| SaveRule {
+                sender: rule.sender.trim().to_owned(),
+                subject: rule.subject.trim().to_owned(),
+                folder: rule.folder.trim().to_owned(),
+            })
         })
         .collect()
 }
@@ -684,6 +703,7 @@ pub(super) fn account_backup_value(
                 "customTheme": settings.custom_theme,
                 "groupMailByDate": settings.group_mail_by_date,
                 "customHeaders": settings.custom_headers,
+                "saveRules": settings.save_rules,
                 "spellcheckEnabled": settings.spellcheck_enabled,
                 "spellcheckLanguages": settings.spellcheck_languages,
                 "spellcheckWords": settings.spellcheck_words,
@@ -1150,6 +1170,9 @@ pub(super) fn restore_account_backup(
             if let Some(headers) = portable_custom_headers(preferences) {
                 settings.custom_headers = headers;
             }
+            if let Some(rules) = portable_save_rules(preferences) {
+                settings.save_rules = rules;
+            }
             if let Some(enabled) = preferences
                 .get("spellcheckEnabled")
                 .and_then(|value| value.as_bool())
@@ -1345,7 +1368,11 @@ pub(super) fn restore_account_backup(
 
     let (restore, settings, accounts, configs) = result?;
     crate::startup::apply_settings(app, &settings);
-    state.borrow_mut().account_presentation = AccountPresentationSettings::from_settings(&settings);
+    {
+        let mut state = state.borrow_mut();
+        state.account_presentation = AccountPresentationSettings::from_settings(&settings);
+        state.save_rules = settings.save_rules.clone();
+    }
     // Imported profiles can change which accounts the mail view shows.
     app.invoke_mail_profile_changed();
     update_connected_accounts(app, state, runtime, accounts, configs);
@@ -2631,12 +2658,16 @@ mod tests {
     fn portable_plain_preferences_are_validated() {
         let preferences = serde_json::json!({
             "customHeaders": [{ "name": " X-Team ", "value": " Support " }],
+            "saveRules": [{ "sender": " news@example.com ", "subject": "", "folder": " News " }],
             "customTheme": { "lightPrimary": "#123456" },
             "spellcheckLanguages": ["nl", " en_US ", "nl"],
         });
         let headers = portable_custom_headers(&preferences).unwrap();
         assert_eq!(headers[0].name, "X-Team");
         assert_eq!(headers[0].value, "Support");
+        let rules = portable_save_rules(&preferences).unwrap();
+        assert_eq!(rules[0].sender, "news@example.com");
+        assert_eq!(rules[0].folder, "News");
         let theme = portable_custom_theme(&preferences).unwrap();
         assert_eq!(theme.light_primary, "#123456");
         assert_eq!(
@@ -2646,10 +2677,12 @@ mod tests {
 
         let invalid = serde_json::json!({
             "customHeaders": [{ "name": "Subject", "value": "spoofed" }],
+            "saveRules": [{ "sender": "", "subject": "", "folder": "News" }],
             "customTheme": { "lightPrimary": "red" },
             "spellcheckLanguages": ["n\nl"],
         });
         assert!(portable_custom_headers(&invalid).is_none());
+        assert!(portable_save_rules(&invalid).is_none());
         assert!(portable_custom_theme(&invalid).is_none());
         assert!(portable_string_list(&invalid, "spellcheckLanguages", 50, 32).is_none());
     }
@@ -2661,6 +2694,11 @@ mod tests {
                 name: "X-Team".into(),
                 value: "Support".into(),
             }],
+            save_rules: vec![SaveRule {
+                sender: "news@example.com".into(),
+                subject: String::new(),
+                folder: "News".into(),
+            }],
             google_client_id: "id.apps.googleusercontent.com".into(),
             google_client_secret: "secret".into(),
             ms_client_secret: "secret".into(),
@@ -2669,6 +2707,7 @@ mod tests {
         let backup = account_backup_value(Some(&settings), &[], &[]);
         let preferences = &backup["preferences"];
         assert_eq!(preferences["customHeaders"][0]["name"], "X-Team");
+        assert_eq!(preferences["saveRules"][0]["folder"], "News");
         assert_eq!(
             preferences["googleClientId"],
             "id.apps.googleusercontent.com"
@@ -2676,6 +2715,7 @@ mod tests {
         assert!(preferences.get("signatures").is_some());
         assert!(preferences["activeMailProfile"].is_null());
         assert!(!backup.to_string().contains("secret"));
+        assert_eq!(portable_save_rules(preferences).unwrap()[0].folder, "News");
     }
 
     #[test]

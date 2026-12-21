@@ -39,7 +39,7 @@ import { TabOverview } from "components/tab-overview.slint";
 import { WorkspaceFrame } from "components/workspace-layout.slint";
 import { CalendarEventDialog, CalendarImportDialog } from "dialogs/calendar-event-dialog.slint";
 import { MoveToFolderDialog } from "dialogs/move-dialog.slint";
-import { CursorStyle, MoveTarget } from "models.slint";
+import { CursorStyle, MoveTarget, SaveTarget } from "models.slint";
 import { ComposeDialog } from "dialogs/compose-dialog.slint";
 import { ComposeTitle } from "components/compose-title.slint";
 import { FolderDialog } from "dialogs/folder-dialog.slint";
@@ -578,7 +578,7 @@ export global I18n {
         if (key == "Could not read the folder's properties: {}") { return @tr("Could not read the folder's properties: {}", argument); }
         if (key == "Unread counts preference saved.") { return @tr("Unread counts preference saved."); }
         if (key == "Choose the directory to sync through") { return @tr("Choose the directory to sync through"); }
-if (key == "All accounts") { return @tr("All accounts"); }
+        if (key == "All accounts") { return @tr("All accounts"); }
         if (key == "a header needs a name") { return @tr("a header needs a name"); }
         if (key == "a header name has only letters, digits and punctuation other than ':'") { return @tr("a header name has only letters, digits and punctuation other than ':'"); }
         if (key == "this header is written by Evanya itself") { return @tr("this header is written by Evanya itself"); }
@@ -586,7 +586,24 @@ if (key == "All accounts") { return @tr("All accounts"); }
         if (key == "a header is limited to 900 characters") { return @tr("a header is limited to 900 characters"); }
         if (key == "a header is written as Name: value") { return @tr("a header is written as Name: value"); }
         if (key == "Line {}") { return @tr("Line {}", argument); }
-if (key == "Import an iCalendar file") { return @tr("Import an iCalendar file"); }
+        if (key == "a rule needs a sender or a subject") { return @tr("a rule needs a sender or a subject"); }
+        if (key == "a rule needs a folder") { return @tr("a rule needs a folder"); }
+        if (key == "a rule is limited to 900 characters") { return @tr("a rule is limited to 900 characters"); }
+        if (key == "a list is limited to 200 rules") { return @tr("a list is limited to 200 rules"); }
+        if (key == "Import a rules file") { return @tr("Import a rules file"); }
+        if (key == "this file has no save rules Evanya can use") { return @tr("this file has no save rules Evanya can use"); }
+        if (key == "the rules file is larger than 1 MB") { return @tr("the rules file is larger than 1 MB"); }
+        if (key == "Could not read the rules file: {}") { return @tr("Could not read the rules file: {}", argument); }
+        if (key == "Importing a rules file needs the desktop app.") { return @tr("Importing a rules file needs the desktop app."); }
+        if (key == "a rule is written as from: text | subject: text => folder") { return @tr("a rule is written as from: text | subject: text => folder"); }
+        if (key == "a condition is written as from: text or subject: text") { return @tr("a condition is written as from: text or subject: text"); }
+        if (key == "a condition needs text") { return @tr("a condition needs text"); }
+        if (key == "a rule has one from condition") { return @tr("a rule has one from condition"); }
+        if (key == "a rule has one subject condition") { return @tr("a rule has one subject condition"); }
+        if (key == "a condition is from: or subject:") { return @tr("a condition is from: or subject:"); }
+        if (key == "No folders are available yet.") { return @tr("No folders are available yet."); }
+        if (key == "Folder names: {}.") { return @tr("Folder names: {}.", argument); }
+        if (key == "Import an iCalendar file") { return @tr("Import an iCalendar file"); }
         if (key == "Could not import: {}") { return @tr("Could not import: {}", argument); }
         if (key == "Imported {} events.") { return @tr("Imported {} events.", argument); }
         if (key == "{} were already in the calendar.") { return @tr("{} were already in the calendar.", argument); }
@@ -778,6 +795,9 @@ export component AppWindow inherits Window {
     callback choose_account_avatar(int);
     callback select_custom_headers_scope(int);
     callback save_custom_headers(int, string);
+    callback select_save_rules_scope(int);
+    callback save_save_rules(int, string);
+    callback import_save_rules();
     callback remove_account_avatar(int);
     callback choose_setup_sync_directory();
     callback sync_setup_now();
@@ -1111,6 +1131,10 @@ export component AppWindow inherits Window {
     // Importing an iCalendar file into a calendar.
     in-out property <bool> calendar_import_open: false;
     in property <[MoveTarget]> move_targets;
+    // Folders suggested by save rules for the message whose menu is open.
+    in property <[SaveTarget]> save_targets;
+    callback prepare_save_targets(int);
+    callback save_to_folder(int, int, int);
     in-out property <bool> move_picker_open: false;
     in-out property <int> move_picker_message_id: -1;
     in-out property <int> move_picker_account_id: -1;
@@ -1272,6 +1296,13 @@ export component AppWindow inherits Window {
     in-out property <string> custom_headers_text;
     in-out property <string> custom_headers_error;
     in-out property <bool> custom_headers_saved;
+    // Settings → Accounts → Save folder rules; see src/save_rules.rs.
+    in property <[string]> save_rules_scopes;
+    in-out property <int> save_rules_scope_index: 0;
+    in-out property <string> save_rules_text;
+    in-out property <string> save_rules_hint;
+    in-out property <string> save_rules_error;
+    in-out property <bool> save_rules_saved;
     in property <[SyncStatusLine]> sync_status_lines;
     in-out property <bool> group_mail_by_date: true;
     // Group replies into conversations; off lists each message on its own.
@@ -1959,6 +1990,9 @@ export component AppWindow inherits Window {
                 root.prepare_move_targets("");
                 root.move_picker_open = true;
             }
+            save-targets: root.save_targets;
+            prepare-save-targets(message-id) => { root.prepare_save_targets(message-id); }
+            save-to-folder(message-id, account-id, folder-id) => { root.save_to_folder(message-id, account-id, folder-id); }
             bottom-list-fraction <=> root.reading_pane_bottom_fraction;
             sidebar-width <=> root.mail_sidebar_width;
             sidebar-width-committed(width) => { root.save_mail_sidebar_width(width); }
@@ -2570,6 +2604,12 @@ export component AppWindow inherits Window {
             custom_headers_text <=> root.custom_headers_text;
             custom_headers_error: root.custom_headers_error;
             custom_headers_saved <=> root.custom_headers_saved;
+            save_rules_scopes: root.save_rules_scopes;
+            save_rules_scope_index <=> root.save_rules_scope_index;
+            save_rules_text <=> root.save_rules_text;
+            save_rules_hint: root.save_rules_hint;
+            save_rules_error: root.save_rules_error;
+            save_rules_saved <=> root.save_rules_saved;
             setup_sync_directory: root.setup_sync_directory;
             setup_sync_busy: root.setup_sync_busy;
             setup_sync_error: root.setup_sync_error;
@@ -2694,6 +2734,9 @@ export component AppWindow inherits Window {
             choose_account_avatar(account-id) => { root.choose_account_avatar(account-id); }
             select_custom_headers_scope(index) => { root.select_custom_headers_scope(index); }
             save_custom_headers(index, text) => { root.save_custom_headers(index, text); }
+            select_save_rules_scope(index) => { root.select_save_rules_scope(index); }
+            save_save_rules(index, text) => { root.save_save_rules(index, text); }
+            import_save_rules => { root.import_save_rules(); }
             remove_account_avatar(account-id) => { root.remove_account_avatar(account-id); }
             choose_setup_sync_directory => { root.choose_setup_sync_directory(); }
             sync_setup_now => { root.sync_setup_now(); }

@@ -1,5 +1,5 @@
 import { HorizontalBox } from "std-widgets.slint";
-import { CalendarAgendaRow, CalendarDay, CalendarEventRow, EmailLink, EmailRow, EmailTile, EmailReader, MailProfileRow, SidebarRow, MailLabelRow, MailListEntry, ThreadMessageRow, RecipientRow, TableColumn, TableColumnChoice } from "../models.slint";
+import { CalendarAgendaRow, CalendarDay, CalendarEventRow, EmailLink, EmailRow, EmailTile, EmailReader, MailProfileRow, SaveTarget, SidebarRow, MailLabelRow, MailListEntry, ThreadMessageRow, RecipientRow, TableColumn, TableColumnChoice } from "../models.slint";
 import { LayoutMetrics } from "../design-system.slint";
 import { MailSidebar } from "../components/sidebar.slint";
 import { WorkspacePaneResizeHandle } from "../components/workspace-layout.slint";
@@ -73,6 +73,9 @@ export component MailView inherits FocusScope {
     callback column-toggled(string);
     callback columns-reset();
     callback open-move-picker(int, int);
+    in property <[SaveTarget]> save-targets;
+    callback prepare-save-targets(int);
+    callback save-to-folder(int, int, int);
     in property <bool> loading: false;
     in property <[EmailRow]> emails: [];
     in property <[MailListEntry]> list_entries: [];
@@ -450,6 +453,9 @@ export component MailView inherits FocusScope {
                 column-toggled(key) => { root.column-toggled(key); }
                 columns-reset => { root.columns-reset(); }
                 open-move-picker(message-id, account-id) => { root.open-move-picker(message-id, account-id); }
+                save-targets: root.save-targets;
+                prepare-save-targets(message-id) => { root.prepare-save-targets(message-id); }
+                save-to-folder(message-id, account-id, folder-id) => { root.save-to-folder(message-id, account-id, folder-id); }
                 selected_scope: root.selected_scope;
                 scope_title: root.selected_scope_title;
                 trash_view: root.trash_view;
@@ -802,6 +808,9 @@ export component MailView inherits FocusScope {
                 column-toggled(key) => { root.column-toggled(key); }
                 columns-reset => { root.columns-reset(); }
                 open-move-picker(message-id, account-id) => { root.open-move-picker(message-id, account-id); }
+                save-targets: root.save-targets;
+                prepare-save-targets(message-id) => { root.prepare-save-targets(message-id); }
+                save-to-folder(message-id, account-id, folder-id) => { root.save-to-folder(message-id, account-id, folder-id); }
                 selected_scope: root.selected_scope;
                 scope_title: root.selected_scope_title;
                 trash_view: root.trash_view;

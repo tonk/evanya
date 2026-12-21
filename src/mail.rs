@@ -1408,6 +1408,17 @@ impl CoreMailSource {
             .map_err(|error| error.to_string())
     }
 
+    pub async fn set_account_save_rules(
+        &self,
+        account_id: i64,
+        rules: Vec<evanya_core::models::SaveRule>,
+    ) -> Result<(), String> {
+        self.core
+            .set_account_save_rules(account_id, rules)
+            .await
+            .map_err(|error| error.to_string())
+    }
+
     pub async fn set_account_sent_copy_policy(
         &self,
         account_id: i64,

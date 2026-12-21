@@ -449,6 +449,10 @@ pub struct AccountSettings {
     /// global ones; a field here replaces a global field of the same name.
     #[serde(default)]
     pub custom_headers: Vec<CustomHeader>,
+    /// Rules that suggest folders when saving this account's mail, checked
+    /// before the global ones.
+    #[serde(default)]
+    pub save_rules: Vec<SaveRule>,
     /// The name recipients see next to the sign-in address. It replaces the
     /// name the provider or the account setup gave; `None` keeps that one.
     #[serde(default)]
@@ -461,6 +465,42 @@ pub struct AccountSettings {
 pub struct CustomHeader {
     pub name: String,
     pub value: String,
+}
+
+/// A rule that offers a folder in a message's context menu, like Mutt's
+/// `save-hook`. Every non-empty field must match. The folder name is resolved
+/// inside the account of the message being saved, so one global rule can
+/// suggest the matching folder in every account.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct SaveRule {
+    /// Substring of the sender's name or address; empty matches any sender.
+    #[serde(default)]
+    pub sender: String,
+    /// Substring of the subject; empty matches any subject.
+    #[serde(default)]
+    pub subject: String,
+    /// Folder name or path, matched within the message's account.
+    #[serde(default)]
+    pub folder: String,
+}
+
+/// A list of save rules, for all accounts or one, holds at most this many.
+/// Mutt `save-hook` files with two domains per person need more than a few
+/// dozen lines once those alternatives are written out.
+pub const MAX_SAVE_RULES: usize = 200;
+
+/// Why a save rule cannot be used, or `None` when it can.
+pub fn save_rule_problem(rule: &SaveRule) -> Option<&'static str> {
+    let (sender, subject, folder) = (rule.sender.trim(), rule.subject.trim(), rule.folder.trim());
+    if sender.is_empty() && subject.is_empty() {
+        Some("a rule needs a sender or a subject")
+    } else if folder.is_empty() {
+        Some("a rule needs a folder")
+    } else if sender.len() + subject.len() + folder.len() > 900 {
+        Some("a rule is limited to 900 characters")
+    } else {
+        None
+    }
 }
 
 /// Fields that describe the message itself; Evanya writes them, and a
@@ -632,6 +672,7 @@ impl AccountSettings {
             sent_copy_policy: SentCopyPolicy::Auto,
             keep_on_server: KeepOnServer::Always,
             custom_headers: Vec::new(),
+            save_rules: Vec::new(),
             sender_name: None,
         }
     }
@@ -2194,6 +2235,9 @@ pub struct Settings {
     /// Header fields added to every message sent from any account.
     #[serde(default)]
     pub custom_headers: Vec<CustomHeader>,
+    /// Rules that suggest folders when saving any account's mail.
+    #[serde(default)]
+    pub save_rules: Vec<SaveRule>,
     /// Group replies with the messages they answer into conversations. Off
     /// lists, opens and acts on every message on its own.
     #[serde(default = "default_true")]
@@ -2733,6 +2777,7 @@ impl Default for Settings {
             setup_sync_hash: String::new(),
             setup_sync_at: 0,
             custom_headers: Vec::new(),
+            save_rules: Vec::new(),
             conversation_view: true,
             workspace_layout: default_workspace_layout(),
             unified_mailbox: true,
