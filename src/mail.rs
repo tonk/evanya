@@ -735,6 +735,14 @@ impl CoreMailSource {
         })
     }
 
+    /// Every folder of every account, whichever profile is active.
+    pub async fn list_all_folders(&self) -> Result<Vec<FolderInfo>, String> {
+        self.core
+            .list_folders(None)
+            .await
+            .map_err(|error| error.to_string())
+    }
+
     async fn load_mail_metadata_with_context(
         &self,
         scope: Scope,

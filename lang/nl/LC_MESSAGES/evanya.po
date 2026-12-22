@@ -1758,8 +1758,20 @@ msgid "No folders are available yet."
 msgstr "Er zijn nog geen mappen beschikbaar."
 
 #: ui/app.slint:605
-msgid "Folder names: {}."
-msgstr "Mapnamen: {}."
+msgid "Click a folder to copy its name, then paste it in a rule."
+msgstr "Klik op een map om de naam te kopiëren en plak die in een regel."
+
+msgid "Filter folders"
+msgstr "Mappen filteren"
+
+msgid "Clear the folder filter"
+msgstr "Mapfilter wissen"
+
+msgid "No folder matches."
+msgstr "Geen enkele map past."
+
+msgid "Copied: {}"
+msgstr "Gekopieerd: {}"
 
 #: ui/app.slint:606 ui/components/calendar.slint:727
 msgid "Import an iCalendar file"

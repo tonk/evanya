@@ -39,7 +39,12 @@ fn folder_choices(state: &InboxState, account_id: i64) -> Vec<FolderChoice> {
     let mailboxes = &state.mailboxes;
     let parents: std::collections::HashMap<i64, (&str, i64)> = mailboxes
         .iter()
-        .filter(|mailbox| !mailbox.is_account && mailbox.account_id == account_id)
+        // Only real folders have parents. Virtual entries such as Starred have
+        // folder id -1, the id a top-level folder gives as its parent, so
+        // letting them in put their name in front of every top-level folder.
+        .filter(|mailbox| {
+            !mailbox.is_account && mailbox.account_id == account_id && mailbox.folder_id >= 0
+        })
         .map(|mailbox| {
             (
                 mailbox.folder_id,
@@ -669,36 +674,132 @@ fn account_at(state: &InboxState, index: i32) -> Option<i64> {
         .map(|account| account.id)
 }
 
-fn folder_hint(app: &AppWindow, state: &InboxState, account_id: Option<i64>) -> SharedString {
-    let ids: Vec<i64> = match account_id {
-        Some(id) => vec![id],
-        None => state.connected_accounts.iter().map(|a| a.id).collect(),
+/// Whether a folder, or one of the folders above it, is an archive or the
+/// starred mail. Both hold many folders that would crowd out the useful names.
+fn is_crowding_path(path: &str) -> bool {
+    path.split(" › ").any(|name| {
+        let name = fold(name);
+        name.starts_with("archive") || name.starts_with("starred")
+    })
+}
+
+/// The folder paths to list, from the folders of every account. Only the
+/// active profile's accounts are in the mail view, but a rule can name a
+/// folder of any account.
+fn paths_of(folders: &[evanya_core::models::FolderInfo], account_id: Option<i64>) -> Vec<String> {
+    folders
+        .iter()
+        .filter(|folder| account_id.is_none_or(|id| folder.account_id == id))
+        .filter(|folder| folder.selectable)
+        // As elsewhere, mail is not filed into Sent or Drafts.
+        .filter(|folder| !matches!(folder.role.as_deref(), Some("sent" | "drafts")))
+        // A folder's display name is its whole path, so the parts come from
+        // splitting it; the sidebar joins them the same way, which is what a
+        // rule's folder is matched against.
+        .map(|folder| match folder.delimiter.as_deref() {
+            Some(delimiter) if !delimiter.is_empty() => folder
+                .display_name
+                .split(delimiter)
+                .collect::<Vec<_>>()
+                .join(" › "),
+            _ => folder.display_name.clone(),
+        })
+        .collect()
+}
+
+/// The sentence above the folder list, and every folder to list.
+fn folder_hint(
+    app: &AppWindow,
+    state: &InboxState,
+    account_id: Option<i64>,
+    all_folders: Option<&[evanya_core::models::FolderInfo]>,
+) -> (SharedString, Vec<SharedString>) {
+    let candidates: Vec<String> = match all_folders {
+        Some(all) => paths_of(all, account_id),
+        None => {
+            let ids: Vec<i64> = match account_id {
+                Some(id) => vec![id],
+                None => state.connected_accounts.iter().map(|a| a.id).collect(),
+            };
+            ids.into_iter()
+                .flat_map(|id| folder_choices(state, id))
+                .map(|choice| choice.path)
+                .collect()
+        }
     };
     let mut folders: Vec<String> = Vec::new();
-    for id in ids {
-        for choice in folder_choices(state, id) {
-            if !folders
-                .iter()
-                .any(|shown| fold(shown) == fold(&choice.path))
-            {
-                folders.push(choice.path);
-            }
+    for path in candidates {
+        if !is_crowding_path(&path) && !folders.iter().any(|shown| fold(shown) == fold(&path)) {
+            folders.push(path);
         }
     }
     folders.sort_by_key(|path| fold(path));
-    folders.truncate(12);
-    if folders.is_empty() {
+    let hint = if folders.is_empty() {
         translated(app, &UiMessage::plain("No folders are available yet."))
     } else {
         translated(
             app,
-            &UiMessage::detail("Folder names: {}.", folders.join(", ")),
+            &UiMessage::plain("Click a folder to copy its name, then paste it in a rule."),
         )
-    }
+    };
+    (hint, folders.into_iter().map(SharedString::from).collect())
+}
+
+thread_local! {
+    /// Every folder of the chosen scope, before the search field narrows them.
+    static LISTED_FOLDERS: RefCell<Vec<String>> = const { RefCell::new(Vec::new()) };
+}
+
+/// The folders whose name holds `query`, whatever its case.
+fn matching(folders: &[String], query: &str) -> Vec<String> {
+    let query = fold(query);
+    folders
+        .iter()
+        .filter(|folder| query.is_empty() || fold(folder).contains(&query))
+        .cloned()
+        .collect()
+}
+
+/// Show the listed folders that the search field lets through.
+fn apply_folder_filter(app: &AppWindow) {
+    let shown = LISTED_FOLDERS.with(|listed| {
+        matching(
+            &listed.borrow(),
+            app.get_save_rules_folder_filter().as_str(),
+        )
+    });
+    app.set_save_rules_folders(ModelRc::new(VecModel::from(
+        shown
+            .into_iter()
+            .map(SharedString::from)
+            .collect::<Vec<_>>(),
+    )));
+}
+
+/// Put the hint and the folders of the chosen scope on screen.
+fn show_folders(
+    app: &AppWindow,
+    state: &InboxState,
+    account_id: Option<i64>,
+    runtime: &tokio::runtime::Runtime,
+) {
+    // Ask the core for every account's folders; the mail view's own list
+    // holds only the active profile's.
+    let all_folders = state
+        .core
+        .clone()
+        .and_then(|core| runtime.block_on(core.list_all_folders()).ok());
+    let (hint, folders) = folder_hint(app, state, account_id, all_folders.as_deref());
+    app.set_save_rules_hint(hint);
+    app.set_save_rules_folder_total(i32::try_from(folders.len()).unwrap_or(i32::MAX));
+    LISTED_FOLDERS.with(|listed| {
+        *listed.borrow_mut() = folders.iter().map(ToString::to_string).collect();
+    });
+    apply_folder_filter(app);
 }
 
 /// Show the rules and folder names for the chosen scope.
-fn show(app: &AppWindow, state: &Rc<RefCell<InboxState>>) {
+fn show(app: &AppWindow, state: &Rc<RefCell<InboxState>>, runtime: &tokio::runtime::Runtime) {
     let index = app.get_save_rules_scope_index();
     let state_ref = state.borrow();
     let account_id = account_at(&state_ref, index);
@@ -712,7 +813,7 @@ fn show(app: &AppWindow, state: &Rc<RefCell<InboxState>>) {
         None => state_ref.save_rules.clone(),
     };
     app.set_save_rules_text(to_text(&rules).into());
-    app.set_save_rules_hint(folder_hint(app, &state_ref, account_id));
+    show_folders(app, &state_ref, account_id, runtime);
     app.set_save_rules_error("".into());
 }
 
@@ -729,11 +830,9 @@ pub(crate) fn refresh_scopes(app: &AppWindow, state: &InboxState) {
         app.set_save_rules_scope_index(0);
     }
     app.set_save_rules_scopes(ModelRc::new(VecModel::from(scopes)));
-    app.set_save_rules_hint(folder_hint(
-        app,
-        state,
-        account_at(state, app.get_save_rules_scope_index()),
-    ));
+    // The folders are not refreshed here: this runs whenever the accounts
+    // change, without the core at hand, and the mail view's own list holds
+    // only the active profile's accounts. The settings page loads them itself.
 }
 
 pub(crate) fn register(
@@ -743,12 +842,43 @@ pub(crate) fn register(
 ) {
     let app_weak = app.as_weak();
     let state_for_select = Rc::clone(state);
+    let runtime_for_select = Rc::clone(runtime);
     app.on_select_save_rules_scope(move |index| {
         let Some(app) = app_weak.upgrade() else {
             return;
         };
         app.set_save_rules_scope_index(index);
-        show(&app, &state_for_select);
+        show(&app, &state_for_select, &runtime_for_select);
+    });
+
+    let app_weak = app.as_weak();
+    app.on_filter_save_rules_folders(move |query| {
+        let Some(app) = app_weak.upgrade() else {
+            return;
+        };
+        app.set_save_rules_folder_filter(query);
+        apply_folder_filter(&app);
+    });
+
+    // The settings page asks for the folders when it opens, since they come
+    // from the core and the page is rarely looked at.
+    let app_weak = app.as_weak();
+    let state_for_refresh = Rc::clone(state);
+    let runtime_for_refresh = Rc::clone(runtime);
+    app.on_refresh_save_rules_folders(move || {
+        let Some(app) = app_weak.upgrade() else {
+            return;
+        };
+        let account_id = account_at(
+            &state_for_refresh.borrow(),
+            app.get_save_rules_scope_index(),
+        );
+        show_folders(
+            &app,
+            &state_for_refresh.borrow(),
+            account_id,
+            &runtime_for_refresh,
+        );
     });
 
     let app_weak = app.as_weak();
@@ -806,7 +936,7 @@ pub(crate) fn register(
         match saved {
             Ok(()) => {
                 app.set_save_rules_error("".into());
-                show(&app, &state_for_save);
+                show(&app, &state_for_save, &runtime_for_save);
                 app.set_save_rules_saved(true);
             }
             Err(error) => app.set_save_rules_error(error.into()),
@@ -954,6 +1084,17 @@ mod tests {
     }
 
     #[test]
+    fn archive_and_starred_folders_are_left_out_of_the_hint() {
+        assert!(is_crowding_path("Archive"));
+        assert!(is_crowding_path("archives › 2019"));
+        assert!(is_crowding_path("Archive 2020 › Invoices"));
+        assert!(is_crowding_path("Starred"));
+        assert!(is_crowding_path("Starred › Receipts"));
+        assert!(!is_crowding_path("Invoices"));
+        assert!(!is_crowding_path("Work › Projects"));
+    }
+
+    #[test]
     fn a_folder_is_found_by_name_or_path() {
         let choices = choices();
         let found = suggestions(
@@ -1052,5 +1193,61 @@ save-hook '~f "a.vanvelzen@(5|vijf)hart.nl"'	+'Vijfhart/Alice van Velzen'
                 "this file has no save rules Evanya can use"
             ))
         ));
+    }
+
+    fn folder(
+        id: i64,
+        account_id: i64,
+        parent: Option<i64>,
+        name: &str,
+    ) -> evanya_core::models::FolderInfo {
+        evanya_core::models::FolderInfo {
+            id,
+            account_id,
+            parent_id: parent,
+            display_name: name.into(),
+            is_jmap: false,
+            path: name.into(),
+            delimiter: Some("/".into()),
+            role: None,
+            selectable: true,
+            can_create_children: true,
+            can_rename: true,
+            can_delete: true,
+        }
+    }
+
+    #[test]
+    fn folders_of_every_account_are_listed_with_their_paths() {
+        let mut sent = folder(4, 2, None, "Sent");
+        sent.role = Some("sent".into());
+        let mut container = folder(5, 2, None, "Labels");
+        container.selectable = false;
+        let folders = vec![
+            folder(1, 1, None, "Folders"),
+            folder(2, 1, None, "Folders/Ansible"),
+            folder(3, 2, None, "Receipts"),
+            sent,
+            container,
+        ];
+        let mut all = paths_of(&folders, None);
+        all.sort();
+        assert_eq!(all, vec!["Folders", "Folders › Ansible", "Receipts"]);
+        assert_eq!(paths_of(&folders, Some(2)), vec!["Receipts"]);
+    }
+
+    #[test]
+    fn the_filter_ignores_case_and_keeps_the_order() {
+        let folders: Vec<String> = ["Folders › Ansible", "INBOX", "Folders › Source Hut"]
+            .into_iter()
+            .map(String::from)
+            .collect();
+        assert_eq!(matching(&folders, "inbox"), vec!["INBOX"]);
+        assert_eq!(
+            matching(&folders, " FOLDERS "),
+            vec!["Folders › Ansible", "Folders › Source Hut"]
+        );
+        assert_eq!(matching(&folders, "").len(), 3);
+        assert!(matching(&folders, "zzz").is_empty());
     }
 }

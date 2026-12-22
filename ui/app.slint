@@ -602,7 +602,7 @@ export global I18n {
         if (key == "a rule has one subject condition") { return @tr("a rule has one subject condition"); }
         if (key == "a condition is from: or subject:") { return @tr("a condition is from: or subject:"); }
         if (key == "No folders are available yet.") { return @tr("No folders are available yet."); }
-        if (key == "Folder names: {}.") { return @tr("Folder names: {}.", argument); }
+        if (key == "Click a folder to copy its name, then paste it in a rule.") { return @tr("Click a folder to copy its name, then paste it in a rule."); }
         if (key == "Import an iCalendar file") { return @tr("Import an iCalendar file"); }
         if (key == "Could not import: {}") { return @tr("Could not import: {}", argument); }
         if (key == "Imported {} events.") { return @tr("Imported {} events.", argument); }
@@ -1301,6 +1301,11 @@ export component AppWindow inherits Window {
     in-out property <int> save_rules_scope_index: 0;
     in-out property <string> save_rules_text;
     in-out property <string> save_rules_hint;
+    in-out property <[string]> save_rules_folders;
+    callback refresh_save_rules_folders();
+    callback filter_save_rules_folders(string);
+    in-out property <string> save_rules_folder_filter;
+    in property <int> save_rules_folder_total;
     in-out property <string> save_rules_error;
     in-out property <bool> save_rules_saved;
     in property <[SyncStatusLine]> sync_status_lines;
@@ -2608,6 +2613,11 @@ export component AppWindow inherits Window {
             save_rules_scope_index <=> root.save_rules_scope_index;
             save_rules_text <=> root.save_rules_text;
             save_rules_hint: root.save_rules_hint;
+            save_rules_folders: root.save_rules_folders;
+            refresh_save_rules_folders() => { root.refresh_save_rules_folders(); }
+            filter_save_rules_folders(query) => { root.filter_save_rules_folders(query); }
+            save_rules_folder_filter <=> root.save_rules_folder_filter;
+            save_rules_folder_total: root.save_rules_folder_total;
             save_rules_error: root.save_rules_error;
             save_rules_saved <=> root.save_rules_saved;
             setup_sync_directory: root.setup_sync_directory;

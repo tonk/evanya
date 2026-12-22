@@ -119,6 +119,8 @@ component SettingsSearch inherits Rectangle {
     in-out property <string> query;
     in property <color> muted-color;
     in property <color> hover-background;
+    in property <string> placeholder: @tr("Search settings");
+    in property <string> clear-tooltip: @tr("Clear settings search");
     callback edited(string);
 
     height: 32px;
@@ -126,8 +128,8 @@ component SettingsSearch inherits Rectangle {
         width: parent.width;
         height: parent.height;
         text <=> root.query;
-        placeholder-text: @tr("Search settings");
-        input-label: @tr("Search settings");
+        placeholder-text: root.placeholder;
+        input-label: root.placeholder;
         show-leading-icon: true;
         leading-icon: @image-url("../icons/lucide/outline/search.svg");
         leading-icon-color: root.muted-color;
@@ -143,7 +145,7 @@ component SettingsSearch inherits Rectangle {
         icon-size: 14px;
         icon-color: root.muted-color;
         hover-background: root.hover-background;
-        tooltip-text: @tr("Clear settings search");
+        tooltip-text: root.clear-tooltip;
         clicked => { root.query = ""; root.edited(""); }
     }
 }
@@ -439,6 +441,11 @@ export component SettingsDialog inherits Rectangle {
     in-out property <int> save_rules_scope_index: 0;
     in-out property <string> save_rules_text;
     in property <string> save_rules_hint;
+    in property <[string]> save_rules_folders;
+    callback refresh_save_rules_folders();
+    callback filter_save_rules_folders(string);
+    in-out property <string> save_rules_folder_filter;
+    in property <int> save_rules_folder_total;
     in property <string> save_rules_error;
     in-out property <bool> save_rules_saved;
     in property <string> setup_sync_directory;
@@ -520,6 +527,8 @@ export component SettingsDialog inherits Rectangle {
     private property <string> delete-profile-id: "";
     private property <string> delete-profile-name: "";
     private property <bool> remove-calendar-confirmation: false;
+    private property <length> save-rules-edit-height: 140px;
+    private property <string> save-rules-copied: "";
     private property <int> remove-calendar-id: -1;
     private property <string> remove-calendar-name: "";
     private property <bool> account-profile-picker-open: false;
@@ -753,10 +762,14 @@ export component SettingsDialog inherits Rectangle {
         || root.settings-section-visible("Services") || root.settings-section-visible("About");
 
     init => {
+        if root.settings_tab == "Accounts" { root.refresh_save_rules_folders(); }
         if root.new-profile-requested {
             root.new-profile-requested = false;
             root.open-new-profile(-1);
         }
+    }
+    changed settings_tab => {
+        if root.settings_tab == "Accounts" { root.refresh_save_rules_folders(); }
     }
     changed new-profile-requested => {
         if root.new-profile-requested {
@@ -2775,12 +2788,108 @@ export component SettingsDialog inherits Rectangle {
                                         }
                                     }
                                     TextEdit {
-                                        height: 140px;
+                                        height: root.save-rules-edit-height;
                                         text <=> root.save_rules_text;
                                         placeholder-text: "from: newsletter => Newsletters\nsubject: invoice => Invoices";
                                         edited => { root.save_rules_saved = false; }
                                     }
+                                    // Drag the bar under the box to make it taller or shorter.
+                                    Rectangle {
+                                        height: 10px;
+                                        accessible-role: none;
+                                        Rectangle {
+                                            x: (parent.width - self.width) / 2;
+                                            y: 3px;
+                                            width: 40px;
+                                            height: 4px;
+                                            border-radius: 2px;
+                                            background: save-rules-grip.has-hover || save-rules-grip.pressed ? root.faint-text : root.border-subtle;
+                                        }
+                                        save-rules-grip := TouchArea {
+                                            mouse-cursor: ns-resize;
+                                            private property <length> start-height;
+                                            private property <length> start-pointer;
+                                            pointer-event(event) => {
+                                                if event.kind == PointerEventKind.down {
+                                                    self.start-height = root.save-rules-edit-height;
+                                                    self.start-pointer = self.absolute-position.y + self.mouse-y;
+                                                }
+                                            }
+                                            moved => {
+                                                root.save-rules-edit-height = (self.start-height + (self.absolute-position.y + self.mouse-y - self.start-pointer)).clamp(80px, 640px);
+                                            }
+                                        }
+                                    }
                                     Text { text: root.save_rules_hint; color: root.faint-text; font-size: TypeScale.caption; wrap: word-wrap; }
+                                    if root.save_rules_folder_total > 0 : SettingsSearch {
+                                        query <=> root.save_rules_folder_filter;
+                                        muted-color: root.faint-text;
+                                        hover-background: AppTheme.muted-control-bg;
+                                        placeholder: @tr("Filter folders");
+                                        clear-tooltip: @tr("Clear the folder filter");
+                                        edited(query) => { root.filter_save_rules_folders(query); }
+                                    }
+                                    if root.save_rules_folder_total > 0 && root.save_rules_folders.length == 0 : Text {
+                                        text: @tr("No folder matches.");
+                                        color: root.faint-text;
+                                        font-size: TypeScale.caption;
+                                    }
+                                    // Every folder to name in a rule; a click copies its name.
+                                    if root.save_rules_folders.length > 0 : Rectangle {
+                                        height: min(220px, root.save_rules_folders.length * 26px + 2px);
+                                        background: AppTheme.page-bg;
+                                        border-radius: 6px;
+                                        border-width: 1px;
+                                        border-color: root.border-subtle;
+                                        clip: true;
+                                        folder-list := ScrollView {
+                                            width: parent.width;
+                                            height: parent.height;
+                                            mouse-drag-pan-enabled: root.compact;
+                                            VerticalLayout {
+                                                for folder in root.save_rules_folders : Rectangle {
+                                                    height: 26px;
+                                                    background: folder-hit.has-hover ? AppTheme.muted-control-bg : transparent;
+                                                    accessible-role: button;
+                                                    accessible-label: folder;
+                                                    accessible-action-default => {
+                                                        folder-copy.text = folder;
+                                                        folder-copy.select-all();
+                                                        folder-copy.copy();
+                                                        root.save-rules-copied = folder;
+                                                    }
+                                                    Text {
+                                                        x: 10px;
+                                                        width: parent.width - 20px;
+                                                        height: parent.height;
+                                                        text: folder;
+                                                        color: root.body-text;
+                                                        font-size: TypeScale.secondary;
+                                                        vertical-alignment: center;
+                                                        overflow: elide;
+                                                        accessible-role: none;
+                                                    }
+                                                    folder-hit := TouchArea {
+                                                        mouse-cursor: pointer;
+                                                        clicked => {
+                                                            folder-copy.text = folder;
+                                                            folder-copy.select-all();
+                                                            folder-copy.copy();
+                                                            root.save-rules-copied = folder;
+                                                        }
+                                                    }
+                                                }
+                                            }
+                                        }
+                                        // The clipboard bridge: Slint copies from a text input.
+                                        folder-copy := TextInput { visible: false; width: 0px; height: 0px; read-only: true; accessible-role: none; }
+                                    }
+                                    if root.save-rules-copied != "" : Text {
+                                        text: @tr("Copied: {}", root.save-rules-copied);
+                                        color: root.faint-text;
+                                        font-size: TypeScale.caption;
+                                        wrap: word-wrap;
+                                    }
                                     if root.save_rules_error != "" : Text {
                                         text: root.save_rules_error;
                                         color: AppTheme.destructive;
