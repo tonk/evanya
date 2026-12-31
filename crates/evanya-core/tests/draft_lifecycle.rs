@@ -82,6 +82,36 @@ async fn saved_draft_can_be_reloaded_without_losing_editable_fields() {
 }
 
 #[tokio::test]
+async fn a_message_copied_as_new_keeps_its_content_but_not_its_thread() {
+    let (_tmp, core) = setup().await;
+    let mut original = args(None);
+    original.mode = "reply".into();
+    let id = core.save_draft(original).await.unwrap();
+    let mark = |body_state: &'static str| {
+        core.db.write(move |conn| {
+            conn.execute(
+                "UPDATE messages SET is_draft = 0, body_state = ?2 WHERE id = ?1",
+                (id, body_state),
+            )?;
+            Ok(())
+        })
+    };
+
+    mark("none").await.unwrap();
+    assert!(core.get_message_as_new(id).await.is_err());
+
+    mark("cached").await.unwrap();
+    let copy = core.get_message_as_new(id).await.unwrap();
+    assert_eq!(copy.draft_id, None);
+    assert_eq!(copy.mode, "new");
+    assert_eq!(copy.in_reply_to_message_id, None);
+    assert_eq!(copy.bcc[0].email, "bcc@example.com");
+    assert_eq!(copy.subject, "Half-written");
+    assert_eq!(copy.body_text, "Still working");
+    assert!(core.get_draft(id).await.is_err());
+}
+
+#[tokio::test]
 async fn drafts_accept_only_verified_sender_identities_and_store_provider_metadata() {
     let (_tmp, core) = setup().await;
     // Seed the primary row just as account discovery does, then model one

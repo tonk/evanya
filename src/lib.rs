@@ -7320,8 +7320,13 @@ pub fn run(platform: PlatformContext) -> Result<(), Box<dyn std::error::Error>> 
         };
         let (core, row, conversation_message_id) = {
             let state = state_for_message_compose.borrow();
-            let row = state
-                .selected_id
+            // The list's menu names a message that need not be the open one.
+            let target_id = if action.as_str() == "edit_as_new" {
+                Some(app.get_compose_as_new_id())
+            } else {
+                state.selected_id
+            };
+            let row = target_id
                 .and_then(|id| state.messages.iter().find(|message| message.id == id))
                 .cloned();
             let conversation_message_id = row.as_ref().and_then(|row| {
@@ -7368,15 +7373,36 @@ pub fn run(platform: PlatformContext) -> Result<(), Box<dyn std::error::Error>> 
         // Read Shift before loading the message, while it is still held.
         let plain_text = opening_plain_text(&app);
 
-        if action.as_str() == "edit_draft" {
-            if row.folder != "Drafts" && row.label != "DRAFT" {
+        let as_new = action.as_str() == "edit_as_new";
+        if as_new || action.as_str() == "edit_draft" {
+            if as_new
+                && state_for_message_compose
+                    .borrow()
+                    .connected_accounts
+                    .is_empty()
+            {
+                app.set_render_status(UiMessage::plain("Add an account to send mail."));
+                return;
+            }
+            if !as_new && row.folder != "Drafts" && row.label != "DRAFT" {
                 app.set_render_status(UiMessage::plain("Only drafts can be reopened for editing."));
                 return;
             }
-            let draft = match runtime_for_message_compose.block_on(core.load_draft(&row)) {
+            let loaded = runtime_for_message_compose.block_on(async {
+                if as_new {
+                    core.load_message_as_new(&row).await
+                } else {
+                    core.load_draft(&row).await
+                }
+            });
+            let draft = match loaded {
                 Ok(draft) => draft,
                 Err(error) => {
-                    app.set_render_status(UiMessage::detail("Could not open draft: {}", error));
+                    app.set_render_status(if as_new {
+                        UiMessage::detail("Could not open composer: {}", error)
+                    } else {
+                        UiMessage::detail("Could not open draft: {}", error)
+                    });
                     return;
                 }
             };
@@ -7465,6 +7491,7 @@ pub fn run(platform: PlatformContext) -> Result<(), Box<dyn std::error::Error>> 
                 in_reply_to_message_id: draft.in_reply_to_message_id,
                 draft_id: draft.draft_id,
             };
+            // Also for a copy: like a draft, its text already has any signature.
             app.set_compose_mode("draft".into());
             // A draft saved as plain text has no HTML part; keep its format.
             app.set_compose_plain_text(if draft.body_text.trim().is_empty() {

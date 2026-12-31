@@ -1177,6 +1177,29 @@ impl CoreMailSource {
             .ok_or_else(|| "no account can send mail".to_owned())
     }
 
+    /// A message to send again after editing, from the account and address
+    /// that fit it.
+    pub async fn load_message_as_new(&self, row: &MailMessage) -> Result<SaveDraftArgs, String> {
+        // This also asks for a body that has not been fetched yet.
+        let source = self.load_compose_source(row, None).await?;
+        let mut message = self
+            .core
+            .get_message_as_new(source.message_id)
+            .await
+            .map_err(|error| error.to_string())?;
+        if message.body_text.trim().is_empty()
+            && let Some(html) = message.body_html.as_deref()
+        {
+            message.body_text = crate::email_document::fallback(html);
+        }
+        message.account_id = source.account_id;
+        message.from = Some(Address {
+            name: None,
+            email: crate::compose_controller::resend_sender(&source),
+        });
+        Ok(message)
+    }
+
     pub async fn load_draft(&self, row: &MailMessage) -> Result<SaveDraftArgs, String> {
         // A draft listed on its own is the one to edit.
         if let Some(draft_id) = row.message_id {

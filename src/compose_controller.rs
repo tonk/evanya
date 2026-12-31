@@ -31,6 +31,19 @@ pub(super) struct PreparedMessageCompose {
     pub intent: ComposeIntent,
 }
 
+/// The address to send a message again from: its own sender when that is one
+/// of the account's, or else the address it reached.
+pub(crate) fn resend_sender(source: &ComposeSource) -> String {
+    if is_own_address(&source.sender_identities, &source.from.email) {
+        return source.from.email.clone();
+    }
+    reply_sender(
+        &source.sender_identities,
+        source.to.iter().chain(source.cc.iter()),
+    )
+    .unwrap_or_else(|| source.default_sender_email.clone())
+}
+
 /// Prepares a reply or forward. `translate` renders the quotation headers in
 /// the interface language, as mail clients write them for their user.
 pub(super) fn prepare_message_compose(
@@ -632,6 +645,17 @@ mod tests {
             date: 1_777_000_000_000,
             text_body: "First line\nSecond line".to_owned(),
         }
+    }
+
+    #[test]
+    fn resending_keeps_an_own_sender_and_replaces_a_foreign_one() {
+        let mut received = source();
+        assert!(is_own_address(
+            &received.sender_identities,
+            &resend_sender(&received)
+        ));
+        received.from = address("", "work@example.net");
+        assert_eq!(resend_sender(&received), "work@example.net");
     }
 
     #[test]

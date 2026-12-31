@@ -777,6 +777,8 @@ export component AppWindow inherits Window {
     callback delete_mail_label(int);
     callback search_mail_labels(string);
     callback compose_message_action(string);
+    // The list row that "Edit as new" copies.
+    in-out property <int> compose_as_new_id: -1;
     callback close_preview();
     callback print_message();
     callback open_message_in_browser();
@@ -2118,6 +2120,10 @@ export component AppWindow inherits Window {
             }
             message_action_for_email(id, action) => {
                 if action == "delete_permanently" { root.confirm-trash-deletion("row", id); }
+                else if action == "edit_as_new" {
+                    root.compose_as_new_id = id;
+                    root.compose_message_action(action);
+                }
                 else { root.message_action_for_email(id, action); }
             }
             bulk_message_action(action) => {

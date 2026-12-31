@@ -5353,6 +5353,20 @@ impl Core {
     /// Bcc and app-managed attachment paths, so reopening from the rendered
     /// message alone would silently lose both on the next save.
     pub async fn get_draft(&self, draft_id: i64) -> Result<SaveDraftArgs> {
+        self.editable_message(draft_id, true).await
+    }
+
+    /// Any message as the start of a new one: its recipients, subject, body
+    /// and attachments, without a draft or a thread to continue.
+    pub async fn get_message_as_new(&self, message_id: i64) -> Result<SaveDraftArgs> {
+        let mut message = self.editable_message(message_id, false).await?;
+        message.draft_id = None;
+        message.mode = "new".into();
+        message.in_reply_to_message_id = None;
+        Ok(message)
+    }
+
+    async fn editable_message(&self, draft_id: i64, draft_only: bool) -> Result<SaveDraftArgs> {
         let (mut draft, remote_attachments) = self
             .db
             .read(move |conn| {
@@ -5362,7 +5376,7 @@ impl Core {
                                 m.to_json, m.cc_json, m.bcc_json, m.subject,
                                 COALESCE(b.text_body, ''), b.html_body,
                                 COALESCE(dm.mode, 'new'), dm.in_reply_to_message_id,
-                                m.is_draft, COALESCE(m.importance, 0)
+                                m.is_draft, COALESCE(m.importance, 0), m.body_state
                          FROM messages m
                          LEFT JOIN message_bodies b ON b.message_id = m.id
                          LEFT JOIN drafts_meta dm ON dm.message_id = m.id
@@ -5392,13 +5406,20 @@ impl Core {
                                     importance: row.get(12)?,
                                 },
                                 is_draft,
+                                row.get::<_, String>(13)?,
                             ))
                         },
                     )
                     .optional()?
                     .ok_or_else(|| CoreError::NotFound("draft".into()))?;
-                if !draft.1 {
+                if draft_only && !draft.1 {
                     return Err(CoreError::NotFound("draft".into()));
+                }
+                // A copy made before the body arrives would be empty.
+                if !draft.1 && draft.2 != "cached" {
+                    return Err(CoreError::Other(
+                        "the message is still loading; try again".into(),
+                    ));
                 }
 
                 let mut stmt = conn.prepare(
